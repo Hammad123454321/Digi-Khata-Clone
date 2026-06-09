@@ -158,11 +158,11 @@ class _StockReportScreenState extends State<StockReportScreen> {
       case _StockPeriod.today:
         return loc.filterToday;
       case _StockPeriod.thisWeek:
-        return 'This Week';
+        return loc.thisWeek;
       case _StockPeriod.thisMonth:
         return loc.filterThisMonth;
       case _StockPeriod.last3Months:
-        return 'Last 3 months';
+        return loc.last3Months;
       case _StockPeriod.custom:
         return loc.dateRange;
     }
@@ -189,8 +189,8 @@ class _StockReportScreenState extends State<StockReportScreen> {
         SnackBar(
           content: Text(
             result.usedFallback
-                ? 'Report shared successfully.'
-                : 'Report ready to share.',
+                ? loc.reportSharedSuccessfully
+                : loc.reportReadyToShare,
           ),
           backgroundColor: AppTheme.successColor,
         ),
@@ -200,7 +200,7 @@ class _StockReportScreenState extends State<StockReportScreen> {
 
     messenger.showSnackBar(
       SnackBar(
-        content: Text(result.message ?? 'Failed to share report.'),
+        content: Text(result.message ?? loc.unableToShareReport),
         backgroundColor: Theme.of(context).colorScheme.error,
       ),
     );
@@ -239,7 +239,7 @@ class _StockReportScreenState extends State<StockReportScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Share',
+            tooltip: loc.share,
             onPressed:
                 (_currentReport == null || _isSharing) ? null : _shareReport,
             icon: _isSharing
@@ -303,7 +303,7 @@ class _StockReportScreenState extends State<StockReportScreen> {
     final dateFormatter = DateFormat('dd MMM yyyy', loc.locale.languageCode);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -313,7 +313,7 @@ class _StockReportScreenState extends State<StockReportScreen> {
               children: _StockPeriod.values.map((period) {
                 final isSelected = _selectedPeriod == period;
                 return Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsetsDirectional.only(end: 8),
                   child: ChoiceChip(
                     label: Text(_periodLabel(period, loc)),
                     selected: isSelected,
@@ -429,7 +429,7 @@ class _StockReportScreenState extends State<StockReportScreen> {
             const SizedBox(height: 12),
           ],
           Text(
-            'Summary',
+            loc.summary,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -440,7 +440,7 @@ class _StockReportScreenState extends State<StockReportScreen> {
               Expanded(
                 child: _buildSummaryCard(
                   theme: theme,
-                  label: 'Stock Gone',
+                  label: loc.stockGone,
                   value: stockGoneQty.toStringAsFixed(2),
                   icon: Icons.trending_down,
                   valueColor: Colors.deepOrange,
@@ -450,10 +450,10 @@ class _StockReportScreenState extends State<StockReportScreen> {
               Expanded(
                 child: _buildSummaryCard(
                   theme: theme,
-                  label: 'Stock Left',
+                  label: loc.stockLeft,
                   value: stockLeftQty.toStringAsFixed(2),
                   icon: Icons.inventory,
-                  valueColor: Colors.green,
+                  valueColor: AppTheme.successColor,
                 ),
               ),
             ],
@@ -464,41 +464,41 @@ class _StockReportScreenState extends State<StockReportScreen> {
               Expanded(
                 child: _buildSummaryCard(
                   theme: theme,
-                  label: 'Sales',
+                  label: loc.sales,
                   value: CurrencyUtils.formatCurrency(salesValue),
                   icon: Icons.payments_outlined,
-                  valueColor: Colors.green,
+                  valueColor: AppTheme.successColor,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _buildSummaryCard(
                   theme: theme,
-                  label: 'Gross Profit',
+                  label: loc.grossProfit,
                   value: CurrencyUtils.formatCurrency(grossProfit),
                   icon: Icons.savings_outlined,
-                  valueColor: grossProfit >= 0 ? Colors.teal : Colors.red,
+                  valueColor: grossProfit >= 0 ? AppTheme.successColor : AppTheme.errorColor,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
-            'Period: ${_periodLabel(_selectedPeriod, loc)} ($daysInRange days)',
+            loc.periodLabel(_periodLabel(_selectedPeriod, loc), daysInRange),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            'Stock Left Value: ${CurrencyUtils.formatCurrency(stockLeftValue)}',
+            '${loc.stockLeftValue}: ${CurrencyUtils.formatCurrency(stockLeftValue)}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 20),
           Text(
-            'Stock Gone (Invoices)',
+            loc.invoiceWiseStockGone,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -507,75 +507,41 @@ class _StockReportScreenState extends State<StockReportScreen> {
           if (invoiceRows.isEmpty)
             AppCard(
               child: Text(
-                'No invoice sales in selected range.',
+                loc.noInvoiceSalesInRange,
                 style: theme.textTheme.bodyMedium,
               ),
             )
           else
             ...invoiceRows.map((invoiceRow) {
               final invoiceNumber =
-                  invoiceRow['invoice_number']?.toString() ?? 'Invoice';
-              final customerName =
-                  invoiceRow['customer_name']?.toString() ?? 'Unknown Customer';
-              final soldQty = _toDouble(invoiceRow['sold_qty']);
+                  invoiceRow['invoice_number']?.toString() ?? loc.invoice;
               final soldAmount = _toDouble(invoiceRow['sold_amount']);
-              final status =
-                  invoiceRow['status']?.toString().replaceAll('_', ' ') ?? '-';
-              final invoiceDate = invoiceRow['invoice_date']?.toString() ?? '';
               return AppCard(
                 margin: const EdgeInsets.only(bottom: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            invoiceNumber,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                    Expanded(
+                      child: Text(
+                        invoiceNumber,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
                         ),
-                        Text(
-                          CurrencyUtils.formatCurrency(soldAmount),
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: Colors.green,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 6),
                     Text(
-                      customerName,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                      CurrencyUtils.formatCurrency(soldAmount),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: AppTheme.successColor,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Qty: ${soldQty.toStringAsFixed(2)}  •  ${status.toUpperCase()}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (invoiceDate.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        invoiceDate,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               );
             }),
           const SizedBox(height: 16),
           Text(
-            'Remaining Stock Snapshot',
+            loc.remainingStockSnapshot,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -586,7 +552,7 @@ class _StockReportScreenState extends State<StockReportScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    'Left Qty: ${stockLeftQty.toStringAsFixed(2)}',
+                    '${loc.leftQty}: ${stockLeftQty.toStringAsFixed(2)}',
                     style: theme.textTheme.bodyMedium,
                   ),
                 ),

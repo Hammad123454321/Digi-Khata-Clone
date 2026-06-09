@@ -33,6 +33,7 @@ void main() async {
 
   await setupDependencyInjection();
 
+  getIt<AnalyticsService>().initialize();
   getIt<BackgroundSyncService>().startBackgroundSync();
   getIt<AnalyticsService>().trackEvent('app_launched');
 
@@ -71,7 +72,7 @@ class EnshaalKhataApp extends StatelessWidget {
       ],
       child: SessionExpiryListener(
         child: BlocBuilder<ThemeBloc, ThemeState>(
-          builder: (context, themeState) {
+          builder: (context, _) {
             return BlocBuilder<LocaleBloc, LocaleState>(
               builder: (context, localeState) {
                 final locale = localeState.locale;
@@ -88,7 +89,12 @@ class EnshaalKhataApp extends StatelessWidget {
                       title: 'Enshaal Khata',
                       theme: AppTheme.lightTheme,
                       darkTheme: AppTheme.darkTheme,
-                      themeMode: themeState.themeMode,
+                      // Dark mode is intentionally pinned off for v1: many
+                      // screens still use hard-coded light colours and haven't
+                      // had a dark-theme QA pass. Restore `themeState.themeMode`
+                      // once that audit is done. The Settings theme toggle is
+                      // also disabled (see settings_screen.dart).
+                      themeMode: ThemeMode.light,
                       locale: locale,
                       supportedLocales: AppLocalizations.supportedLocales,
                       localizationsDelegates: const [

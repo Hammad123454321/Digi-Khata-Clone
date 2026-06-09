@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/storage/local_storage_service.dart';
+import '../../../core/utils/money_formatter.dart';
 
 class ReportShareResult {
   const ReportShareResult({
@@ -76,6 +77,13 @@ class ReportExporter {
         pw.MultiPage(
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.fromLTRB(18, 18, 18, 18),
+          footer: (ctx) => _buildFooter(
+            loc: loc,
+            generatedBy: localStorage.getUserName() ?? loc.system,
+            generatedAt: generatedAt,
+            pageNumber: ctx.pageNumber,
+            pageCount: ctx.pagesCount,
+          ),
           build: (_) => [
             _buildHeader(
               title: title,
@@ -133,11 +141,6 @@ class ReportExporter {
             ),
             pw.SizedBox(height: 10),
             _buildNotesPanel(loc),
-            pw.SizedBox(height: 10),
-            _buildFooter(
-              generatedBy: localStorage.getUserName() ?? loc.system,
-              generatedAt: generatedAt,
-            ),
           ],
         ),
       );
@@ -145,13 +148,14 @@ class ReportExporter {
       final bytes = await doc.save();
       final filename = _buildFileName(title, generatedAt);
       return await _sharePdfWithFallback(
+        loc: loc,
         bytes: bytes,
         filename: filename,
       );
-    } catch (e) {
+    } catch (_) {
       return ReportShareResult(
         success: false,
-        message: 'Failed to generate report PDF: $e',
+        message: loc.unableToGenerateReportPdf,
       );
     }
   }
@@ -169,37 +173,72 @@ class ReportExporter {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    final doc = pw.Document();
     final generatedAt = DateTime.now();
+    final bytes = await buildStockReportPdf(
+      loc: loc,
+      title: title,
+      report: report,
+      startDate: startDate,
+      endDate: endDate,
+      generatedAt: generatedAt,
+    );
+    final filename = _buildFileName(title, generatedAt);
+    return _sharePdfWithFallback(
+      loc: loc,
+      bytes: bytes,
+      filename: filename,
+    );
+  }
+
+  /// Builds the stock-report PDF and returns its bytes.
+  ///
+  /// Public so it can be invoked from non-share contexts (e.g. a sample-dump
+  /// tool, snapshot tests, or a future "save to disk" flow). The share path
+  /// is a thin wrapper around this method.
+  static Future<Uint8List> buildStockReportPdf({
+    required AppLocalizations loc,
+    required String title,
+    required Map<String, dynamic> report,
+    DateTime? startDate,
+    DateTime? endDate,
+    DateTime? generatedAt,
+  }) async {
+    final doc = pw.Document();
+    final renderedAt = generatedAt ?? DateTime.now();
     final localStorage = getIt<LocalStorageService>();
     final logo = await _loadLogo();
 
     final periodSummary = _mapFromDynamic(report['period_summary']);
     final profitLossSummary = _mapFromDynamic(report['profit_loss_summary']);
     final invoiceRows = _listOfMaps(report['invoice_reference_rows']);
+    final soldItems = _listOfMaps(report['sold_items']);
+    final money = MoneyFormatter.current();
 
     final kpiRows = <List<String>>[
       [
-        'Stock Gone',
+        loc.stockGone,
         _stringifyCell(periodSummary['sold_qty'] ?? report['total_sold_qty']),
       ],
       [
-        'Stock Left',
+        loc.stockLeft,
         _stringifyCell(periodSummary['left_qty']),
       ],
       [
-        'Sales',
-        _stringifyCell(
+        loc.sales,
+        _formatMoneyCell(
           periodSummary['sold_value'] ?? profitLossSummary['sales_revenue'],
+          money,
         ),
       ],
       [
-        'Gross Profit',
-        _stringifyCell(profitLossSummary['gross_profit']),
+        loc.grossProfit,
+        _formatMoneyCell(profitLossSummary['gross_profit'], money),
       ],
     ];
 
-    final soldItemsRows = invoiceRows
+    // Per-invoice detail rows (the report PDF, unlike the customer-facing
+    // invoice PDF, is allowed to list everything).
+    final invoiceDetailRows = invoiceRows
         .asMap()
         .entries
         .map(
@@ -208,58 +247,32 @@ class ReportExporter {
             _stringifyCell(entry.value['invoice_number']),
             _stringifyCell(entry.value['customer_name']),
             _stringifyCell(entry.value['sold_qty']),
-            _stringifyCell(entry.value['sold_amount']),
-            _stringifyCell(entry.value['status']),
+            _formatMoneyCell(entry.value['sold_amount'], money),
+            _stringifyCell(entry.value['status'])
+                .replaceAll('_', ' ')
+                .toUpperCase(),
             _stringifyCell(entry.value['invoice_date']),
           ],
         )
         .toList(growable: false);
 
-    final customerRollup = <String, Map<String, dynamic>>{};
-    for (final row in invoiceRows) {
-      final customer = _stringifyCell(row['customer_name']);
-      final entry = customerRollup.putIfAbsent(customer, () {
-        return {
-          'customer_name': customer,
-          'qty': 0.0,
-          'amount': 0.0,
-          'invoice_count': 0,
-          'last_sale_at': row['last_sale_at'] ?? row['invoice_date'],
-        };
-      });
-      entry['qty'] = (entry['qty'] as double) +
-          (double.tryParse(_stringifyCell(row['sold_qty'])) ?? 0);
-      entry['amount'] = (entry['amount'] as double) +
-          (double.tryParse(_stringifyCell(row['sold_amount'])) ?? 0);
-      entry['invoice_count'] = (entry['invoice_count'] as int) + 1;
-      entry['last_sale_at'] = row['last_sale_at'] ?? row['invoice_date'];
-    }
-    final customerRows = customerRollup.values.toList()
-      ..sort(
-          (a, b) => (b['amount'] as double).compareTo(a['amount'] as double));
-    final customerRowsPayload = customerRows
-        .asMap()
-        .entries
-        .map(
-          (entry) => <String>[
-            '${entry.key + 1}',
-            _stringifyCell(entry.value['customer_name']),
-            _stringifyCell((entry.value['qty'] as double).toStringAsFixed(3)),
-            _stringifyCell(
-                (entry.value['amount'] as double).toStringAsFixed(2)),
-            _stringifyCell(entry.value['invoice_count']),
-            _stringifyCell(entry.value['last_sale_at']),
-          ],
-        )
-        .toList(growable: false);
+    final topCustomerRows = _topCustomers(invoiceRows, money);
+    final topItemRows = _topItems(soldItems, money);
+    final paymentSplitRows = _paymentSplit(invoiceRows, loc, money);
 
     final profitRows = <List<String>>[
-      ['Sales Revenue', _stringifyCell(profitLossSummary['sales_revenue'])],
-      ['COGS', _stringifyCell(profitLossSummary['cogs'])],
-      ['Gross Profit', _stringifyCell(profitLossSummary['gross_profit'])],
       [
-        'Gross Margin %',
-        _stringifyCell(profitLossSummary['gross_margin_percent']),
+        loc.salesRevenue,
+        _formatMoneyCell(profitLossSummary['sales_revenue'], money),
+      ],
+      [loc.cogs, _formatMoneyCell(profitLossSummary['cogs'], money)],
+      [
+        loc.grossProfit,
+        _formatMoneyCell(profitLossSummary['gross_profit'], money),
+      ],
+      [
+        loc.grossMarginPercent,
+        '${_stringifyCell(profitLossSummary['gross_margin_percent'])} %',
       ],
     ];
 
@@ -267,11 +280,18 @@ class ReportExporter {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(18, 18, 18, 18),
+        footer: (ctx) => _buildFooter(
+          loc: loc,
+          generatedBy: localStorage.getUserName() ?? loc.system,
+          generatedAt: renderedAt,
+          pageNumber: ctx.pageNumber,
+          pageCount: ctx.pagesCount,
+        ),
         build: (_) => [
           _buildHeader(
             title: title,
             logo: logo,
-            qrData: '$title|${generatedAt.toIso8601String()}',
+            qrData: '$title|${renderedAt.toIso8601String()}',
             businessName: localStorage.getBusinessName() ?? 'Business',
             businessPhone: localStorage.getUserPhone() ?? '',
           ),
@@ -295,112 +315,94 @@ class ReportExporter {
                       periodSummary['sold_entries'] ?? invoiceRows.length,
                     ),
                   ),
-                  (loc.date, DateFormat('dd/MM/yyyy').format(generatedAt)),
+                  (loc.date, DateFormat('dd/MM/yyyy').format(renderedAt)),
                 ]),
               ),
               pw.SizedBox(width: 10),
               pw.Expanded(
                 child: _buildSimpleTable(
-                  headers: const ['KPI', 'Value'],
+                  headers: [loc.kpi, loc.value],
                   rows: kpiRows,
                 ),
               ),
             ],
           ),
-          pw.SizedBox(height: 12),
-          pw.Text(
-            'Invoice-wise Stock Gone',
-            style: pw.TextStyle(
-              fontSize: 10,
-              fontWeight: pw.FontWeight.bold,
-            ),
-          ),
+          pw.SizedBox(height: 14),
+          _sectionTitle(loc.invoiceWiseStockGone),
           pw.SizedBox(height: 6),
           _buildSimpleTable(
-            headers: const [
+            headers: [
               '#',
-              'Invoice',
-              'Customer',
-              'Sold Qty',
-              'Sales',
-              'Status',
-              'Date',
+              loc.invoice,
+              loc.customer,
+              loc.quantity,
+              loc.amount,
+              loc.status,
+              loc.date,
             ],
-            rows: soldItemsRows.isEmpty
-                ? const [
-                    [
-                      '-',
-                      'No invoice sales in selected range',
-                      '-',
-                      '-',
-                      '-',
-                      '-',
-                    ],
+            rows: invoiceDetailRows.isEmpty
+                ? [
+                    ['-', loc.noInvoiceSalesInRange, '-', '-', '-', '-', '-'],
                   ]
-                : soldItemsRows,
+                : invoiceDetailRows,
           ),
-          pw.SizedBox(height: 12),
-          pw.Text(
-            'Customer-wise Breakdown',
-            style: pw.TextStyle(
-              fontSize: 10,
-              fontWeight: pw.FontWeight.bold,
+          if (topItemRows.isNotEmpty) ...[
+            pw.SizedBox(height: 14),
+            _sectionTitle(loc.topItems),
+            pw.SizedBox(height: 6),
+            _buildSimpleTable(
+              headers: [
+                '#',
+                loc.item,
+                loc.unit,
+                loc.quantity,
+                loc.amount,
+                loc.grossProfit,
+              ],
+              rows: topItemRows,
             ),
-          ),
+          ],
+          if (topCustomerRows.isNotEmpty) ...[
+            pw.SizedBox(height: 14),
+            _sectionTitle(loc.topCustomers),
+            pw.SizedBox(height: 6),
+            _buildSimpleTable(
+              headers: [
+                '#',
+                loc.customer,
+                loc.quantity,
+                loc.amount,
+                loc.invoicesCount,
+                loc.lastSale,
+              ],
+              rows: topCustomerRows,
+            ),
+          ],
+          if (paymentSplitRows.isNotEmpty) ...[
+            pw.SizedBox(height: 14),
+            _sectionTitle(loc.paymentModeSplit),
+            pw.SizedBox(height: 6),
+            _buildSimpleTable(
+              headers: [loc.type, loc.invoicesCount, loc.amount],
+              rows: paymentSplitRows,
+            ),
+          ],
+          pw.SizedBox(height: 14),
+          _sectionTitle(loc.profitLossSummary),
           pw.SizedBox(height: 6),
           _buildSimpleTable(
-            headers: const [
-              '#',
-              'Customer',
-              'Qty',
-              'Amount',
-              'Invoices',
-              'Last Sale',
-            ],
-            rows: customerRowsPayload.isEmpty
-                ? const [
-                    [
-                      '-',
-                      'No customer sales in selected range',
-                      '-',
-                      '-',
-                      '-',
-                      '-',
-                    ],
-                  ]
-                : customerRowsPayload,
-          ),
-          pw.SizedBox(height: 12),
-          pw.Text(
-            'Profit/Loss Summary',
-            style: pw.TextStyle(
-              fontSize: 10,
-              fontWeight: pw.FontWeight.bold,
-            ),
-          ),
-          pw.SizedBox(height: 6),
-          _buildSimpleTable(
-            headers: const ['Metric', 'Value'],
+            headers: [loc.metric, loc.value],
             rows: profitRows,
-          ),
-          pw.SizedBox(height: 10),
-          _buildFooter(
-            generatedBy: localStorage.getUserName() ?? loc.system,
-            generatedAt: generatedAt,
           ),
         ],
       ),
     );
 
-    final bytes = await doc.save();
-    final filename = _buildFileName(title, generatedAt);
-    return await _sharePdfWithFallback(
-      bytes: bytes,
-      filename: filename,
-    );
+    return Uint8List.fromList(await doc.save());
   }
 
   static Future<ReportShareResult> _sharePdfWithFallback({
+    required AppLocalizations loc,
     required Uint8List bytes,
     required String filename,
   }) async {
@@ -425,10 +427,10 @@ class ReportExporter {
           success: true,
           usedFallback: true,
         );
-      } catch (e) {
+      } catch (_) {
         return ReportShareResult(
           success: false,
-          message: 'Failed to share report PDF: $e',
+          message: loc.unableToShareReport,
         );
       }
     }
@@ -735,8 +737,11 @@ class ReportExporter {
   }
 
   static pw.Widget _buildFooter({
+    required AppLocalizations loc,
     required String generatedBy,
     required DateTime generatedAt,
+    required int pageNumber,
+    required int pageCount,
   }) {
     return pw.Container(
       padding: const pw.EdgeInsets.only(top: 5),
@@ -749,13 +754,13 @@ class ReportExporter {
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
           pw.Text(
-            generatedBy,
+            '${loc.generatedBy}: $generatedBy',
             style: const pw.TextStyle(fontSize: 7.8),
           ),
           pw.Row(
             children: [
               pw.Text(
-                '1/1',
+                loc.pageXOfY(pageNumber, pageCount),
                 style: const pw.TextStyle(fontSize: 7.8),
               ),
               pw.SizedBox(width: 8),
@@ -958,6 +963,192 @@ class ReportExporter {
     if (raw.isEmpty) return key;
     return raw[0].toUpperCase() + raw.substring(1);
   }
+
+  /// Section heading with a brand-colour accent bar. Used inside the stock
+  /// report to break up data tables.
+  static pw.Widget _sectionTitle(String text) {
+    return pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
+      children: [
+        pw.Container(
+          width: 3,
+          height: 11,
+          color: const PdfColor.fromInt(0xFFE24B2D),
+        ),
+        pw.SizedBox(width: 6),
+        pw.Text(
+          text,
+          style: pw.TextStyle(
+            fontSize: 10.5,
+            fontWeight: pw.FontWeight.bold,
+            color: PdfColors.grey900,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Aggregates [invoiceRows] by `customer_name` and returns the top 10 by
+  /// total amount, formatted as table rows: `#`, customer, qty, amount,
+  /// invoice count, last sale date.
+  static List<List<String>> _topCustomers(
+    List<Map<String, dynamic>> invoiceRows,
+    MoneyFormatter money,
+  ) {
+    if (invoiceRows.isEmpty) return const [];
+
+    final agg = <String, _CustomerAgg>{};
+    for (final row in invoiceRows) {
+      final name = _stringifyCell(row['customer_name']);
+      final qty = _toDoubleSafe(row['sold_qty']);
+      final amount = _toDoubleSafe(row['sold_amount']);
+      final dateStr = row['invoice_date']?.toString() ??
+          row['last_sale_at']?.toString();
+      agg.update(
+        name,
+        (existing) => existing
+          ..qty += qty
+          ..amount += amount
+          ..invoiceCount += 1
+          ..lastSaleAt = _laterDateString(existing.lastSaleAt, dateStr),
+        ifAbsent: () => _CustomerAgg(
+          name: name,
+          qty: qty,
+          amount: amount,
+          invoiceCount: 1,
+          lastSaleAt: dateStr,
+        ),
+      );
+    }
+
+    final sorted = agg.values.toList()
+      ..sort((a, b) => b.amount.compareTo(a.amount));
+    final top = sorted.take(10);
+
+    return top
+        .toList()
+        .asMap()
+        .entries
+        .map(
+          (entry) => <String>[
+            '${entry.key + 1}',
+            entry.value.name,
+            entry.value.qty.toStringAsFixed(2),
+            money.format(entry.value.amount),
+            entry.value.invoiceCount.toString(),
+            _stringifyCell(entry.value.lastSaleAt),
+          ],
+        )
+        .toList(growable: false);
+  }
+
+  /// Top selling items by total sold amount (uses the backend's already-
+  /// aggregated `sold_items` payload — no client-side rollup needed).
+  static List<List<String>> _topItems(
+    List<Map<String, dynamic>> soldItems,
+    MoneyFormatter money,
+  ) {
+    if (soldItems.isEmpty) return const [];
+    final sorted = [...soldItems]..sort(
+        (a, b) => _toDoubleSafe(b['sold_amount'])
+            .compareTo(_toDoubleSafe(a['sold_amount'])),
+      );
+    return sorted
+        .take(10)
+        .toList()
+        .asMap()
+        .entries
+        .map(
+          (entry) => <String>[
+            '${entry.key + 1}',
+            _stringifyCell(entry.value['item_name']),
+            _stringifyCell(entry.value['unit']),
+            _stringifyCell(entry.value['sold_qty']),
+            money.format(_toDoubleSafe(entry.value['sold_amount'])),
+            money.format(_toDoubleSafe(entry.value['gross_profit'])),
+          ],
+        )
+        .toList(growable: false);
+  }
+
+  /// Splits invoices by `invoice_type` ('cash' / 'credit') and returns row
+  /// payload `[type, count, total amount]`. Returns an empty list when the
+  /// data doesn't carry an invoice-type field.
+  static List<List<String>> _paymentSplit(
+    List<Map<String, dynamic>> invoiceRows,
+    AppLocalizations loc,
+    MoneyFormatter money,
+  ) {
+    if (invoiceRows.isEmpty) return const [];
+    if (!invoiceRows.any((r) => r['invoice_type'] != null)) {
+      return const [];
+    }
+
+    var cashCount = 0;
+    var creditCount = 0;
+    var cashAmount = 0.0;
+    var creditAmount = 0.0;
+    for (final row in invoiceRows) {
+      final type = (row['invoice_type'] ?? '').toString().toLowerCase();
+      final amount = _toDoubleSafe(row['sold_amount']);
+      if (type == 'credit') {
+        creditCount++;
+        creditAmount += amount;
+      } else {
+        cashCount++;
+        cashAmount += amount;
+      }
+    }
+
+    return <List<String>>[
+      [loc.cash, cashCount.toString(), money.format(cashAmount)],
+      [
+        loc.creditInvoice,
+        creditCount.toString(),
+        money.format(creditAmount),
+      ],
+    ];
+  }
+
+  /// Formats a raw report-payload value as money. Falls through to a dash
+  /// when the value is missing or unparseable.
+  static String _formatMoneyCell(dynamic value, MoneyFormatter money) {
+    if (value == null) return '-';
+    final n = _toDoubleSafe(value);
+    return money.format(n);
+  }
+
+  static double _toDoubleSafe(dynamic value) {
+    if (value == null) return 0;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString()) ?? 0;
+  }
+
+  static String? _laterDateString(String? a, String? b) {
+    if (a == null) return b;
+    if (b == null) return a;
+    final da = DateTime.tryParse(a);
+    final db = DateTime.tryParse(b);
+    if (da == null) return b;
+    if (db == null) return a;
+    return db.isAfter(da) ? b : a;
+  }
+}
+
+class _CustomerAgg {
+  _CustomerAgg({
+    required this.name,
+    required this.qty,
+    required this.amount,
+    required this.invoiceCount,
+    required this.lastSaleAt,
+  });
+
+  final String name;
+  double qty;
+  double amount;
+  int invoiceCount;
+  String? lastSaleAt;
 }
 
 class _ReportTableModel {
