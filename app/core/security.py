@@ -112,14 +112,40 @@ def rotate_encryption_key(new_key: Optional[str] = None) -> str:
     return base64.b64encode(_encryption_key).decode()
 
 
+def _bcrypt_safe(value: str) -> bytes:
+    """Encode and truncate to bcrypt's 72-byte limit."""
+    return value.encode("utf-8")[:72]
+
+
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a password against its hash."""
-    return pwd_context.verify(plain_password, hashed_password)
+    try:
+        return pwd_context.verify(plain_password, hashed_password)
+    except Exception:
+        # Fall back to the bcrypt library directly if passlib's backend probe
+        # is broken (passlib 1.7.4 + bcrypt>=4.1 incompatibility).
+        import bcrypt
+
+        try:
+            return bcrypt.checkpw(
+                _bcrypt_safe(plain_password),
+                hashed_password.encode("utf-8"),
+            )
+        except Exception:
+            return False
 
 
 def get_password_hash(password: str) -> str:
     """Hash a password."""
-    return pwd_context.hash(password)
+    try:
+        return pwd_context.hash(password)
+    except Exception:
+        # Fall back to the bcrypt library directly if passlib's backend probe
+        # is broken (passlib 1.7.4 + bcrypt>=4.1 incompatibility), so that PIN
+        # and password hashing never 500s.
+        import bcrypt
+
+        return bcrypt.hashpw(_bcrypt_safe(password), bcrypt.gensalt()).decode("utf-8")
 
 
 def generate_otp(length: int = None) -> str:

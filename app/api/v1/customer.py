@@ -64,6 +64,18 @@ async def list_customers(
         limit=limit,
         offset=offset,
     )
+
+    # Batch-fetch balances for all listed customers so the list response
+    # carries the real balance (the detail endpoint resolves it per-customer).
+    customer_ids = [c.id for c in customers]
+    balance_by_customer: dict = {}
+    if customer_ids:
+        balances = await CustomerBalance.find(
+            CustomerBalance.business_id == current_business.id,
+            In(CustomerBalance.customer_id, customer_ids),
+        ).to_list()
+        balance_by_customer = {b.customer_id: b.balance for b in balances}
+
     # Convert ObjectIds to strings for response
     return [
         CustomerResponse(
@@ -73,7 +85,7 @@ async def list_customers(
             email=c.get_email() if hasattr(c, 'get_email') else c.email,
             address=c.address,
             is_active=c.is_active,
-            balance=None,
+            balance=balance_by_customer.get(c.id, Decimal("0.00")),
         )
         for c in customers
     ]

@@ -76,6 +76,41 @@ class SupplierService:
         return supplier
 
     @staticmethod
+    async def list_transactions(
+        business_id: str,
+        supplier_id: str,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> List[SupplierTransaction]:
+        """List ledger transactions (purchases/payments) for a supplier."""
+        try:
+            business_obj_id = PydanticObjectId(business_id)
+            supplier_obj_id = PydanticObjectId(supplier_id)
+        except (ValueError, TypeError):
+            raise NotFoundError("Supplier not found")
+
+        # Ensure the supplier exists within this business (mirrors customer behaviour).
+        supplier = await Supplier.find_one(
+            Supplier.id == supplier_obj_id,
+            Supplier.business_id == business_obj_id,
+        )
+        if not supplier:
+            raise NotFoundError("Supplier not found")
+
+        query = SupplierTransaction.find(
+            SupplierTransaction.business_id == business_obj_id,
+            SupplierTransaction.supplier_id == supplier_obj_id,
+        )
+        if start_date is not None:
+            query = query.find(SupplierTransaction.date >= start_date)
+        if end_date is not None:
+            query = query.find(SupplierTransaction.date <= end_date)
+
+        return await query.sort("-date").skip(offset).limit(limit).to_list()
+
+    @staticmethod
     async def list_suppliers(
         business_id: str,
         is_active: Optional[bool] = None,

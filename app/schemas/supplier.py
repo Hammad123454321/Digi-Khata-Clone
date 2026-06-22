@@ -29,6 +29,23 @@ class SupplierResponse(BaseModel):
         from_attributes = True
 
 
+class SupplierTransactionResponse(BaseModel):
+    """Supplier transaction (ledger entry) response schema."""
+
+    id: str
+    supplier_id: str
+    transaction_type: str
+    amount: Decimal
+    date: datetime
+    reference_id: Optional[str] = None
+    reference_type: Optional[str] = None
+    remarks: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
 class SupplierPaymentCreate(BaseModel):
     """Supplier payment creation schema."""
 

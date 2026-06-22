@@ -17,26 +17,40 @@ class ReportsRepository {
   final ApiClient _apiClient;
   final AppDatabase _appDatabase;
 
+  /// Ensure the end bound covers the whole calendar day so same-day records
+  /// (e.g. an invoice created earlier today) are never excluded by a midnight
+  /// boundary.
+  DateTime _endOfDay(DateTime end) {
+    if (end.hour != 0 ||
+        end.minute != 0 ||
+        end.second != 0 ||
+        end.millisecond != 0) {
+      return end;
+    }
+    return DateTime(end.year, end.month, end.day, 23, 59, 59, 999);
+  }
+
   /// Get sales report
   Future<Result<Map<String, dynamic>>> getSalesReport({
     required DateTime startDate,
     required DateTime endDate,
   }) async {
+    final normalizedEnd = _endOfDay(endDate);
     try {
       final response = await _apiClient.get(
         ApiConstants.reportsSales,
         queryParameters: {
           'start_date': startDate.toIso8601String(),
-          'end_date': endDate.toIso8601String(),
+          'end_date': normalizedEnd.toIso8601String(),
           'start_datetime': startDate.toIso8601String(),
-          'end_datetime': endDate.toIso8601String(),
+          'end_datetime': normalizedEnd.toIso8601String(),
         },
       );
 
       return Result.success(response.data as Map<String, dynamic>);
     } on AppException catch (e) {
       if (e is NetworkException || e is TimeoutException) {
-        final report = await _buildLocalSalesReport(startDate, endDate);
+        final report = await _buildLocalSalesReport(startDate, normalizedEnd);
         return Result.success(report);
       }
       return Result.failure(_mapExceptionToFailure(e));

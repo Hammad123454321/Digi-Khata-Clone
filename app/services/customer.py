@@ -422,11 +422,26 @@ class CustomerService:
                 )
                 await invoice.save()
 
+        # Capture cash-leg dates before deletion so we can recompute the daily
+        # balance snapshot (otherwise the cached balance overstates cash-in).
+        cash_legs = await CashTransaction.find(
+            CashTransaction.business_id == business_obj_id,
+            CashTransaction.reference_type == "customer_payment",
+            CashTransaction.reference_id == transaction.id,
+        ).to_list()
+        affected_cash_dates = {leg.date.date() for leg in cash_legs}
+
         await CashTransaction.find(
             CashTransaction.business_id == business_obj_id,
             CashTransaction.reference_type == "customer_payment",
             CashTransaction.reference_id == transaction.id,
         ).delete()
+
+        if affected_cash_dates:
+            from app.services.cash import cash_service
+
+            for affected_date in affected_cash_dates:
+                await cash_service._update_daily_balance(business_id, affected_date)
 
         await transaction.delete()
         await CustomerService._update_customer_balance(business_id, customer_id)

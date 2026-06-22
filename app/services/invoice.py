@@ -549,11 +549,27 @@ class InvoiceService:
         )
         await InvoiceItem.find(InvoiceItem.invoice_id == invoice.id).delete()
 
+        # Capture the dates of the cash legs before deleting them so we can
+        # recompute the affected daily balance snapshots (otherwise the cached
+        # CashBalance keeps counting the deleted cash, overstating the balance).
+        cash_legs = await CashTransaction.find(
+            CashTransaction.business_id == business_obj_id,
+            CashTransaction.reference_type == "invoice",
+            CashTransaction.reference_id == invoice.id,
+        ).to_list()
+        affected_cash_dates = {leg.date.date() for leg in cash_legs}
+
         await CashTransaction.find(
             CashTransaction.business_id == business_obj_id,
             CashTransaction.reference_type == "invoice",
             CashTransaction.reference_id == invoice.id,
         ).delete()
+
+        if affected_cash_dates:
+            from app.services.cash import cash_service
+
+            for affected_date in affected_cash_dates:
+                await cash_service._update_daily_balance(business_id, affected_date)
 
         if invoice.invoice_type == InvoiceType.CREDIT and invoice.customer_id:
             await CustomerTransaction.find(

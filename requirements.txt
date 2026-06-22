@@ -17,6 +17,7 @@ hiredis==2.3.2
 # Authentication & Security
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
+bcrypt==4.0.1  # Pinned: bcrypt>=4.1 removed __about__.__version__ which passlib 1.7.4 probes, crashing hash() with a 500
 cryptography==42.0.0
 
 # HTTP Client for SendPK & Testing

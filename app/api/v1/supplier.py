@@ -7,8 +7,15 @@ from app.api.dependencies import get_current_user, get_current_business
 from app.models.user import User
 from app.models.business import Business
 from app.models.supplier import SupplierBalance
-from app.schemas.supplier import SupplierCreate, SupplierResponse, SupplierPaymentCreate, SupplierPurchaseCreate
+from app.schemas.supplier import (
+    SupplierCreate,
+    SupplierResponse,
+    SupplierPaymentCreate,
+    SupplierPurchaseCreate,
+    SupplierTransactionResponse,
+)
 from app.services.supplier import supplier_service
+from datetime import datetime
 
 router = APIRouter(prefix="/suppliers", tags=["Suppliers"])
 
@@ -94,6 +101,40 @@ async def get_supplier(
         is_active=supplier.is_active,
         balance=supplier_balance,
     )
+
+
+@router.get("/{supplier_id}/transactions", response_model=List[SupplierTransactionResponse])
+async def list_supplier_transactions(
+    supplier_id: str,
+    start_date: Optional[datetime] = Query(None),
+    end_date: Optional[datetime] = Query(None),
+    limit: int = Query(100, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    current_business: Business = Depends(get_current_business),
+):
+    """List supplier ledger transactions (purchases and payments)."""
+    transactions = await supplier_service.list_transactions(
+        business_id=str(current_business.id),
+        supplier_id=supplier_id,
+        start_date=start_date,
+        end_date=end_date,
+        limit=limit,
+        offset=offset,
+    )
+    return [
+        SupplierTransactionResponse(
+            id=str(t.id),
+            supplier_id=str(t.supplier_id),
+            transaction_type=t.transaction_type,
+            amount=t.amount,
+            date=t.date,
+            reference_id=str(t.reference_id) if t.reference_id else None,
+            reference_type=t.reference_type,
+            remarks=t.remarks,
+            created_at=getattr(t, "created_at", None),
+        )
+        for t in transactions
+    ]
 
 
 @router.post("/{supplier_id}/payments", status_code=201)
