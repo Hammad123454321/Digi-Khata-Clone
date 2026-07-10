@@ -375,17 +375,69 @@ class AppDatabase extends _$AppDatabase {
     return query.get();
   }
 
+  // ---------------------------------------------------------------------------
+  // Safe upserts keyed on the `serverId`/`clientId` UNIQUE columns.
+  //
+  // batch.insertAllOnConflictUpdate emits `ON CONFLICT(id) DO UPDATE`, whose
+  // target is the primary key only. Our companions never set `id`, so a
+  // re-cache of an already-stored row instead violates the `UNIQUE(server_id)`
+  // (or `UNIQUE(client_id)`) index and throws — silently corrupting the cache
+  // and aborting pull-sync. Each upsert below resolves the row by its real
+  // unique key first and updates in place (preserving the autoincrement id),
+  // or inserts when absent.
+  //
+  // _extractKey pulls a string value out of a companion's column map.
+  static String? _extractKey(Map<String, Expression> data, String columnName) {
+    final v = data[columnName];
+    if (v is Variable && v.value is String) return v.value as String;
+    return null;
+  }
+
   Future<void> upsertCustomers(List<CustomersCompanion> entries) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(customers, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId = _extractKey(data, customers.serverId.$name);
+        final clientId = _extractKey(data, customers.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(customers)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(customers)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(customers).insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
   Future<void> upsertSuppliers(List<SuppliersCompanion> entries) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(suppliers, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId = _extractKey(data, suppliers.serverId.$name);
+        final clientId = _extractKey(data, suppliers.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(suppliers)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(suppliers)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(suppliers).insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -393,15 +445,45 @@ class AppDatabase extends _$AppDatabase {
     List<ExpenseCategoriesCompanion> entries,
   ) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(expenseCategories, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId = _extractKey(data, expenseCategories.serverId.$name);
+        final clientId = _extractKey(data, expenseCategories.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(expenseCategories)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(expenseCategories)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(expenseCategories)
+              .insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
   Future<void> upsertInvoices(List<InvoicesCompanion> entries) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(invoices, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId = _extractKey(data, invoices.serverId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(invoices)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(invoices).insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -462,8 +544,25 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> upsertStockItems(List<StockItemsCompanion> entries) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(stockItems, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId = _extractKey(data, stockItems.serverId.$name);
+        final clientId = _extractKey(data, stockItems.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(stockItems)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(stockItems)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(stockItems).insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -590,8 +689,28 @@ class AppDatabase extends _$AppDatabase {
     List<InventoryTransactionsCompanion> entries,
   ) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(inventoryTransactions, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId =
+            _extractKey(data, inventoryTransactions.serverId.$name);
+        final clientId =
+            _extractKey(data, inventoryTransactions.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(inventoryTransactions)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(inventoryTransactions)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(inventoryTransactions)
+              .insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -650,8 +769,28 @@ class AppDatabase extends _$AppDatabase {
     List<CustomerTransactionsCompanion> entries,
   ) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(customerTransactions, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId =
+            _extractKey(data, customerTransactions.serverId.$name);
+        final clientId =
+            _extractKey(data, customerTransactions.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(customerTransactions)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(customerTransactions)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(customerTransactions)
+              .insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -748,8 +887,28 @@ class AppDatabase extends _$AppDatabase {
     List<SupplierTransactionsCompanion> entries,
   ) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(supplierTransactions, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId =
+            _extractKey(data, supplierTransactions.serverId.$name);
+        final clientId =
+            _extractKey(data, supplierTransactions.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(supplierTransactions)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(supplierTransactions)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(supplierTransactions)
+              .insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -837,8 +996,25 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> upsertExpenses(List<ExpensesCompanion> entries) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(expenses, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId = _extractKey(data, expenses.serverId.$name);
+        final clientId = _extractKey(data, expenses.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(expenses)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(expenses)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(expenses).insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -900,8 +1076,26 @@ class AppDatabase extends _$AppDatabase {
     List<CashTransactionsCompanion> entries,
   ) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(cashTransactions, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId = _extractKey(data, cashTransactions.serverId.$name);
+        final clientId = _extractKey(data, cashTransactions.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(cashTransactions)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(cashTransactions)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(cashTransactions)
+              .insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -947,8 +1141,26 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> upsertBankAccounts(List<BankAccountsCompanion> entries) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(bankAccounts, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId = _extractKey(data, bankAccounts.serverId.$name);
+        final clientId = _extractKey(data, bankAccounts.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(bankAccounts)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(bankAccounts)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(bankAccounts)
+              .insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -1016,8 +1228,26 @@ class AppDatabase extends _$AppDatabase {
     List<BankTransactionsCompanion> entries,
   ) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(bankTransactions, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId = _extractKey(data, bankTransactions.serverId.$name);
+        final clientId = _extractKey(data, bankTransactions.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(bankTransactions)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(bankTransactions)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(bankTransactions)
+              .insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -1067,8 +1297,25 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> upsertStaffs(List<StaffsCompanion> entries) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(staffs, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId = _extractKey(data, staffs.serverId.$name);
+        final clientId = _extractKey(data, staffs.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(staffs)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(staffs)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(staffs).insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -1125,8 +1372,26 @@ class AppDatabase extends _$AppDatabase {
     List<StaffSalariesCompanion> entries,
   ) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(staffSalaries, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId = _extractKey(data, staffSalaries.serverId.$name);
+        final clientId = _extractKey(data, staffSalaries.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(staffSalaries)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(staffSalaries)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(staffSalaries)
+              .insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -1172,8 +1437,25 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> upsertReminders(List<RemindersCompanion> entries) async {
     if (entries.isEmpty) return;
-    await batch((batch) {
-      batch.insertAllOnConflictUpdate(reminders, entries);
+    await transaction(() async {
+      for (final entry in entries) {
+        final data = entry.toColumns(false);
+        final serverId = _extractKey(data, reminders.serverId.$name);
+        final clientId = _extractKey(data, reminders.clientId.$name);
+        int updated = 0;
+        if (serverId != null) {
+          updated = await (update(reminders)
+                ..where((t) => t.serverId.equals(serverId)))
+              .write(entry);
+        } else if (clientId != null) {
+          updated = await (update(reminders)
+                ..where((t) => t.clientId.equals(clientId)))
+              .write(entry);
+        }
+        if (updated == 0) {
+          await into(reminders).insert(entry, mode: InsertMode.insertOrIgnore);
+        }
+      }
     });
   }
 
@@ -1313,26 +1595,42 @@ class AppDatabase extends _$AppDatabase {
         .go();
   }
 
+  /// Full wipe including the sync queue. Use ONLY on real logout, where losing
+  /// unsynced work is acceptable because the user is leaving the account.
   Future<void> clearAllData() async {
     await transaction(() async {
       await delete(syncQueueEntries).go();
-      await delete(reminders).go();
-      await delete(staffSalaries).go();
-      await delete(staffs).go();
-      await delete(bankTransactions).go();
-      await delete(bankAccounts).go();
-      await delete(cashTransactions).go();
-      await delete(expenses).go();
-      await delete(expenseCategories).go();
-      await delete(supplierTransactions).go();
-      await delete(customerTransactions).go();
-      await delete(inventoryTransactions).go();
-      await delete(stockItems).go();
-      await delete(invoiceItems).go();
-      await delete(invoices).go();
-      await delete(suppliers).go();
-      await delete(customers).go();
+      await _clearEntityTables();
     });
+  }
+
+  /// Clear cached entity data but PRESERVE the sync queue. Use when switching
+  /// business, so pending offline writes (each tagged with their own
+  /// business_id) survive the switch and still replay to the right tenant
+  /// instead of being destroyed.
+  Future<void> clearBusinessData() async {
+    await transaction(() async {
+      await _clearEntityTables();
+    });
+  }
+
+  Future<void> _clearEntityTables() async {
+    await delete(reminders).go();
+    await delete(staffSalaries).go();
+    await delete(staffs).go();
+    await delete(bankTransactions).go();
+    await delete(bankAccounts).go();
+    await delete(cashTransactions).go();
+    await delete(expenses).go();
+    await delete(expenseCategories).go();
+    await delete(supplierTransactions).go();
+    await delete(customerTransactions).go();
+    await delete(inventoryTransactions).go();
+    await delete(stockItems).go();
+    await delete(invoiceItems).go();
+    await delete(invoices).go();
+    await delete(suppliers).go();
+    await delete(customers).go();
   }
 
   Future<void> updateInvoiceServerId({

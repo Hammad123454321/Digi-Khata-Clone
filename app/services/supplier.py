@@ -256,6 +256,33 @@ class SupplierService:
             except (ValueError, TypeError):
                 pass
 
+        # Validate every purchase item BEFORE inserting the purchase row, so a
+        # failed validation never leaves an orphan SupplierTransaction that the
+        # client would retry into a duplicate and that the balance snapshot
+        # would silently diverge from.
+        if items:
+            from app.services.stock import stock_service
+
+            errors = []
+            for idx, item_data in enumerate(items):
+                item_id = item_data.item_id
+                try:
+                    await stock_service.get_item(str(item_id), business_id)
+                except NotFoundError:
+                    errors.append(f"Item {idx + 1}: Item with ID {item_id} not found")
+                except Exception as e:
+                    errors.append(f"Item {idx + 1}: Error validating item {item_id}: {str(e)}")
+
+            if errors:
+                error_message = "Purchase item validation failed:\n" + "\n".join(f"  - {err}" for err in errors)
+                logger.error(
+                    "supplier_purchase_validation_failed",
+                    business_id=business_id,
+                    supplier_id=supplier_id,
+                    errors=errors,
+                )
+                raise BusinessLogicError(error_message)
+
         transaction = SupplierTransaction(
             business_id=business_obj_id,
             supplier_id=supplier_obj_id,
@@ -267,35 +294,10 @@ class SupplierService:
         )
         await transaction.insert()
 
-        # If items provided, validate and create inventory transactions
+        # Items already validated above; create the inventory movements.
         if items:
             from app.services.stock import stock_service
-            
-            errors = []
-            for idx, item_data in enumerate(items):
-                item_id = item_data.item_id
-                quantity = item_data.quantity
-                unit_price = item_data.unit_price
-                
-                try:
-                    item = await stock_service.get_item(str(item_id), business_id)
-                except NotFoundError:
-                    errors.append(f"Item {idx + 1}: Item with ID {item_id} not found")
-                    continue
-                except Exception as e:
-                    errors.append(f"Item {idx + 1}: Error validating item {item_id}: {str(e)}")
-                    continue
-            
-            if errors:
-                error_message = "Purchase item validation failed:\n" + "\n".join(f"  - {err}" for err in errors)
-                logger.error(
-                    "supplier_purchase_validation_failed",
-                    business_id=business_id,
-                    supplier_id=supplier_id,
-                    errors=errors,
-                )
-                raise BusinessLogicError(error_message)
-            
+
             transaction_errors = []
             for idx, item_data in enumerate(items):
                 item_id = item_data.item_id

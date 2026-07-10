@@ -83,11 +83,11 @@ class SyncService {
 
       final data = response.data as Map<String, dynamic>;
 
-      // Update sync cursor
-      if (data['next_cursor'] != null) {
-        await _saveScopedSyncCursor(data['next_cursor'] as String);
-        await _saveScopedLastSyncAt(DateTime.now().toIso8601String());
-      }
+      // NOTE: the cursor is intentionally NOT persisted here. Advancing it
+      // before the pulled changes are applied means a failed/interrupted apply
+      // would skip those changes forever (permanent data loss). The caller
+      // (performFullSync) persists the cursor only after _applyPulledChanges
+      // succeeds.
 
       return Result.success(data);
     } on DioException catch (e) {
@@ -275,6 +275,15 @@ class SyncService {
       final pulledChanges =
           pullResult.dataOrNull?['changes'] as List<dynamic>? ?? [];
       final applied = await _applyPulledChanges(pulledChanges);
+
+      // 4. Advance the cursor ONLY after changes were applied successfully.
+      // If apply throws, we never reach here and the same changes are pulled
+      // again next time instead of being skipped (which would lose data).
+      final nextCursor = pullResult.dataOrNull?['next_cursor'];
+      if (nextCursor is String) {
+        await _saveScopedSyncCursor(nextCursor);
+        await _saveScopedLastSyncAt(DateTime.now().toIso8601String());
+      }
 
       return Result.success({
         'status': 'completed',

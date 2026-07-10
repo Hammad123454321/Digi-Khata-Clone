@@ -30,12 +30,30 @@ class InvoiceService:
                 {"business_id": [f"'{business_id}' is not a valid ObjectId"]},
             )
 
-        # Get count of invoices for this business
-        count = await Invoice.find(Invoice.business_id == business_obj_id).count()
+        # Derive the next sequence from the HIGHEST existing invoice number for
+        # this business rather than a document count. Using count()+1 breaks
+        # permanently once any non-latest invoice is deleted (the count collides
+        # with an existing number on the unique index). Parsing the max suffix is
+        # monotonic and survives deletions; on a collision the caller's retry
+        # loop recomputes a higher max and advances.
+        prefix = f"INV-{business_id[:8]}-"
+        latest = await Invoice.find(
+            Invoice.business_id == business_obj_id
+        ).sort("-invoice_number").limit(1).to_list()
 
-        # Format: INV-{business_id}-{sequential_number}
-        invoice_number = f"INV-{business_id[:8]}-{count + 1:06d}"
-        return invoice_number
+        next_seq = 1
+        if latest:
+            last_number = latest[0].invoice_number or ""
+            suffix = last_number.rsplit("-", 1)[-1]
+            try:
+                next_seq = int(suffix) + 1
+            except (ValueError, TypeError):
+                # Fall back to count-based if an existing number is unparseable.
+                next_seq = await Invoice.find(
+                    Invoice.business_id == business_obj_id
+                ).count() + 1
+
+        return f"{prefix}{next_seq:06d}"
 
     @staticmethod
     async def create_invoice(
@@ -446,20 +464,27 @@ class InvoiceService:
                 )
 
         if invoice.invoice_type == InvoiceType.CASH:
+            from app.services.cash import cash_service
+
             cash_rows = await CashTransaction.find(
                 CashTransaction.business_id == business_obj_id,
                 CashTransaction.reference_type == "invoice",
                 CashTransaction.reference_id == invoice.id,
             ).to_list()
             if cash_rows:
+                # Recompute the snapshot for both the old and the new date so an
+                # edited amount or moved date propagates through the daily chain
+                # (previously the leg was mutated but the balance never re-derived).
+                affected_dates = {row.date.date() for row in cash_rows}
                 for row in cash_rows:
                     row.amount = next_total
                     row.date = next_date
                     row.remarks = f"Invoice {invoice.invoice_number}"
                     await row.save()
+                affected_dates.add(next_date.date())
+                for affected_date in sorted(affected_dates):
+                    await cash_service._update_daily_balance(business_id, affected_date)
             else:
-                from app.services.cash import cash_service
-
                 await cash_service.create_transaction(
                     business_id=business_id,
                     transaction_type="cash_in",

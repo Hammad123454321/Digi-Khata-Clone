@@ -94,6 +94,18 @@ class BankService:
             except (ValueError, TypeError):
                 pass
 
+        # Compute and validate the resulting balance BEFORE persisting anything,
+        # so a rejected withdrawal never leaves an orphan ledger row that would
+        # make bank statements disagree with current_balance.
+        if transaction_type == "deposit":
+            new_balance = account.current_balance + amount
+        elif transaction_type == "withdrawal":
+            if account.current_balance < amount:
+                raise BusinessLogicError("Insufficient balance")
+            new_balance = account.current_balance - amount
+        else:
+            new_balance = account.current_balance
+
         transaction = BankTransaction(
             business_id=business_obj_id,
             bank_account_id=account_obj_id,
@@ -106,14 +118,7 @@ class BankService:
         )
         await transaction.insert()
 
-        # Update account balance
-        if transaction_type == "deposit":
-            account.current_balance += amount
-        elif transaction_type == "withdrawal":
-            if account.current_balance < amount:
-                raise BusinessLogicError("Insufficient balance")
-            account.current_balance -= amount
-
+        account.current_balance = new_balance
         await account.save()
 
         logger.info(

@@ -367,12 +367,16 @@ class CustomerService:
         transaction.remarks = normalized_remarks
         await transaction.save()
 
-        # Keep linked cash transaction in sync.
+        # Keep linked cash transaction in sync, and recompute the daily balance
+        # for both the old and the new date so an edited amount/date propagates
+        # through the cash chain (previously the leg was mutated but the snapshot
+        # was never re-derived).
         cash_transactions = await CashTransaction.find(
             CashTransaction.business_id == business_obj_id,
             CashTransaction.reference_type == "customer_payment",
             CashTransaction.reference_id == transaction.id,
         ).to_list()
+        affected_cash_dates = {cash_txn.date.date() for cash_txn in cash_transactions}
         for cash_txn in cash_transactions:
             cash_txn.amount = new_amount
             cash_txn.date = new_date
@@ -382,6 +386,13 @@ class CustomerService:
                 else cash_txn.remarks
             )
             await cash_txn.save()
+
+        if cash_transactions:
+            from app.services.cash import cash_service
+
+            affected_cash_dates.add(new_date.date())
+            for affected_date in sorted(affected_cash_dates):
+                await cash_service._update_daily_balance(business_id, affected_date)
 
         await CustomerService._update_customer_balance(business_id, customer_id)
 

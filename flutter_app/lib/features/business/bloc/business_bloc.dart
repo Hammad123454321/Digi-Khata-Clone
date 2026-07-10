@@ -39,7 +39,11 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         case Success(:final data):
           final businesses = data;
           if (businesses.isEmpty) {
-            await _businessRepository.clearCurrentBusinessSelection();
+            // Clear only the selection pointer — do NOT wipe local data here.
+            // An empty list can be a transient server/permission blip, and
+            // clearing all data (incl. the pending sync queue) on it would
+            // destroy the user's local khata and unsynced offline writes.
+            await _businessRepository.clearCurrentBusinessSelectionPointerOnly();
             emit(
               const BusinessLoaded(
                 businesses: <BusinessModel>[],

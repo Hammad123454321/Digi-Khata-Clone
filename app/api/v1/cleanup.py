@@ -4,9 +4,10 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.api.dependencies import get_current_user, get_current_business
+from app.api.dependencies import get_current_user, get_current_business, require_role
 from app.models.user import User
 from app.models.business import Business
+from app.models.user import UserMembership
 from app.services.cleanup import cleanup_service
 from app.core.config import get_settings
 from app.core.logging import get_logger
@@ -20,10 +21,11 @@ logger = get_logger(__name__)
 async def cleanup_audit_logs(
     retention_days: Optional[int] = None,
     current_user: User = Depends(get_current_user),
+    _membership: UserMembership = Depends(require_role("owner")),
 ):
     """
     Clean up old audit logs.
-    
+
     Args:
         retention_days: Number of days to retain (defaults to configured value, max 365)
     """
@@ -43,10 +45,11 @@ async def cleanup_audit_logs(
 async def cleanup_backups(
     retention_days: Optional[int] = None,
     current_user: User = Depends(get_current_user),
+    _membership: UserMembership = Depends(require_role("owner")),
 ):
     """
     Clean up expired backups.
-    
+
     Args:
         retention_days: Number of days to retain (defaults to configured value)
     """
@@ -61,6 +64,7 @@ async def cleanup_all(
     audit_retention_days: Optional[int] = None,
     backup_retention_days: Optional[int] = None,
     current_user: User = Depends(get_current_user),
+    _membership: UserMembership = Depends(require_role("owner")),
 ):
     """
     Run all cleanup tasks.

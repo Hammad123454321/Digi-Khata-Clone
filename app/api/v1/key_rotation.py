@@ -2,8 +2,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from typing import Optional
 
-from app.api.dependencies import get_current_user
-from app.models.user import User
+from app.api.dependencies import get_current_user, require_role
+from app.models.user import User, UserMembership
 from app.services.key_rotation import key_rotation_service
 from app.core.logging import get_logger
 
@@ -15,41 +15,35 @@ logger = get_logger(__name__)
 async def rotate_key(
     new_key: Optional[str] = None,
     current_user: User = Depends(get_current_user),
+    _membership: UserMembership = Depends(require_role("owner")),
 ):
     """
-    Rotate encryption key.
-    
-    Note: This is a sensitive operation. In production, this should be:
-    - Restricted to admin users only
-    - Require additional authentication
-    - Trigger re-encryption of all encrypted data
-    
+    Rotate encryption key. Owner-only.
+
+    Rotation currently has no data re-encryption step, so swapping the key in
+    place would make all previously-encrypted data undecryptable. Until a proper
+    re-encryption migration exists, this endpoint refuses to perform an
+    in-place swap rather than silently corrupting every tenant's data.
+
     Args:
-        new_key: Optional new key (base64 encoded). If not provided, generates a new one.
+        new_key: Optional new key (base64 encoded).
     """
-    # TODO: Add admin-only check
-    # if not current_user.is_admin:
-    #     raise HTTPException(
-    #         status_code=status.HTTP_403_FORBIDDEN,
-    #         detail="Only administrators can rotate keys",
-    #     )
-
-    result = await key_rotation_service.rotate_key(new_key=new_key)
-
-    if not result.get("success"):
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=result.get("error", "Key rotation failed"),
-        )
-
-    return result
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail=(
+            "Key rotation is disabled: no re-encryption migration is available, "
+            "so rotating the key in place would make existing encrypted data "
+            "unrecoverable. Run a re-encryption migration before rotating."
+        ),
+    )
 
 
 @router.get("/status")
 async def get_rotation_status(
     current_user: User = Depends(get_current_user),
+    _membership: UserMembership = Depends(require_role("owner")),
 ):
     """
-    Get key rotation status.
+    Get key rotation status. Owner-only.
     """
     return await key_rotation_service.get_rotation_status()

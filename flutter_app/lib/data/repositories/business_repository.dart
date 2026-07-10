@@ -224,7 +224,9 @@ class BusinessRepository {
     if (previousBusinessId != null &&
         previousBusinessId.isNotEmpty &&
         previousBusinessId != id) {
-      await _appDatabase.clearAllData();
+      // Preserve the pending sync queue across a business switch so unsynced
+      // offline writes are not destroyed (they carry their own business_id).
+      await _appDatabase.clearBusinessData();
       final userId = _localStorage.getUserId();
       if (userId != null && userId.isNotEmpty) {
         await _secureStorage.deleteScopedSyncCursor(
@@ -266,6 +268,16 @@ class BusinessRepository {
       }
       await _localStorage.remove(StorageConstants.lastSyncAt);
     }
+    await _secureStorage.deleteBusinessId();
+    await _localStorage.remove(StorageConstants.selectedBusinessId);
+    await _localStorage.remove(StorageConstants.businessName);
+  }
+
+  /// Clear only the selected-business pointer (secure storage + prefs) without
+  /// touching the local database or sync queue. Used when the business list
+  /// comes back empty, which may be transient — wiping data there would be
+  /// destructive and unrecoverable for offline work.
+  Future<void> clearCurrentBusinessSelectionPointerOnly() async {
     await _secureStorage.deleteBusinessId();
     await _localStorage.remove(StorageConstants.selectedBusinessId);
     await _localStorage.remove(StorageConstants.businessName);

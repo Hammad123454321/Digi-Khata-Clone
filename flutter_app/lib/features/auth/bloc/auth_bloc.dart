@@ -162,6 +162,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  /// True only when a failed token refresh means the session itself is invalid
+  /// (expired/revoked token, no access) — the only case where clearing local
+  /// data is appropriate. Network/timeout/server failures are transient and
+  /// must NOT trigger a destructive logout.
+  static bool _isSessionInvalidFailure(Failure? failure) {
+    return failure is AuthenticationFailure || failure is AuthorizationFailure;
+  }
+
   Future<void> _onCheckAuthStatus(
     CheckAuthStatusEvent event,
     Emitter<AuthState> emit,
@@ -179,12 +187,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       if (isAuthenticated) {
         // Validate persisted tokens when online to avoid entering the app
         // with stale/invalid sessions that will immediately 401 on APIs.
+        // Only log out (which WIPES the local database) when the refresh fails
+        // because the session is genuinely invalid — never on a transient
+        // network/timeout/server error, which would otherwise destroy the
+        // user's local khata and any unsynced offline writes.
         if (isOnline) {
           final refreshed = await _authRepository.refreshToken();
           if (refreshed.isFailure) {
-            await _authRepository.logout();
-            emit(const AuthUnauthenticated());
-            return;
+            if (_isSessionInvalidFailure(refreshed.failureOrNull)) {
+              await _authRepository.logout();
+              emit(const AuthUnauthenticated());
+              return;
+            }
+            // Transient failure: keep the cached session and continue offline.
           }
         }
 
@@ -212,9 +227,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         if (isOnline) {
           final refreshed = await _authRepository.refreshToken();
           if (refreshed.isFailure) {
-            await _authRepository.logout();
-            emit(const AuthUnauthenticated());
-            return;
+            if (_isSessionInvalidFailure(refreshed.failureOrNull)) {
+              await _authRepository.logout();
+              emit(const AuthUnauthenticated());
+              return;
+            }
+            // Transient failure: keep the cached session and continue offline.
           }
         }
 

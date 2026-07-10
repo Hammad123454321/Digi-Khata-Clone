@@ -31,6 +31,16 @@ _ROUTE_RESOURCE_MAP = {
     "team": "team",
     "staff": "team",
     "devices": "team",
+    # Administrative / whole-business surfaces. Map to "team" so only members
+    # who hold team-management permission (owners/managers) can reach them;
+    # previously these segments were absent, so get_current_business ran no
+    # can_access check and any active member could invoke them.
+    "backups": "team",
+    "sync": "team",
+    "archival": "team",
+    "key-rotation": "team",
+    "cleanup": "team",
+    "businesses": "team",
 }
 
 

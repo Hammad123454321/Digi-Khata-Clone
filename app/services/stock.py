@@ -186,7 +186,26 @@ class StockService:
             except (ValueError, TypeError):
                 pass
 
-        # Create transaction
+        # Compute and validate the resulting stock BEFORE persisting anything, so
+        # a rejected movement never leaves an orphan ledger row that would make
+        # the inventory ledger disagree with current_stock.
+        if transaction_type == "stock_in":
+            new_stock = item.current_stock + quantity
+        elif transaction_type == "stock_out":
+            if item.current_stock < quantity:
+                raise BusinessLogicError(f"Insufficient stock. Available: {item.current_stock}")
+            new_stock = item.current_stock - quantity
+        elif transaction_type == "wastage":
+            if item.current_stock < quantity:
+                raise BusinessLogicError(f"Insufficient stock for wastage. Available: {item.current_stock}")
+            new_stock = item.current_stock - quantity
+        elif transaction_type == "adjustment":
+            # Adjustment sets the stock to an absolute value (can be up or down).
+            new_stock = quantity
+        else:
+            new_stock = item.current_stock
+
+        # Create transaction (validation passed)
         transaction = InventoryTransaction(
             business_id=business_obj_id,
             item_id=item_obj_id,
@@ -201,21 +220,7 @@ class StockService:
         )
         await transaction.insert()
 
-        # Update item stock
-        if transaction_type == "stock_in":
-            item.current_stock += quantity
-        elif transaction_type == "stock_out":
-            if item.current_stock < quantity:
-                raise BusinessLogicError(f"Insufficient stock. Available: {item.current_stock}")
-            item.current_stock -= quantity
-        elif transaction_type == "wastage":
-            if item.current_stock < quantity:
-                raise BusinessLogicError(f"Insufficient stock for wastage. Available: {item.current_stock}")
-            item.current_stock -= quantity
-        elif transaction_type == "adjustment":
-            # Adjustment can be positive or negative
-            item.current_stock = quantity
-
+        item.current_stock = new_stock
         await item.save()
 
         logger.info(
