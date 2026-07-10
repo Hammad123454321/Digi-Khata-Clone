@@ -57,11 +57,34 @@ alembic/versions/*.pyc
 # Backup files
 backups/
 *.backup
-flutter_app/
-flutter_ap/
 tmp_video_analysis/
 tmp_video_frames/
 # Temporary files
 tmp/
 temp/
 *.tmp
+
+# Build artifacts / release binaries (root)
+*.apk
+*.aab
+*.ipa
+
+# Sample/generated PDF documents (repo root and anywhere in the tree)
+*.pdf
+
+# Flutter build output & dependency caches (belt-and-suspenders; flutter_app/.gitignore also covers these)
+flutter_app/build/
+flutter_app/.dart_tool/
+flutter_app/.flutter-plugins
+flutter_app/.flutter-plugins-dependencies
+flutter_app/.pub-cache/
+flutter_app/.pub/
+flutter_app/**/ephemeral/
+flutter_app/android/.gradle/
+flutter_app/ios/Pods/
+flutter_app/app-logo.jpeg
+
+# QA scratch / video analysis artifacts
+qa_screens/
+tmp_video_analysis/
+tmp_video_frames/

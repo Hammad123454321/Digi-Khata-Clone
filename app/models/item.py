@@ -32,6 +32,14 @@ class Item(BaseModel):
     current_stock: Decimal
     is_active: bool = Field(default=True)
     description: Optional[str] = None
+    # Optional identifiers + per-item low-stock threshold. These were already
+    # present in production data (8/29 rows carry them) and error strings
+    # `item_sku_exists` / `item_barcode_exists` reference them — but the model
+    # never declared them, so Beanie was silently stripping them on save and
+    # low-stock alerts couldn't consume the per-item value.
+    sku: Optional[str] = None
+    barcode: Optional[str] = None
+    min_stock_threshold: Optional[Decimal] = None
 
     class Settings:
         name = "items"

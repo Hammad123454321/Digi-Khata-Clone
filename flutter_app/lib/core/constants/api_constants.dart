@@ -5,7 +5,7 @@ class ApiConstants {
   // Base URLs
   static const String baseUrlDev = 'http://10.0.2.2:8000';
   static const String baseUrlDevAlt = 'http://localhost:8000';
-  static const String baseUrlProd = 'https://qazitraders.com';
+  static const String baseUrlProd = 'https://enshaal.online';
 
   // API prefix
   static const String apiPrefix = '/api/v1';
