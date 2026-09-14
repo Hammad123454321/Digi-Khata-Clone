@@ -22,6 +22,7 @@ jobs:
             set -euo pipefail
             BRANCH="${{ github.ref_name }}"
             cd ${{ secrets.VPS_APP_PATH || '/var/www/digikhata' }}
+            git remote set-url origin https://${{ secrets.VPS_GIT_TOKEN }}@github.com/Hammad123454321/Digi-Khata-Clone.git
             git fetch origin "$BRANCH"
             git checkout "$BRANCH"
             git reset --hard "origin/$BRANCH"
