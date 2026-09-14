@@ -1,5 +1,5 @@
 import 'package:drift/drift.dart';
-import 'package:drift_sqflite/drift_sqflite.dart';
+import 'connection/connection_stub.dart' as connection;
 
 part 'app_database.g.dart';
 
@@ -1658,11 +1658,4 @@ class AppDatabase extends _$AppDatabase {
   }
 }
 
-LazyDatabase _openConnection() {
-  return LazyDatabase(() async {
-    return SqfliteQueryExecutor.inDatabaseFolder(
-      path: 'enshaal_khata.sqlite',
-      logStatements: false,
-    );
-  });
-}
+LazyDatabase _openConnection() => connection.openConnection();

@@ -14,7 +14,7 @@ import '../../../core/localization/app_localizations.dart';
 
 // Conditional import for QR scanner (not available on web)
 import 'package:mobile_scanner/mobile_scanner.dart'
-    if (dart.library.html) 'package:digikhata_clone/features/devices/screens/qr_scanner_stub.dart';
+    if (dart.library.html) 'package:enshaal_khata/features/devices/screens/qr_scanner_stub.dart';
 
 class DevicePairingScreen extends StatefulWidget {
   const DevicePairingScreen({super.key});

@@ -28,8 +28,10 @@ ENV/
 
 # Environment
 .env
+.env.*
 .env.local
 .env.*.local
+!.env.example
 
 # Testing
 .pytest_cache/
@@ -82,9 +84,11 @@ flutter_app/.pub/
 flutter_app/**/ephemeral/
 flutter_app/android/.gradle/
 flutter_app/ios/Pods/
-flutter_app/app-logo.jpeg
 
 # QA scratch / video analysis artifacts
 qa_screens/
 tmp_video_analysis/
 tmp_video_frames/
+
+# Playwright MCP debug artifacts
+.playwright-mcp/

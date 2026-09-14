@@ -14,6 +14,17 @@ services:
     networks:
       - digikhata-network
 
+  web:
+    build:
+      context: ./flutter_app
+      dockerfile: Dockerfile.web
+    container_name: digikhata-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
+    networks:
+      - digikhata-network
+
   redis:
     image: redis:7-alpine
     container_name: digikhata-redis

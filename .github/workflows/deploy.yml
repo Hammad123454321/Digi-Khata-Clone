@@ -27,4 +27,6 @@ jobs:
             git reset --hard "origin/$BRANCH"
             docker compose config >/dev/null
             docker compose up -d --build --remove-orphans
+            chmod +x scripts/deploy-nginx.sh
+            sudo scripts/deploy-nginx.sh
 

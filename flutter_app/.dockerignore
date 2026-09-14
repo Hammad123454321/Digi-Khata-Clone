@@ -1,0 +1,10 @@
+build/
+.dart_tool/
+.idea/
+.vscode/
+android/.gradle/
+ios/Pods/
+*.iml
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
