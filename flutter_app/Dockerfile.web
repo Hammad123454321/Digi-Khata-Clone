@@ -5,7 +5,7 @@ COPY . .
 
 RUN flutter config --enable-web \
     && flutter pub get \
-    && flutter build web --release --dart-define=API_BASE_URL=https://web.enshaal.online
+    && flutter build web --release --dart-define=API_BASE_URL=https://app.enshaalstore.com
 
 FROM nginx:1.27-alpine
 

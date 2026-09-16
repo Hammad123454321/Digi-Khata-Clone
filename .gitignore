@@ -29,7 +29,6 @@ ENV/
 # Environment
 .env
 .env.*
-.env.local
 .env.*.local
 !.env.example
 
@@ -92,3 +91,4 @@ tmp_video_frames/
 
 # Playwright MCP debug artifacts
 .playwright-mcp/
+node_modules

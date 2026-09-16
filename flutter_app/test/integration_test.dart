@@ -1,67 +1,67 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:digikhata_clone/core/constants/api_constants.dart';
-import 'package:digikhata_clone/shared/utils/validators.dart';
+import 'package:enshaal_khata/core/constants/api_constants.dart';
+import 'package:enshaal_khata/shared/utils/validators.dart';
 
 void main() {
   group('Validators Tests', () {
     test('Phone validator - valid Pakistan number with country code', () {
-      expect(Validators.phone('923001234567'), isNull);
+      expect(AppValidators.phone('923001234567'), isNull);
     });
 
-    test('Phone validator - valid number with leading zero', () {
-      expect(Validators.phone('03001234567'), isNull);
+    test('Phone validator - valid Pakistan number with 03 prefix', () {
+      expect(AppValidators.phone('03001234567'), isNull);
     });
 
-    test('Phone validator - invalid format', () {
-      expect(Validators.phone('123'), isNotNull);
+    test('Phone validator - invalid short number', () {
+      expect(AppValidators.phone('123'), isNotNull);
     });
 
     test('Phone validator - empty string', () {
-      expect(Validators.phone(''), isNotNull);
+      expect(AppValidators.phone(''), isNotNull);
     });
 
-    test('OTP validator - valid 6 digit OTP', () {
-      expect(Validators.otp('123456'), isNull);
+    test('OTP validator - valid 6 digits', () {
+      expect(AppValidators.otp('123456'), isNull);
     });
 
-    test('OTP validator - invalid length', () {
-      expect(Validators.otp('12345'), isNotNull);
+    test('OTP validator - invalid length (5 digits)', () {
+      expect(AppValidators.otp('12345'), isNotNull);
     });
 
-    test('OTP validator - non-numeric', () {
-      expect(Validators.otp('abcdef'), isNotNull);
+    test('OTP validator - invalid characters', () {
+      expect(AppValidators.otp('abcdef'), isNotNull);
     });
 
-    test('Amount validator - valid positive amount', () {
-      expect(Validators.amount('100.50'), isNull);
+    test('Amount validator - valid positive number', () {
+      expect(AppValidators.amount('100.50'), isNull);
     });
 
-    test('Amount validator - zero amount', () {
-      expect(Validators.amount('0'), isNotNull);
+    test('Amount validator - zero is invalid', () {
+      expect(AppValidators.amount('0'), isNotNull);
     });
 
-    test('Amount validator - negative amount', () {
-      expect(Validators.amount('-10'), isNotNull);
+    test('Amount validator - negative number is invalid', () {
+      expect(AppValidators.amount('-10'), isNotNull);
     });
 
-    test('Amount validator - invalid format', () {
-      expect(Validators.amount('abc'), isNotNull);
+    test('Amount validator - non-numeric is invalid', () {
+      expect(AppValidators.amount('abc'), isNotNull);
     });
 
-    test('Required validator - non-empty string', () {
-      expect(Validators.required('test'), isNull);
+    test('Required validator - non-empty string is valid', () {
+      expect(AppValidators.required('test'), isNull);
     });
 
-    test('Required validator - empty string', () {
-      expect(Validators.required(''), isNotNull);
+    test('Required validator - empty string is invalid', () {
+      expect(AppValidators.required(''), isNotNull);
     });
 
     test('Email validator - valid email', () {
-      expect(Validators.email('test@example.com'), isNull);
+      expect(AppValidators.email('test@example.com'), isNull);
     });
 
-    test('Email validator - invalid email', () {
-      expect(Validators.email('invalid-email'), isNotNull);
+    test('Email validator - invalid email format', () {
+      expect(AppValidators.email('invalid-email'), isNotNull);
     });
   });
 

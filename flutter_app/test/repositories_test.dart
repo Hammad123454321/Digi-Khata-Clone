@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:digikhata_clone/core/constants/api_constants.dart';
+import 'package:enshaal_khata/core/constants/api_constants.dart';
 
 void main() {
   group('Repository Tests', () {
