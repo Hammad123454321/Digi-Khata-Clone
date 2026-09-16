@@ -26,6 +26,7 @@ class AppLocalizations {
       'login': 'Login',
       'phone': 'Phone',
       'enter_mobile_number': 'Enter Mobile Number',
+      'enter_email_address': 'Enter Email Address',
       'please_wait': 'Please Wait',
       'language_not_available': 'Language not available',
       'select_your_language': 'Select Your Language',
@@ -525,6 +526,7 @@ class AppLocalizations {
       'role_optional': 'Role (optional)',
       'role_hint': 'Manager, Salesperson, etc.',
       'phone_optional': 'Phone (optional)',
+      'email': 'Email',
       'email_hint': 'staff@example.com',
       'address_hint': 'House #123, Street, City',
       'supplier_name_hint': 'ABC Suppliers',
@@ -645,6 +647,7 @@ class AppLocalizations {
       'role_name_hint': 'Salesman / Accountant / Storekeeper',
       'role_name_required': 'Role name is required',
       'name_phone_role_required': 'Name, phone and role are required',
+      'name_email_role_required': 'Name, email and role are required',
       'select_role': 'Select a role',
       'no_roles_created_yet': 'No roles created yet',
       'no_team_users_yet': 'No team users yet',
@@ -697,6 +700,7 @@ class AppLocalizations {
       'app_name': 'انشال کھاتا',
       'login': 'لاگ ان',
       'phone': 'فون',
+      'enter_email_address': 'ای میل ایڈریس درج کریں',
       'send_otp': 'OTP بھیجیں',
       'verify_otp': 'OTP کی تصدیق کریں',
       'dashboard': 'ڈیش بورڈ',
@@ -1162,6 +1166,7 @@ class AppLocalizations {
       'role_optional': 'عہدہ (اختیاری)',
       'role_hint': 'منیجر، سیلز پرسن وغیرہ',
       'phone_optional': 'فون (اختیاری)',
+      'email': 'ای میل',
       'email_hint': 'staff@example.com',
       'address_hint': 'گھر نمبر 123، گلی، شہر',
       'supplier_name_hint': 'ABC سپلائرز',
@@ -1283,6 +1288,7 @@ class AppLocalizations {
       'role_name_hint': 'سیلزمین / اکاؤنٹنٹ / اسٹور کیپر',
       'role_name_required': 'کردار کا نام درکار ہے',
       'name_phone_role_required': 'نام، فون اور کردار درکار ہیں',
+      'name_email_role_required': 'نام، ای میل اور کردار درکار ہیں',
       'select_role': 'کردار منتخب کریں',
       'no_roles_created_yet': 'ابھی کوئی کردار نہیں بنایا گیا',
       'no_team_users_yet': 'ابھی کوئی ٹیم صارف نہیں',
@@ -1337,6 +1343,7 @@ class AppLocalizations {
       'login': 'تسجيل الدخول',
       'phone': 'رقم الهاتف',
       'enter_mobile_number': 'أدخل رقم الهاتف المحمول',
+      'enter_email_address': 'أدخل عنوان البريد الإلكتروني',
       'please_wait': 'يرجى الانتظار',
       'language_not_available': 'اللغة غير متاحة',
       'select_your_language': 'اختر لغتك',
@@ -1807,6 +1814,7 @@ class AppLocalizations {
       'role_optional': 'الدور (اختياري)',
       'role_hint': 'مدير، مندوب مبيعات، إلخ.',
       'phone_optional': 'الهاتف (اختياري)',
+      'email': 'البريد الإلكتروني',
       'email_hint': 'staff@example.com',
       'address_hint': 'منزل رقم 123، شارع، مدينة',
       'supplier_name_hint': 'موردو ABC',
@@ -1929,6 +1937,7 @@ class AppLocalizations {
       'role_name_hint': 'بائع / محاسب / أمين مخزن',
       'role_name_required': 'اسم الدور مطلوب',
       'name_phone_role_required': 'الاسم والهاتف والدور مطلوبة',
+      'name_email_role_required': 'الاسم والبريد الإلكتروني والدور مطلوبة',
       'select_role': 'اختر دوراً',
       'no_roles_created_yet': 'لم يتم إنشاء أي أدوار بعد',
       'no_team_users_yet': 'لا يوجد أعضاء فريق بعد',
@@ -2441,6 +2450,7 @@ class AppLocalizations {
   String get roleOptional => translate('role_optional');
   String get roleHint => translate('role_hint');
   String get phoneOptional => translate('phone_optional');
+  String get email => translate('email');
   String get emailHint => translate('email_hint');
   String get addressHint => translate('address_hint');
   String get supplierNameHint => translate('supplier_name_hint');
@@ -2512,6 +2522,7 @@ class AppLocalizations {
   String get noCustomers => translate('no_customers');
   String get noInvoices => translate('no_invoices');
   String get enterMobileNumber => translate('enter_mobile_number');
+  String get enterEmailAddress => translate('enter_email_address');
   String get pleaseWait => translate('please_wait');
   String get languageNotAvailable => translate('language_not_available');
   String get selectYourLanguage => translate('select_your_language');
@@ -2619,6 +2630,7 @@ class AppLocalizations {
   String get roleNameHint => translate('role_name_hint');
   String get roleNameRequired => translate('role_name_required');
   String get namePhoneRoleRequired => translate('name_phone_role_required');
+  String get nameEmailRoleRequired => translate('name_email_role_required');
   String get selectRole => translate('select_role');
   String get noRolesCreatedYet => translate('no_roles_created_yet');
   String get noTeamUsersYet => translate('no_team_users_yet');

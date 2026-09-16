@@ -11,7 +11,6 @@ from pymongo.errors import DuplicateKeyError
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.logging import get_logger
 from app.core.permissions import normalize_permissions, permissions_for_legacy_role
-from app.core.phone import normalize_phone_number
 from app.models.user import (
     BusinessRole,
     RoleActionEnum,
@@ -30,9 +29,9 @@ class RBACService:
 
     @staticmethod
     async def activate_pending_invites_for_user(user: User) -> None:
-        """Attach memberships for pending invites matching verified phone."""
+        """Attach memberships for pending invites matching verified email."""
         invites = await TeamInvite.find(
-            TeamInvite.phone == user.phone,
+            TeamInvite.email == user.email,
             TeamInvite.status == TeamInviteStatus.PENDING,
             TeamInvite.is_active == True,
         ).to_list()
@@ -222,7 +221,7 @@ class RBACService:
         business_id: str,
         actor_user_id: str,
         name: str,
-        phone: str,
+        email: str,
         role_id: str,
     ) -> dict:
         business_obj_id = PydanticObjectId(business_id)
@@ -236,8 +235,8 @@ class RBACService:
         if role is None:
             raise NotFoundError("Role not found")
 
-        normalized_phone = normalize_phone_number(phone)
-        user = await User.find_one(User.phone == normalized_phone)
+        normalized_email = email.strip().lower()
+        user = await User.find_one(User.email == normalized_email)
         if user is not None:
             membership = await UserMembership.find_one(
                 UserMembership.user_id == user.id,
@@ -261,7 +260,7 @@ class RBACService:
                 "status": "attached_existing_user",
                 "membership_id": str(membership.id),
                 "user_id": str(user.id),
-                "phone": normalized_phone,
+                "email": normalized_email,
                 "name": user.name or name.strip(),
                 "role_id": str(role.id),
                 "role_name": role.name,
@@ -269,14 +268,14 @@ class RBACService:
 
         invite = await TeamInvite.find_one(
             TeamInvite.business_id == business_obj_id,
-            TeamInvite.phone == normalized_phone,
+            TeamInvite.email == normalized_email,
             TeamInvite.status == TeamInviteStatus.PENDING,
             TeamInvite.is_active == True,
         )
         if invite is None:
             invite = TeamInvite(
                 business_id=business_obj_id,
-                phone=normalized_phone,
+                email=normalized_email,
                 name=name.strip(),
                 role_id=role.id,
                 status=TeamInviteStatus.PENDING,
@@ -293,7 +292,7 @@ class RBACService:
         return {
             "status": "invited_pending_signup",
             "invite_id": str(invite.id),
-            "phone": normalized_phone,
+            "email": normalized_email,
             "name": invite.name,
             "role_id": str(role.id),
             "role_name": role.name,
@@ -333,7 +332,7 @@ class RBACService:
                     "membership_id": str(membership.id),
                     "user_id": str(membership.user_id),
                     "name": user.name if user else None,
-                    "phone": user.phone if user else None,
+                    "email": user.email if user else None,
                     "legacy_role": membership.role.value,
                     "role_id": str(role.id) if role else None,
                     "role_name": role.name if role else None,
@@ -356,7 +355,7 @@ class RBACService:
                     "membership_id": None,
                     "user_id": None,
                     "name": invite.name,
-                    "phone": invite.phone,
+                    "email": invite.email,
                     "legacy_role": UserRoleEnum.STAFF.value,
                     "role_id": str(invite.role_id),
                     "role_name": role.name if role else None,

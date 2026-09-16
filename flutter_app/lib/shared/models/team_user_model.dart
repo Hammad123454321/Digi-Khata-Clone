@@ -5,7 +5,7 @@ class TeamUserModel extends Equatable {
     this.membershipId,
     this.userId,
     this.name,
-    this.phone,
+    this.email,
     required this.legacyRole,
     this.roleId,
     this.roleName,
@@ -19,7 +19,7 @@ class TeamUserModel extends Equatable {
       membershipId: _nullableString(json['membership_id']),
       userId: _nullableString(json['user_id']),
       name: _nullableString(json['name']),
-      phone: _nullableString(json['phone']),
+      email: _nullableString(json['email']),
       legacyRole: _nullableString(json['legacy_role']) ?? 'staff',
       roleId: _nullableString(json['role_id']),
       roleName: _nullableString(json['role_name']),
@@ -32,7 +32,7 @@ class TeamUserModel extends Equatable {
   final String? membershipId;
   final String? userId;
   final String? name;
-  final String? phone;
+  final String? email;
   final String legacyRole;
   final String? roleId;
   final String? roleName;
@@ -45,7 +45,7 @@ class TeamUserModel extends Equatable {
         membershipId,
         userId,
         name,
-        phone,
+        email,
         legacyRole,
         roleId,
         roleName,

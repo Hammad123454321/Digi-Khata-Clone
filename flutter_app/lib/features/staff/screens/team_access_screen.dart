@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -60,8 +59,8 @@ class _TeamAccessScreenState extends State<TeamAccessScreen> {
         ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       final users = usersResult.data.toList()
         ..sort((a, b) {
-          final left = (a.name ?? a.phone ?? '').toLowerCase();
-          final right = (b.name ?? b.phone ?? '').toLowerCase();
+          final left = (a.name ?? a.email ?? '').toLowerCase();
+          final right = (b.name ?? b.email ?? '').toLowerCase();
           return left.compareTo(right);
         });
 
@@ -131,7 +130,7 @@ class _TeamAccessScreenState extends State<TeamAccessScreen> {
 
     final createResult = await _teamRepository.createTeamUser(
       name: result.name,
-      phone: result.phone,
+      email: result.email,
       roleId: result.roleId,
     );
     if (!mounted) return;
@@ -319,11 +318,11 @@ class _TeamAccessScreenState extends State<TeamAccessScreen> {
                             margin: AppSpacing.gapMd,
                             child: ListTile(
                               title:
-                                  Text(user.name ?? user.phone ?? loc.unknown),
+                                  Text(user.name ?? user.email ?? loc.unknown),
                               subtitle: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (user.phone != null) Text(user.phone!),
+                                  if (user.email != null) Text(user.email!),
                                   const SizedBox(height: AppSpacing.xs),
                                   Text(
                                     loc.roleWithValue(
@@ -619,12 +618,12 @@ class _CreateRoleSheetState extends State<_CreateRoleSheet> {
 class _CreateTeamUserPayload {
   const _CreateTeamUserPayload({
     required this.name,
-    required this.phone,
+    required this.email,
     required this.roleId,
   });
 
   final String name;
-  final String phone;
+  final String email;
   final String roleId;
 }
 
@@ -639,7 +638,7 @@ class _CreateTeamUserSheet extends StatefulWidget {
 
 class _CreateTeamUserSheetState extends State<_CreateTeamUserSheet> {
   final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
   String? _roleId;
 
   @override
@@ -651,24 +650,24 @@ class _CreateTeamUserSheetState extends State<_CreateTeamUserSheet> {
   @override
   void dispose() {
     _nameController.dispose();
-    _phoneController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
   void _save() {
     final loc = AppLocalizations.of(context)!;
     final name = _nameController.text.trim();
-    final phone = _phoneController.text.trim();
-    if (name.isEmpty || phone.isEmpty || _roleId == null) {
+    final email = _emailController.text.trim();
+    if (name.isEmpty || email.isEmpty || _roleId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.namePhoneRoleRequired)),
+        SnackBar(content: Text(loc.nameEmailRoleRequired)),
       );
       return;
     }
     Navigator.of(context).pop(
       _CreateTeamUserPayload(
         name: name,
-        phone: phone,
+        email: email,
         roleId: _roleId!,
       ),
     );
@@ -697,16 +696,13 @@ class _CreateTeamUserSheetState extends State<_CreateTeamUserSheet> {
             ),
             const SizedBox(height: AppSpacing.md),
             TextField(
-              controller: _phoneController,
+              controller: _emailController,
               decoration: InputDecoration(
-                labelText: loc.phone,
-                hintText: loc.phoneHint,
+                labelText: loc.email,
+                hintText: loc.emailHint,
               ),
-              keyboardType: TextInputType.phone,
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
-                LengthLimitingTextInputFormatter(20),
-              ],
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
             ),
             const SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<String>(

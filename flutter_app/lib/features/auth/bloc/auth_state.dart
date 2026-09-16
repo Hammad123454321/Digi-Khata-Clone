@@ -19,12 +19,12 @@ class AuthLoading extends AuthState {
 }
 
 class OtpRequested extends AuthState {
-  const OtpRequested(this.phone);
+  const OtpRequested(this.email);
 
-  final String phone;
+  final String email;
 
   @override
-  List<Object?> get props => [phone];
+  List<Object?> get props => [email];
 }
 
 class AuthAuthenticated extends AuthState {

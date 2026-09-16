@@ -1,13 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_bloc.dart';
 import '../../../core/storage/local_storage_service.dart';
-import '../../../core/utils/phone_utils.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/utils/validators.dart' show AppValidators;
 import '../../../shared/widgets/gradient_pill_button.dart';
@@ -24,7 +22,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
   bool _isLoading = false;
   Timer? _requestTimeoutTimer;
   bool _languageSheetShown = false;
@@ -38,21 +36,17 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void dispose() {
     _requestTimeoutTimer?.cancel();
-    _phoneController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
   Future<void> _handleRequestOtp() async {
     if (_isLoading) return; // Prevent multiple submissions
     if (_formKey.currentState!.validate()) {
-      // Accept any common PK input (e.g. 03124287874) and send the
-      // canonical 92XXXXXXXXXX form the backend expects.
-      final normalized =
-          PhoneUtils.normalizePk(_phoneController.text) ??
-              _phoneController.text.trim();
+      final email = _emailController.text.trim().toLowerCase();
       setState(() => _isLoading = true);
       _startRequestTimeout();
-      context.read<AuthBloc>().add(RequestOtpEvent(normalized));
+      context.read<AuthBloc>().add(RequestOtpEvent(email));
     }
   }
 
@@ -170,144 +164,56 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              loc.enterMobileNumber,
+                              loc.enterEmailAddress,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
                             const SizedBox(height: 24),
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 14),
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.surface,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: theme.colorScheme.outline
-                                          .withValues(alpha: 0.3),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      // Pakistan flag - green square with white crescent and star
-                                      Container(
-                                        width: 20,
-                                        height: 20,
-                                        decoration: BoxDecoration(
-                                          color:
-                                              const Color(0xFF3BAA4D), // Green
-                                          borderRadius:
-                                              BorderRadius.circular(4),
-                                        ),
-                                        child: Stack(
-                                          alignment: Alignment.center,
-                                          children: [
-                                            // Crescent moon
-                                            Positioned(
-                                              left: 2,
-                                              child: Container(
-                                                width: 12,
-                                                height: 12,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                            ),
-                                            Positioned(
-                                              left: 4,
-                                              child: Container(
-                                                width: 12,
-                                                height: 12,
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      const Color(0xFF3BAA4D),
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                            ),
-                                            // Star
-                                            Positioned(
-                                              right: 2,
-                                              top: 2,
-                                              child: Icon(
-                                                Icons.star,
-                                                size: 8,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        '+92',
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                          color: theme.colorScheme.onSurface,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
+                            TextFormField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.done,
+                              autocorrect: false,
+                              validator: (value) =>
+                                  AppValidators.email(value, loc),
+                              onFieldSubmitted: (_) => _handleRequestOtp(),
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: theme.colorScheme.onSurface,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: loc.emailHint,
+                                filled: true,
+                                fillColor: theme.colorScheme.surface,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 16,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                    color: theme.colorScheme.outline
+                                        .withValues(alpha: 0.3),
                                   ),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _phoneController,
-                                    keyboardType: TextInputType.phone,
-                                    textInputAction: TextInputAction.done,
-                                    inputFormatters: [
-                                      FilteringTextInputFormatter.digitsOnly,
-                                    ],
-                                    validator: (value) =>
-                                        AppValidators.phone(value, loc),
-                                    onFieldSubmitted: (_) =>
-                                        _handleRequestOtp(),
-                                    style: theme.textTheme.bodyLarge?.copyWith(
-                                      color: theme.colorScheme.onSurface,
-                                    ),
-                                    decoration: InputDecoration(
-                                      hintText: loc.phoneHint,
-                                      filled: true,
-                                      fillColor: theme.colorScheme.surface,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 16,
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: BorderSide(
-                                          color: theme.colorScheme.outline
-                                              .withValues(alpha: 0.3),
-                                        ),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: BorderSide(
-                                          color: theme.colorScheme.outline
-                                              .withValues(alpha: 0.3),
-                                        ),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                        borderSide: BorderSide(
-                                          color: theme.colorScheme.primary,
-                                          width: 1.6,
-                                        ),
-                                      ),
-                                      hintStyle: TextStyle(
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                    color: theme.colorScheme.outline
+                                        .withValues(alpha: 0.3),
                                   ),
                                 ),
-                              ],
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                    color: theme.colorScheme.primary,
+                                    width: 1.6,
+                                  ),
+                                ),
+                                hintStyle: TextStyle(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
                             ),
                             const SizedBox(height: 32),
                           ],

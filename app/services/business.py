@@ -16,8 +16,8 @@ class BusinessService:
     @staticmethod
     async def create_business(
         name: str,
-        phone: str,
         user_id: str,  # ObjectId string
+        phone: Optional[str] = None,
         owner_name: Optional[str] = None,
         email: Optional[str] = None,
         address: Optional[str] = None,
@@ -31,9 +31,10 @@ class BusinessService:
     ) -> Business:
         """Create a new business and add user as owner."""
         # Check if phone already exists
-        existing = await Business.find_one(Business.phone == phone)
-        if existing:
-            raise ConflictError("Business with this phone number already exists")
+        if phone:
+            existing = await Business.find_one(Business.phone == phone)
+            if existing:
+                raise ConflictError("Business with this phone number already exists")
 
         # Create business
         business = Business(

@@ -33,24 +33,24 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     RequestOtpEvent event,
     Emitter<AuthState> emit,
   ) async {
-    // Don't emit loading if we're already in OtpRequested state for the same phone
-    if (state is OtpRequested && (state as OtpRequested).phone == event.phone) {
-      return; // Already requested OTP for this phone
+    // Don't emit loading if we're already in OtpRequested state for the same email
+    if (state is OtpRequested && (state as OtpRequested).email == event.email) {
+      return; // Already requested OTP for this email
     }
 
     emit(const AuthLoading());
     try {
-      final result = await _authRepository.requestOtp(event.phone);
+      final result = await _authRepository.requestOtp(event.email);
       switch (result) {
         case Success():
-          emit(OtpRequested(event.phone));
+          emit(OtpRequested(event.email));
         case FailureResult(:final failure):
           getIt<AnalyticsService>()
               .trackError('auth.requestOtp', failure.message ?? 'failure', null);
           final fb = _feedbackFor(
             failure,
-            validationMessage: 'Please enter a valid phone number.',
-            validationKey: 'invalid_phone_number',
+            validationMessage: 'Please enter a valid email address.',
+            validationKey: 'invalid_email_address',
             genericMessage: 'Unable to send OTP. Please try again.',
             genericKey: 'failed_to_send_otp',
           );
@@ -72,7 +72,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoading());
     try {
       final result = await _authRepository.verifyOtp(
-        phone: event.phone,
+        email: event.email,
         otp: event.otp,
         deviceId: event.deviceId,
         deviceName: event.deviceName,

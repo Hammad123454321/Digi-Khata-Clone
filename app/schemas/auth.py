@@ -1,41 +1,21 @@
 """Authentication schemas."""
 from typing import Optional
-from pydantic import BaseModel, Field, field_validator
-from app.core.phone import normalize_phone_number
-from app.core.exceptions import ValidationError
+from pydantic import BaseModel, EmailStr, Field
 
 
 class OTPRequest(BaseModel):
     """OTP request schema."""
 
-    phone: str = Field(..., min_length=10, max_length=20, description="Phone number")
-
-    @field_validator("phone")
-    @classmethod
-    def validate_phone(cls, v: str) -> str:
-        """Normalize phone number."""
-        try:
-            return normalize_phone_number(v)
-        except ValidationError as exc:
-            raise ValueError("Invalid phone number format") from exc
+    email: EmailStr = Field(..., description="Email address")
 
 
 class OTPVerify(BaseModel):
     """OTP verification schema."""
 
-    phone: str = Field(..., min_length=10, max_length=20)
+    email: EmailStr = Field(..., description="Email address")
     otp: str = Field(..., min_length=4, max_length=10)
     device_id: Optional[str] = Field(None, description="Unique device identifier")
     device_name: Optional[str] = Field(None, description="Device name")
-
-    @field_validator("phone")
-    @classmethod
-    def validate_phone(cls, v: str) -> str:
-        """Normalize phone number."""
-        try:
-            return normalize_phone_number(v)
-        except ValidationError as exc:
-            raise ValueError("Invalid phone number format") from exc
 
 
 class TokenRefresh(BaseModel):

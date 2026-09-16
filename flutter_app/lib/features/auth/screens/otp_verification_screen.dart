@@ -13,10 +13,10 @@ import '../bloc/auth_state.dart';
 class OtpVerificationScreen extends StatefulWidget {
   const OtpVerificationScreen({
     super.key,
-    required this.phone,
+    required this.email,
   });
 
-  final String phone;
+  final String email;
 
   @override
   State<OtpVerificationScreen> createState() => _OtpVerificationScreenState();
@@ -65,7 +65,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
         context.read<AuthBloc>().add(
               VerifyOtpEvent(
-                phone: widget.phone,
+                email: widget.email,
                 otp: _otpController.text.trim(),
                 deviceId: deviceId,
                 deviceName: deviceName,
@@ -103,7 +103,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   Future<void> _handleResendOtp() async {
     if (_resendCooldown == 0) {
       context.read<AuthBloc>().add(
-            RequestOtpEvent(widget.phone),
+            RequestOtpEvent(widget.email),
           );
       _startResendCooldown();
     }
@@ -198,7 +198,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          widget.phone,
+                          widget.email,
                           style: theme.textTheme.bodyLarge?.copyWith(
                             fontWeight: FontWeight.w600,
                             color: theme.colorScheme.primary,

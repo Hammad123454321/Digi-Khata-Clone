@@ -11,7 +11,7 @@ class BusinessCreate(BaseModel):
     """Business creation schema."""
 
     name: str = Field(..., min_length=1, max_length=255)
-    phone: str = Field(..., min_length=10, max_length=20)
+    phone: Optional[str] = Field(None, min_length=10, max_length=20)
     owner_name: Optional[str] = Field(None, max_length=255)
     email: Optional[str] = Field(None, max_length=255)
     address: Optional[str] = None
@@ -60,7 +60,7 @@ class BusinessResponse(BaseModel):
 
     id: str
     name: str
-    phone: str
+    phone: Optional[str]
     owner_name: Optional[str]
     email: Optional[str]
     address: Optional[str]

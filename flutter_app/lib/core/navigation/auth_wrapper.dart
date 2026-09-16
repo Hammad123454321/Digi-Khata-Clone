@@ -66,7 +66,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
         const Scaffold(body: Center(child: CircularProgressIndicator())),
       AuthUnauthenticated() => _unauthenticated(),
       AuthAuthenticated() => const BusinessBootstrapScreen(),
-      OtpRequested(:final phone) => OtpVerificationScreen(phone: phone),
+      OtpRequested(:final email) => OtpVerificationScreen(email: email),
       // Pin flows are triggered only while authenticated; keep user in app.
       PinSet() || PinVerified() => const BusinessBootstrapScreen(),
       AuthError() => _unauthenticated(),

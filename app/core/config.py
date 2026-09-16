@@ -46,6 +46,15 @@ class Settings(BaseSettings):
     SENDPK_SENDER_ID: str = Field(default="")
     SENDPK_BASE_URL: str = Field(default="https://sendpk.com/api")
 
+    # SMTP (email OTP delivery)
+    SMTP_HOST: str = Field(default="smtp.hostinger.com")
+    SMTP_PORT: int = Field(default=465)
+    SMTP_USE_SSL: bool = Field(default=True)
+    SMTP_USERNAME: str = Field(default="")
+    SMTP_PASSWORD: str = Field(default="")
+    SMTP_FROM_EMAIL: str = Field(default="noreply@enshaal.online")
+    SMTP_FROM_NAME: str = Field(default="Enshaal Khata")
+
     # Object Storage (S3-compatible)
     AWS_ACCESS_KEY_ID: str = Field(default="")
     AWS_SECRET_ACCESS_KEY: str = Field(default="")
@@ -66,18 +75,6 @@ class Settings(BaseSettings):
     OTP_LENGTH: int = Field(default=6)
     OTP_EXPIRE_MINUTES: int = Field(default=10)
     OTP_MAX_ATTEMPTS: int = Field(default=5)
-    OTP_BYPASS_ENABLED: bool = Field(default=False)
-    OTP_BYPASS_CODE: str = Field(default="000000", min_length=4, max_length=10)
-    OTP_DEFAULT_REGION: str = Field(default="SA")
-
-    # Twilio Verify (production OTP)
-    TWILIO_ACCOUNT_SID: str = Field(default="")
-    TWILIO_AUTH_TOKEN: str = Field(default="")
-    TWILIO_API_KEY_SID: str = Field(default="")
-    TWILIO_API_KEY_SECRET: str = Field(default="")
-    TWILIO_VERIFY_SERVICE_SID: str = Field(default="")
-    TWILIO_VERIFY_PRIMARY_CHANNEL: str = Field(default="whatsapp")
-    TWILIO_VERIFY_FALLBACK_CHANNEL: str = Field(default="sms")
 
     # Backup Settings
     BACKUP_ENABLED: bool = Field(default=True)

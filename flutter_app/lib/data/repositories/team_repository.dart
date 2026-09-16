@@ -72,7 +72,7 @@ class TeamRepository {
 
   Future<Result<void>> createTeamUser({
     required String name,
-    required String phone,
+    required String email,
     required String roleId,
   }) async {
     try {
@@ -80,7 +80,7 @@ class TeamRepository {
         '/team/users',
         data: {
           'name': name.trim(),
-          'phone': phone.trim(),
+          'email': email.trim(),
           'role_id': roleId,
         },
       );

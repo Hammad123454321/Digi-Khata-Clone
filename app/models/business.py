@@ -22,7 +22,7 @@ class Business(BaseModel):
     """Business/tenant model."""
 
     name: Indexed(str)
-    phone: Indexed(str, unique=True)  # Keep unencrypted for lookups
+    phone: Optional[str] = Field(default=None)  # Keep unencrypted for lookups
     owner_name: Optional[str] = None
     email: Optional[str] = Field(default=None)  # Encrypted email
     address: Optional[str] = None

@@ -32,12 +32,12 @@ class AuthRepository {
   final AppDatabase _appDatabase;
 
   /// Request OTP
-  Future<Result<void>> requestOtp(String phone) async {
+  Future<Result<void>> requestOtp(String email) async {
     try {
       await _apiClient
           .post(
             ApiConstants.requestOtp,
-            data: {'phone': phone},
+            data: {'email': email},
             options: _publicAuthOptions,
           )
           .timeout(ApiConstants.connectTimeout + const Duration(seconds: 5));
@@ -49,7 +49,7 @@ class AuthRepository {
 
   /// Verify OTP
   Future<Result<AuthResponseModel>> verifyOtp({
-    required String phone,
+    required String email,
     required String otp,
     required String deviceId,
     String? deviceName,
@@ -59,7 +59,7 @@ class AuthRepository {
           .post(
             ApiConstants.verifyOtp,
             data: {
-              'phone': phone,
+              'email': email,
               'otp': otp,
               'device_id': deviceId,
               if (deviceName != null) 'device_name': deviceName,
@@ -167,13 +167,13 @@ class AuthRepository {
   /// Check if local session exists for offline continuation.
   Future<bool> hasCachedSession() async {
     final userId = _localStorage.getUserId();
-    final phone = _localStorage.getUserPhone();
+    final email = _localStorage.getUserEmail();
     final selectedBusinessId = _localStorage.getSelectedBusinessId();
     final secureBusinessId = await _secureStorage.getBusinessId();
     return userId != null &&
-        phone != null &&
+        email != null &&
         userId.isNotEmpty &&
-        phone.isNotEmpty &&
+        email.isNotEmpty &&
         ((selectedBusinessId != null && selectedBusinessId.isNotEmpty) ||
             (secureBusinessId != null && secureBusinessId.isNotEmpty));
   }
@@ -181,19 +181,19 @@ class AuthRepository {
   /// Get current user
   Future<UserModel?> getCurrentUser() async {
     final userId = _localStorage.getUserId();
-    final phone = _localStorage.getUserPhone();
-    final name = _localStorage.getUserName();
     final email = _localStorage.getUserEmail();
+    final name = _localStorage.getUserName();
+    final phone = _localStorage.getUserPhone();
 
-    if (userId == null || phone == null) {
+    if (userId == null || email == null) {
       return null;
     }
 
     return UserModel(
       id: userId,
-      phone: phone,
-      name: name,
       email: email,
+      name: name,
+      phone: phone,
     );
   }
 
@@ -230,13 +230,12 @@ class AuthRepository {
   }
 
   /// Create a default business for new user
-  Future<Result<BusinessModel>> createDefaultBusiness(String phone) async {
+  Future<Result<BusinessModel>> createDefaultBusiness(String email) async {
     try {
       final response = await _apiClient.post(
         ApiConstants.businesses,
         data: {
           'name': 'My Business',
-          'phone': phone,
         },
       );
 
@@ -264,12 +263,12 @@ class AuthRepository {
 
     // Save user data
     await _localStorage.saveUserId(authResponse.user.id);
-    await _localStorage.saveUserPhone(authResponse.user.phone);
+    await _localStorage.saveUserEmail(authResponse.user.email);
     if (authResponse.user.name != null) {
       await _localStorage.saveUserName(authResponse.user.name!);
     }
-    if (authResponse.user.email != null) {
-      await _localStorage.saveUserEmail(authResponse.user.email!);
+    if (authResponse.user.phone != null) {
+      await _localStorage.saveUserPhone(authResponse.user.phone!);
     }
 
     // Save device data

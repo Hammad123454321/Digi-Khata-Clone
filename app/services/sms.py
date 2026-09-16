@@ -22,49 +22,6 @@ class SMSService:
         # Expected e.g. https://sendpk.com/api  (we'll append /sms.php)
         self.base_url = settings.SENDPK_BASE_URL.rstrip("/")
 
-    async def send_otp(self, phone: str, otp: str) -> bool:
-        """Send OTP via SendPK."""
-        # Bypass SMS sending in development mode
-        if settings.ENVIRONMENT.lower() == "development" or settings.DEBUG:
-            logger.info(
-                "otp_bypassed_dev_mode",
-                phone=phone,
-                otp=otp,
-                message="OTP sending bypassed in development mode. Use this OTP to verify."
-            )
-            print(f"\n{'='*60}")
-            print(f"🔐 DEVELOPMENT MODE: OTP BYPASSED")
-            print(f"📱 Phone: {phone}")
-            print(f"🔑 OTP: {otp}")
-            print(f"⏱️  Valid for: {settings.OTP_EXPIRE_MINUTES} minutes")
-            print(f"{'='*60}\n")
-            return True
-
-        try:
-            # SendPK API endpoint
-            url = f"{self.base_url}/sms.php"
-            message = f"Your OTP is {otp}. Valid for {settings.OTP_EXPIRE_MINUTES} minutes."
-
-            params = self._build_message_params(phone=phone, message=message)
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.get(url, params=params)
-                response.raise_for_status()
-
-            if not self._is_success_response(response.text):
-                raise BusinessLogicError(
-                    f"SendPK returned error: {response.text.strip() or 'Unknown error'}"
-                )
-
-            logger.info("otp_sent", phone=phone, otp_length=len(otp), response_text=response.text)
-            return True
-
-        except httpx.HTTPError as e:
-            logger.error("sms_send_failed", phone=phone, error=str(e))
-            raise BusinessLogicError(f"Failed to send OTP: {str(e)}")
-        except Exception as e:
-            logger.error("sms_unexpected_error", phone=phone, error=str(e), exc_info=True)
-            raise BusinessLogicError(f"Unexpected error sending OTP: {str(e)}")
-
     async def send_notification(
         self,
         phone: str,

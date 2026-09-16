@@ -27,16 +27,16 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 @router.post("/request-otp", response_model=dict)
 async def request_otp(data: OTPRequest, request: Request):
-    """Request OTP for phone number."""
+    """Request OTP for email address."""
     language = get_user_language(request=request)
-    return await auth_service.request_otp(data.phone, language=language)
+    return await auth_service.request_otp(data.email, language=language)
 
 
 @router.post("/verify-otp", response_model=TokenResponse)
 async def verify_otp(data: OTPVerify, request: Request):
     """Verify OTP and get access token."""
     language = get_user_language(request=request)
-    return await auth_service.verify_otp(data.phone, data.otp, data.device_id, data.device_name, language=language)
+    return await auth_service.verify_otp(data.email, data.otp, data.device_id, data.device_name, language=language)
 
 
 @router.post("/refresh", response_model=dict)

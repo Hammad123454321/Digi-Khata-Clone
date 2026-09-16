@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Dict, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.models.user import RoleActionEnum
 
@@ -42,7 +42,7 @@ class TeamUserCreate(BaseModel):
     """Create/invite team user request."""
 
     name: str = Field(..., min_length=1, max_length=120)
-    phone: str = Field(..., min_length=6, max_length=32)
+    email: EmailStr
     role_id: str
 
 
@@ -59,7 +59,7 @@ class TeamUserResponse(BaseModel):
     membership_id: Optional[str] = None
     user_id: Optional[str] = None
     name: Optional[str] = None
-    phone: Optional[str] = None
+    email: Optional[str] = None
     legacy_role: str
     role_id: Optional[str] = None
     role_name: Optional[str] = None

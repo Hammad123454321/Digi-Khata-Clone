@@ -19,12 +19,12 @@ async def create_team_user(
     current_user: User = Depends(get_current_user),
     _: dict = Depends(require_permission("team", "manage")),
 ):
-    """Create or invite a team user by phone and assign custom role."""
+    """Create or invite a team user by email and assign custom role."""
     return await rbac_service.provision_team_user(
         business_id=str(current_business.id),
         actor_user_id=str(current_user.id),
         name=data.name,
-        phone=data.phone,
+        email=data.email,
         role_id=data.role_id,
     )
 

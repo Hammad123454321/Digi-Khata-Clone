@@ -7,7 +7,6 @@ from beanie import Indexed, PydanticObjectId
 from pymongo import IndexModel
 
 from app.models.base import BaseModel
-from app.core.security import encrypt_data, decrypt_data
 
 
 class UserRoleEnum(str, enum.Enum):
@@ -37,9 +36,9 @@ class TeamInviteStatus(str, enum.Enum):
 class User(BaseModel):
     """User model."""
 
-    phone: Indexed(str, unique=True)  # Keep unencrypted for OTP/auth lookups
+    email: Indexed(str, unique=True)  # Unencrypted for OTP/auth lookups
     name: Optional[str] = None
-    email: Optional[str] = Field(default=None)  # Encrypted email
+    phone: Optional[str] = Field(default=None)  # Contact info only, not used for login
     is_active: bool = Field(default=True)
     pin_hash: Optional[str] = None  # Optional PIN for app lock
     last_login_at: Optional[datetime] = None
@@ -49,23 +48,12 @@ class User(BaseModel):
     class Settings:
         name = "users"
         indexes = [
-            [("phone", 1)],
+            [("email", 1)],
             [("is_active", 1)],
         ]
 
     def __repr__(self):
-        return f"<User {self.phone}>"
-    
-    def set_email(self, email: str) -> None:
-        """Set encrypted email."""
-        if email:
-            self.email = encrypt_data(email)
-    
-    def get_email(self) -> Optional[str]:
-        """Get decrypted email."""
-        if self.email:
-            return decrypt_data(self.email)
-        return None
+        return f"<User {self.email}>"
 
 
 class UserMembership(BaseModel):
@@ -108,10 +96,10 @@ class BusinessRole(BaseModel):
 
 
 class TeamInvite(BaseModel):
-    """Pending team-user invite mapped by normalized phone number."""
+    """Pending team-user invite mapped by normalized email address."""
 
     business_id: Indexed(PydanticObjectId, )
-    phone: Indexed(str, )
+    email: Indexed(str, )
     name: str
     role_id: PydanticObjectId
     status: TeamInviteStatus = Field(default=TeamInviteStatus.PENDING)
@@ -124,10 +112,10 @@ class TeamInvite(BaseModel):
         name = "team_invites"
         indexes = [
             [("business_id", 1)],
-            [("phone", 1)],
+            [("email", 1)],
             [("business_id", 1), ("status", 1)],
             IndexModel(
-                [("business_id", 1), ("phone", 1)],
+                [("business_id", 1), ("email", 1)],
                 unique=True,
                 partialFilterExpression={"status": "pending", "is_active": True},
             ),

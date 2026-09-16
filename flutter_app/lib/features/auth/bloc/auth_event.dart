@@ -9,29 +9,29 @@ abstract class AuthEvent extends Equatable {
 }
 
 class RequestOtpEvent extends AuthEvent {
-  const RequestOtpEvent(this.phone);
+  const RequestOtpEvent(this.email);
 
-  final String phone;
+  final String email;
 
   @override
-  List<Object?> get props => [phone];
+  List<Object?> get props => [email];
 }
 
 class VerifyOtpEvent extends AuthEvent {
   const VerifyOtpEvent({
-    required this.phone,
+    required this.email,
     required this.otp,
     required this.deviceId,
     this.deviceName,
   });
 
-  final String phone;
+  final String email;
   final String otp;
   final String deviceId;
   final String? deviceName;
 
   @override
-  List<Object?> get props => [phone, otp, deviceId, deviceName];
+  List<Object?> get props => [email, otp, deviceId, deviceName];
 }
 
 class RefreshTokenEvent extends AuthEvent {
