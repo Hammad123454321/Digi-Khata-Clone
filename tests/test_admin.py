@@ -260,3 +260,42 @@ async def test_audit_logs_recorded(async_client: AsyncClient, admin_token: str):
     # Check that login or another action was logged
     actions = [log["action"] for log in data["audit_logs"]]
     assert "admin_login" in actions
+
+
+@pytest.mark.asyncio
+async def test_phone_only_user_with_null_email(async_client: AsyncClient, admin_token: str):
+    """Ensure users with null email (phone-only) do not crash admin endpoints."""
+    phone_user = User(email=None, phone="+923001234567", name="Phone Only", is_active=True)
+    await phone_user.insert()
+
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    # 1. Overview
+    res_overview = await async_client.get("/api/v1/admin/analytics/overview", headers=headers)
+    assert res_overview.status_code == 200
+
+    # 2. List users
+    res_users = await async_client.get("/api/v1/admin/users", headers=headers)
+    assert res_users.status_code == 200
+    user_list = res_users.json()["users"]
+    found = next((u for u in user_list if u["id"] == str(phone_user.id)), None)
+    assert found is not None
+    assert "Phone: +923001234567" in found["email"]
+
+    # 3. User details
+    res_detail = await async_client.get(f"/api/v1/admin/users/{str(phone_user.id)}", headers=headers)
+    assert res_detail.status_code == 200
+    assert res_detail.json()["is_revoked"] is False
+
+    # 4. Toggle status
+    res_toggle = await async_client.post(
+        f"/api/v1/admin/users/{str(phone_user.id)}/toggle-status",
+        headers=headers,
+        json={"is_active": False},
+    )
+    assert res_toggle.status_code == 200
+    assert res_toggle.json()["is_active"] is False
+
+    # Clean up
+    await phone_user.delete()
+

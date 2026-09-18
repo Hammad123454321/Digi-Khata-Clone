@@ -36,7 +36,7 @@ class TeamInviteStatus(str, enum.Enum):
 class User(BaseModel):
     """User model."""
 
-    email: Indexed(str, unique=True)  # Unencrypted for OTP/auth lookups
+    email: Optional[str] = Field(default=None)  # Unencrypted for OTP/auth lookups
     name: Optional[str] = None
     phone: Optional[str] = Field(default=None)  # Contact info only, not used for login
     is_active: bool = Field(default=True)
@@ -54,7 +54,7 @@ class User(BaseModel):
         ]
 
     def __repr__(self):
-        return f"<User {self.email}>"
+        return f"<User {self.email or self.phone or self.id}>"
 
 
 class UserMembership(BaseModel):

@@ -138,12 +138,24 @@ class AdminService:
         total_devices = await Device.find().count()
 
         # Business types breakdown
-        pipeline = [
-            {"$group": {"_id": "$business_type", "count": {"$sum": 1}}},
-        ]
-        cursor = Business.get_pymongo_collection().aggregate(pipeline)
-        type_breakdown = await cursor.to_list(length=100)
-        business_types = {item["_id"] or "other": item["count"] for item in type_breakdown}
+        business_types = {}
+        try:
+            coll = (
+                Business.get_motor_collection()
+                if hasattr(Business, "get_motor_collection")
+                else Business.get_pymongo_collection()
+            )
+            pipeline = [
+                {"$group": {"_id": "$business_type", "count": {"$sum": 1}}},
+            ]
+            cursor = coll.aggregate(pipeline)
+            type_breakdown = await cursor.to_list(length=100)
+            business_types = {
+                str(item.get("_id") or "other"): item.get("count", 0)
+                for item in type_breakdown
+            }
+        except Exception as e:
+            logger.warning("failed_to_aggregate_business_types", error=str(e))
 
         return {
             "summary": {
@@ -242,9 +254,10 @@ class AdminService:
             if role_filter == "staff" and is_owner:
                 continue
 
+            display_email = u.email or (f"Phone: {u.phone}" if u.phone else "No Email")
             user_items.append({
                 "id": uid,
-                "email": u.email,
+                "email": display_email,
                 "name": u.name or "Unnamed",
                 "phone": u.phone or "",
                 "is_active": u.is_active,
@@ -310,11 +323,13 @@ class AdminService:
         ]
 
         # Check if email is revoked
-        is_revoked = await RevokedEmail.find_one(RevokedEmail.email == user.email.lower()) is not None
+        is_revoked = False
+        if user.email:
+            is_revoked = await RevokedEmail.find_one(RevokedEmail.email == user.email.lower()) is not None
 
         return {
             "id": str(user.id),
-            "email": user.email,
+            "email": user.email or (f"Phone: {user.phone}" if user.phone else "No Email"),
             "name": user.name or "Unnamed",
             "phone": user.phone or "",
             "is_active": user.is_active,
@@ -352,12 +367,13 @@ class AdminService:
         if not is_active:
             sessions_evicted = await AdminService.evict_user_sessions(str(user.id))
 
+        target_identifier = user.email or user.phone or "Unknown"
         action_name = "activate_user" if is_active else "deactivate_user"
         audit = AdminAuditLog(
             action=action_name,
             admin_username=admin_username,
             target_id=str(user.id),
-            target_email=user.email,
+            target_email=target_identifier,
             ip_address=ip_address,
             details={
                 "previous_status": old_status,
@@ -370,14 +386,14 @@ class AdminService:
         logger.info(
             "user_status_toggled",
             user_id=str(user.id),
-            email=user.email,
+            email=target_identifier,
             is_active=is_active,
             admin=admin_username,
         )
 
         return {
             "user_id": str(user.id),
-            "email": user.email,
+            "email": target_identifier,
             "is_active": user.is_active,
             "sessions_evicted": sessions_evicted,
             "message": f"User successfully {'activated' if is_active else 'deactivated'}.",
@@ -399,7 +415,7 @@ class AdminService:
         if not user:
             raise NotFoundError("User not found")
 
-        email = user.email
+        email = user.email or user.phone or "Unknown"
         uid_str = str(user.id)
 
         # Evict all active sessions immediately
