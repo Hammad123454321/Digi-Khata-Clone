@@ -1,5 +1,6 @@
 """Business model."""
 from typing import Optional
+from datetime import datetime
 import enum
 from pydantic import Field
 from beanie import Indexed
@@ -34,6 +35,7 @@ class Business(BaseModel):
     max_devices: int = Field(default=3)
     business_type: BusinessTypeEnum = Field(default=BusinessTypeEnum.OTHER)
     custom_business_type: Optional[str] = None  # For "Other" option
+    deleted_at: Optional[datetime] = None
 
     class Settings:
         name = "businesses"

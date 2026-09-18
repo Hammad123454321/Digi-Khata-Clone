@@ -44,6 +44,7 @@ class User(BaseModel):
     last_login_at: Optional[datetime] = None
     language_preference: str = Field(default="en")  # en, ur, ar
     default_business_id: Optional[PydanticObjectId] = None
+    deleted_at: Optional[datetime] = None
 
     class Settings:
         name = "users"

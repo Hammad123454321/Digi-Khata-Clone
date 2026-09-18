@@ -29,13 +29,27 @@ services:
     image: redis:7-alpine
     container_name: digikhata-redis
     restart: unless-stopped
+    ports:
+      - "6379:6379"
     volumes:
       - redis_data:/data
     networks:
       - digikhata-network
 
+  mongodb:
+    image: mongo:7.0
+    container_name: digikhata-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - digikhata-network
+
 volumes:
   redis_data:
+  mongo_data:
 
 networks:
   digikhata-network:

@@ -18,6 +18,7 @@ from app.core.exceptions import AuthenticationError, BusinessLogicError, NotFoun
 from app.core.translations import translate
 from app.models.user import User, UserMembership
 from app.models.business import Business
+from app.models.admin import RevokedEmail
 from app.services.email import email_service
 from app.services.rbac import rbac_service
 from app.core.logging import get_logger
@@ -91,6 +92,18 @@ class AuthService:
         """Request OTP for email address."""
         email = email.strip().lower()
 
+        # Check if email is revoked/blacklisted
+        revoked = await RevokedEmail.find_one(RevokedEmail.email == email)
+        if revoked:
+            logger.warning("revoked_email_otp_attempt", email=email, reason=revoked.reason)
+            raise AuthenticationError("This email address has been suspended and is not authorized to access this platform.")
+
+        # Check if existing user is deactivated
+        existing_user = await User.find_one(User.email == email)
+        if existing_user and not existing_user.is_active:
+            logger.warning("inactive_user_otp_attempt", email=email, user_id=str(existing_user.id))
+            raise AuthenticationError("This account has been deactivated. Please contact support.")
+
         # Check rate limiting
         redis = await get_redis()
         rate_limit_key = f"otp_rate_limit:{email}"
@@ -124,6 +137,10 @@ class AuthService:
             device_id.strip() if device_id and device_id.strip() else None
         )
 
+        # Check if email is revoked/blacklisted
+        if await RevokedEmail.find_one(RevokedEmail.email == email):
+            raise AuthenticationError("This email address has been suspended and is not authorized to access this platform.")
+
         # Verify OTP from Redis
         redis = await get_redis()
         otp_key = f"otp:{email}"
@@ -136,6 +153,9 @@ class AuthService:
 
         # Get or create user
         user = await User.find_one(User.email == email)
+
+        if user and not user.is_active:
+            raise AuthenticationError("This account has been deactivated. Please contact support.")
 
         if not user:
             # Create new user

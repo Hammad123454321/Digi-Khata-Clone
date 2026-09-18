@@ -1,0 +1,262 @@
+"""Tests for Admin Dashboard API, Authentication, Analytics, and Revocation."""
+import pytest
+from httpx import AsyncClient
+from beanie import init_beanie
+from motor.motor_asyncio import AsyncIOMotorClient
+
+from app.main import app
+from app.core.config import get_settings
+from app.core.database import init_db
+from app.models import __all__ as models_list
+from app.models.user import User, UserMembership, UserRoleEnum
+from app.models.business import Business
+from app.models.admin import RevokedEmail, AdminAuditLog
+from app.services.admin import admin_service
+
+settings = get_settings()
+
+
+@pytest.fixture(autouse=True)
+async def clean_collections():
+    """Clean collections before and after test."""
+    await User.delete_all()
+    await UserMembership.delete_all()
+    await Business.delete_all()
+    await RevokedEmail.delete_all()
+    await AdminAuditLog.delete_all()
+    
+    yield
+    
+    await User.delete_all()
+    await UserMembership.delete_all()
+    await Business.delete_all()
+    await RevokedEmail.delete_all()
+    await AdminAuditLog.delete_all()
+
+
+@pytest.fixture
+async def async_client(client):
+    """Use the client fixture from conftest."""
+    yield client
+
+
+@pytest.fixture
+async def admin_token():
+    """Fixture providing valid admin access token."""
+    res = await admin_service.authenticate_admin(
+        username=settings.ADMIN_USERNAME,
+        password="Admin@DigiKhata2026!",
+    )
+    return res["access_token"]
+
+
+# ---------------------------------------------------------------------------
+# Admin Authentication Tests
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_admin_login_success(async_client: AsyncClient):
+    """Test admin login with valid credentials."""
+    response = await async_client.post(
+        "/api/v1/admin/auth/login",
+        json={"username": "admin", "password": "Admin@DigiKhata2026!"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert "access_token" in data
+    assert data["token_type"] == "bearer"
+    assert data["username"] == "admin"
+    assert data["role"] == "super_admin"
+
+
+@pytest.mark.asyncio
+async def test_admin_login_invalid_password(async_client: AsyncClient):
+    """Test admin login with incorrect password."""
+    response = await async_client.post(
+        "/api/v1/admin/auth/login",
+        json={"username": "admin", "password": "WrongPassword123!"},
+    )
+    assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_admin_login_invalid_username(async_client: AsyncClient):
+    """Test admin login with unknown username."""
+    response = await async_client.post(
+        "/api/v1/admin/auth/login",
+        json={"username": "unknown_user", "password": "Admin@DigiKhata2026!"},
+    )
+    assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_admin_unauthorized_access(async_client: AsyncClient):
+    """Test that accessing admin routes without admin token returns 401."""
+    response = await async_client.get("/api/v1/admin/analytics/overview")
+    assert response.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# Analytics & KPI Tests
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_admin_analytics_overview(async_client: AsyncClient, admin_token: str):
+    """Test analytics overview returns correct system counts."""
+    # Create test owner, staff, and business
+    user_owner = User(email="owner@test.com", name="Test Owner", is_active=True)
+    await user_owner.insert()
+
+    user_staff = User(email="staff@test.com", name="Test Staff", is_active=True)
+    await user_staff.insert()
+
+    biz = Business(name="Super Store", is_active=True, business_category="retail")
+    await biz.insert()
+
+    membership = UserMembership(
+        user_id=user_owner.id,
+        business_id=biz.id,
+        role=UserRoleEnum.OWNER,
+        is_active=True,
+    )
+    await membership.insert()
+
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    response = await async_client.get("/api/v1/admin/analytics/overview", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    summary = data["summary"]
+    assert summary["total_users"] >= 2
+    assert summary["active_users"] >= 2
+    assert summary["total_business_owners"] >= 1
+    assert summary["total_businesses"] >= 1
+
+
+# ---------------------------------------------------------------------------
+# User & Business Owner Management Tests
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_list_and_search_users(async_client: AsyncClient, admin_token: str):
+    """Test listing users with search query and owner detection."""
+    user = User(email="unique_client@company.com", name="Jane Doe", is_active=True)
+    await user.insert()
+
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    response = await async_client.get("/api/v1/admin/users?search=unique_client", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 1
+    assert data["users"][0]["email"] == "unique_client@company.com"
+
+
+@pytest.mark.asyncio
+async def test_toggle_user_active_status(async_client: AsyncClient, admin_token: str):
+    """Test deactivating and reactivating a user account."""
+    user = User(email="test_toggle@company.com", is_active=True)
+    await user.insert()
+
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    # Deactivate
+    res_deactivate = await async_client.post(
+        f"/api/v1/admin/users/{str(user.id)}/toggle-status",
+        headers=headers,
+        json={"is_active": False},
+    )
+    assert res_deactivate.status_code == 200
+    assert res_deactivate.json()["is_active"] is False
+
+    updated_user = await User.get(user.id)
+    assert updated_user.is_active is False
+
+    # Reactivate
+    res_activate = await async_client.post(
+        f"/api/v1/admin/users/{str(user.id)}/toggle-status",
+        headers=headers,
+        json={"is_active": True},
+    )
+    assert res_activate.status_code == 200
+    assert res_activate.json()["is_active"] is True
+
+
+@pytest.mark.asyncio
+async def test_delete_user_soft_and_hard(async_client: AsyncClient, admin_token: str):
+    """Test soft delete and hard purge of user accounts."""
+    user_soft = User(email="user_soft@test.com", is_active=True)
+    await user_soft.insert()
+
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    # Soft delete
+    res_soft = await async_client.delete(f"/api/v1/admin/users/{str(user_soft.id)}", headers=headers)
+    assert res_soft.status_code == 200
+    user_soft_updated = await User.get(user_soft.id)
+    assert user_soft_updated.is_active is False
+    assert user_soft_updated.deleted_at is not None
+
+    # Hard delete
+    user_hard = User(email="user_hard@test.com", is_active=True)
+    await user_hard.insert()
+    res_hard = await async_client.delete(f"/api/v1/admin/users/{str(user_hard.id)}?hard_delete=true", headers=headers)
+    assert res_hard.status_code == 200
+    user_hard_check = await User.get(user_hard.id)
+    assert user_hard_check is None
+
+
+# ---------------------------------------------------------------------------
+# Email Blacklist (Revocation) Tests & Auth Pipeline Integration
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_revoke_and_unrevoke_email(async_client: AsyncClient, admin_token: str):
+    """Test adding an email to the blacklist, blocking OTP, and restoring access."""
+    target_email = "blocked_owner@domain.com"
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    # 1. Add email to blacklist
+    res_revoke = await async_client.post(
+        "/api/v1/admin/revoked-emails",
+        headers=headers,
+        json={"email": target_email, "reason": "Violated terms of service"},
+    )
+    assert res_revoke.status_code == 201
+    assert res_revoke.json()["email"] == target_email
+
+    # 2. Verify OTP request is BLOCKED for revoked email
+    res_otp = await async_client.post(
+        "/api/v1/auth/request-otp",
+        json={"email": target_email},
+    )
+    assert res_otp.status_code in [400, 401, 403]
+    assert "suspended" in res_otp.json().get("detail", "").lower()
+
+    # 3. List revoked emails
+    res_list = await async_client.get("/api/v1/admin/revoked-emails", headers=headers)
+    assert res_list.status_code == 200
+    assert any(item["email"] == target_email for item in res_list.json()["revoked_emails"])
+
+    # 4. Unrevoke/Restore email
+    res_unrevoke = await async_client.delete(f"/api/v1/admin/revoked-emails/{target_email}", headers=headers)
+    assert res_unrevoke.status_code == 200
+
+    # 5. Verify email is no longer in blacklist
+    revoked_doc = await RevokedEmail.find_one(RevokedEmail.email == target_email)
+    assert revoked_doc is None
+
+
+# ---------------------------------------------------------------------------
+# Audit Log Tests
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_audit_logs_recorded(async_client: AsyncClient, admin_token: str):
+    """Test that admin operations are recorded in the audit trail."""
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    response = await async_client.get("/api/v1/admin/audit-logs", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert "audit_logs" in data
+    assert len(data["audit_logs"]) >= 1
+    # Check that login or another action was logged
+    actions = [log["action"] for log in data["audit_logs"]]
+    assert "admin_login" in actions

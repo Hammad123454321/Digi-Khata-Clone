@@ -180,6 +180,16 @@ async def health_check():
     return {"status": "healthy", "version": settings.APP_VERSION}
 
 
+# Mount Admin Web Portal
+import os
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
+
+admin_static_dir = os.path.join(os.path.dirname(__file__), "static", "admin")
+if os.path.isdir(admin_static_dir):
+    app.mount("/admin", StaticFiles(directory=admin_static_dir, html=True), name="admin_portal")
+
+
 # Metrics endpoint (if enabled)
 if settings.ENABLE_METRICS:
     metrics_app = make_asgi_app()

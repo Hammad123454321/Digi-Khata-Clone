@@ -21,6 +21,8 @@ def get_client() -> AsyncIOMotorClient:
             settings.MONGODB_URL,
             serverSelectionTimeoutMS=5000,
         )
+        if hasattr(_client, "delegate") and hasattr(_client.delegate, "append_metadata"):
+            _client.append_metadata = _client.delegate.append_metadata
     return _client
 
 

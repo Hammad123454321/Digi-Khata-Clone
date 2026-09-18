@@ -14,6 +14,7 @@ from app.models.audit import AuditLog
 from app.models.reminder import Reminder
 from app.models.backup import Backup
 from app.models.sync import SyncChangeLog
+from app.models.admin import RevokedEmail, AdminAuditLog
 
 # List of all model classes for Beanie initialization
 __all__ = [
@@ -24,6 +25,8 @@ __all__ = [
     BusinessRole,
     TeamInvite,
     Device,
+    RevokedEmail,
+    AdminAuditLog,
     CashTransaction,
     CashBalance,
     Item,

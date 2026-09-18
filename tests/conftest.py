@@ -1,113 +1,90 @@
-"""Pytest configuration and fixtures."""
+"""Pytest configuration and fixtures for MongoDB / Beanie."""
 import pytest
 from typing import AsyncGenerator
-from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
-from sqlalchemy.pool import StaticPool
+from httpx import AsyncClient, ASGITransport
+from beanie import init_beanie
+from motor.motor_asyncio import AsyncIOMotorClient
 
 from app.main import app
-from app.core.database import Base, get_db
 from app.core.config import get_settings
+from app.models import __all__ as models_list
+from app.models.user import User, UserMembership, UserRoleEnum
+from app.models.business import Business
+from app.core.security import create_access_token
 
 settings = get_settings()
 
-# Test database URL (in-memory SQLite for testing)
-TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
-# Create test engine
-test_engine = create_async_engine(
-    TEST_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool,
-    echo=False,
-)
-
-TestSessionLocal = async_sessionmaker(
-    test_engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-    autocommit=False,
-    autoflush=False,
-)
+@pytest.fixture(scope="session")
+def anyio_backend():
+    return "asyncio"
 
 
-@pytest.fixture
-async def db_session() -> AsyncGenerator[AsyncSession, None]:
-    """Create a test database session."""
-    async with test_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    
-    async with TestSessionLocal() as session:
-        yield session
-        await session.rollback()
-    
-    async with test_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+@pytest.fixture(autouse=True)
+async def init_test_database():
+    """Initialize test database with Beanie."""
+    mongo_url = settings.MONGODB_URL or "mongodb://localhost:27017"
+    client = AsyncIOMotorClient(mongo_url, serverSelectionTimeoutMS=3000)
+    if hasattr(client, "delegate") and hasattr(client.delegate, "append_metadata"):
+        client.append_metadata = client.delegate.append_metadata
+    database = client["digikhata_test_db"]
+
+    await init_beanie(
+        database=database,
+        document_models=models_list,
+    )
+    yield
+    client.close()
 
 
 @pytest.fixture
-async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
-    """Create a test client."""
-    async def override_get_db():
-        yield db_session
-    
-    app.dependency_overrides[get_db] = override_get_db
-    
-    async with AsyncClient(app=app, base_url="http://test") as ac:
+async def client() -> AsyncGenerator[AsyncClient, None]:
+    """Create test HTTP client."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
-    
-    app.dependency_overrides.clear()
 
 
 @pytest.fixture
-async def test_user(db_session: AsyncSession):
-    """Create a test user."""
-    from app.models.user import User
-    from datetime import datetime, timezone
-    
+async def test_user():
+    """Create a test user in MongoDB."""
     user = User(
-        phone="+1234567890",
+        email="test_fixture_user@example.com",
+        name="Test User",
+        phone="+923001234567",
         is_active=True,
-        last_login_at=datetime.now(timezone.utc),
     )
-    db_session.add(user)
-    await db_session.flush()
-    await db_session.refresh(user)
-    return user
+    await user.insert()
+    yield user
+    await user.delete()
 
 
 @pytest.fixture
-async def test_business(db_session: AsyncSession, test_user):
-    """Create a test business."""
-    from app.models.business import Business
-    from app.models.user import UserMembership, UserRoleEnum
-    
-    business = Business(
-        name="Test Business",
-        phone="+1234567891",
+async def test_business(test_user):
+    """Create a test business in MongoDB with owner membership."""
+    biz = Business(
+        name="Test Fixture Business",
+        phone="+923007654321",
         is_active=True,
     )
-    db_session.add(business)
-    await db_session.flush()
-    
-    # Add user as owner
+    await biz.insert()
+
     membership = UserMembership(
         user_id=test_user.id,
-        business_id=business.id,
+        business_id=biz.id,
         role=UserRoleEnum.OWNER,
         is_active=True,
     )
-    db_session.add(membership)
-    await db_session.flush()
-    await db_session.refresh(business)
-    return business
+    await membership.insert()
+
+    yield biz
+
+    await membership.delete()
+    await biz.delete()
 
 
 @pytest.fixture
 def auth_headers(test_user):
-    """Create auth headers for test user."""
-    from app.core.security import create_access_token
-    
-    token = create_access_token(data={"sub": str(test_user.id), "phone": test_user.phone})
+    """Create JWT auth header for test user."""
+    token = create_access_token(data={"sub": str(test_user.id), "email": test_user.email})
     return {"Authorization": f"Bearer {token}"}
-

@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=30)
 
     # Database
-    MONGODB_URL: str = Field(...)  # Required, but can come from MONGODB_URI via validator
+    MONGODB_URL: str = Field(default="mongodb://localhost:27017")
     MONGODB_DATABASE: str = Field(default="digikhata")
 
     # Redis
@@ -111,6 +111,13 @@ class Settings(BaseSettings):
     # Server
     SERVER_HOST: str = Field(default="0.0.0.0")
     SERVER_PORT: int = Field(default=8000)
+
+    # Admin Panel Settings
+    ADMIN_USERNAME: str = Field(default="admin")
+    # Default bcrypt hash corresponds to: Admin@DigiKhata2026!
+    ADMIN_PASSWORD_HASH: str = Field(default="$2b$12$HuSoAuZmS0iLwtr.S0hQYen5Wt.ftzg40iLqhqsVT/fRN/TN1xNpO")
+    ADMIN_PASSWORD_PLAIN: str = Field(default="")
+    ADMIN_JWT_SECRET: str = Field(default="")
 
     @model_validator(mode="before")
     @classmethod
