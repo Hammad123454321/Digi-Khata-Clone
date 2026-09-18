@@ -153,7 +153,25 @@ function handleUnauthorized() {
 // Navigation & Tab Switching
 // ============================================================================
 
+function toggleMobileSidebar(open) {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebar-overlay');
+  if (!sidebar || !overlay) return;
+
+  const shouldOpen = (open !== undefined) ? open : !sidebar.classList.contains('open');
+  if (shouldOpen) {
+    sidebar.classList.add('open');
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  } else {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+}
+
 function switchTab(tabName) {
+  toggleMobileSidebar(false);
   state.currentTab = tabName;
 
   // Update Nav buttons
