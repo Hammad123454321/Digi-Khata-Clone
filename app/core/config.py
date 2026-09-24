@@ -126,15 +126,15 @@ class Settings(BaseSettings):
         import os
         # If data is a dict (from environment), check for both variable names
         if isinstance(data, dict):
-            # Check for MONGODB_URI first (common alternative)
             mongodb_uri = data.get("MONGODB_URI") or data.get("mongodb_uri") or os.getenv("MONGODB_URI") or os.getenv("mongodb_uri")
-            if mongodb_uri and not data.get("MONGODB_URL"):
-                data["MONGODB_URL"] = mongodb_uri
-            # If MONGODB_URL is still missing, check environment
-            if not data.get("MONGODB_URL"):
-                mongodb_url = os.getenv("MONGODB_URL") or os.getenv("mongodb_url")
-                if mongodb_url:
-                    data["MONGODB_URL"] = mongodb_url
+            current_url = data.get("MONGODB_URL") or os.getenv("MONGODB_URL")
+            if mongodb_uri:
+                if not current_url or "localhost" in current_url or "mongodb:27017" in current_url:
+                    data["MONGODB_URL"] = mongodb_uri
+                else:
+                    data["MONGODB_URL"] = current_url
+            elif current_url:
+                data["MONGODB_URL"] = current_url
         return data
 
     @field_validator("CORS_ORIGINS", mode="before")
