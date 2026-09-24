@@ -15,10 +15,22 @@ from app.core.security import (
 from app.core.exceptions import AuthenticationError, NotFoundError, BusinessLogicError
 from app.core.redis_client import get_redis
 from app.core.logging import get_logger
-from app.models.user import User, UserMembership, UserRoleEnum
+from app.models.user import User, UserMembership, UserRoleEnum, BusinessRole, TeamInvite, UserRole
 from app.models.business import Business
 from app.models.device import Device
 from app.models.admin import RevokedEmail, AdminAuditLog
+from app.models.cash import CashTransaction, CashBalance
+from app.models.item import Item, InventoryTransaction, LowStockAlert
+from app.models.customer import Customer, CustomerTransaction, CustomerBalance
+from app.models.supplier import Supplier, SupplierTransaction, SupplierBalance
+from app.models.invoice import Invoice, InvoiceItem
+from app.models.expense import ExpenseCategory, Expense
+from app.models.staff import Staff, StaffSalary
+from app.models.bank import BankAccount, BankTransaction, CashBankTransfer
+from app.models.audit import AuditLog
+from app.models.reminder import Reminder
+from app.models.backup import Backup
+from app.models.sync import SyncChangeLog
 
 settings = get_settings()
 logger = get_logger(__name__)
@@ -402,11 +414,16 @@ class AdminService:
     @staticmethod
     async def delete_user(
         user_id: str,
-        hard_delete: bool = False,
+        hard_delete: bool = True,
         admin_username: str = "admin",
         ip_address: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Delete user/business owner with immediate session eviction."""
+        """Delete user/business owner with immediate session eviction.
+        
+        When hard_delete=True, permanently purges the user and cascades deletion
+        everywhere across all collections in the database (businesses, ledgers,
+        customers, suppliers, items, transactions, invoices, devices, sessions).
+        """
         try:
             user = await User.get(PydanticObjectId(user_id))
         except Exception:
@@ -421,15 +438,79 @@ class AdminService:
         # Evict all active sessions immediately
         sessions_evicted = await AdminService.evict_user_sessions(uid_str)
 
+        businesses_purged = 0
         if hard_delete:
-            # Delete memberships
+            # 1. Identify all businesses where this user has memberships
+            user_memberships = await UserMembership.find(UserMembership.user_id == user.id).to_list()
+            membership_ids = [m.id for m in user_memberships]
+
+            for m in user_memberships:
+                biz_id = m.business_id
+                # If user is owner, check if there are other active owners
+                if m.role == UserRoleEnum.OWNER:
+                    other_owners_count = await UserMembership.find(
+                        UserMembership.business_id == biz_id,
+                        UserMembership.user_id != user.id,
+                        UserMembership.role == UserRoleEnum.OWNER,
+                        UserMembership.is_active == True,
+                    ).count()
+                    if other_owners_count == 0:
+                        # Sole owner: permanently purge the entire business and all child collections
+                        await Business.find(Business.id == biz_id).delete()
+                        await UserMembership.find(UserMembership.business_id == biz_id).delete()
+                        await BusinessRole.find(BusinessRole.business_id == biz_id).delete()
+                        await TeamInvite.find(TeamInvite.business_id == biz_id).delete()
+                        await Device.find(Device.business_id == biz_id).delete()
+                        await CashTransaction.find(CashTransaction.business_id == biz_id).delete()
+                        await CashBalance.find(CashBalance.business_id == biz_id).delete()
+                        await Item.find(Item.business_id == biz_id).delete()
+                        await InventoryTransaction.find(InventoryTransaction.business_id == biz_id).delete()
+                        await LowStockAlert.find(LowStockAlert.business_id == biz_id).delete()
+                        await Customer.find(Customer.business_id == biz_id).delete()
+                        await CustomerTransaction.find(CustomerTransaction.business_id == biz_id).delete()
+                        await CustomerBalance.find(CustomerBalance.business_id == biz_id).delete()
+                        await Supplier.find(Supplier.business_id == biz_id).delete()
+                        await SupplierTransaction.find(SupplierTransaction.business_id == biz_id).delete()
+                        await SupplierBalance.find(SupplierBalance.business_id == biz_id).delete()
+                        await Invoice.find(Invoice.business_id == biz_id).delete()
+                        await InvoiceItem.find(InvoiceItem.business_id == biz_id).delete()
+                        await ExpenseCategory.find(ExpenseCategory.business_id == biz_id).delete()
+                        await Expense.find(Expense.business_id == biz_id).delete()
+                        await Staff.find(Staff.business_id == biz_id).delete()
+                        await StaffSalary.find(StaffSalary.business_id == biz_id).delete()
+                        await BankAccount.find(BankAccount.business_id == biz_id).delete()
+                        await BankTransaction.find(BankTransaction.business_id == biz_id).delete()
+                        await CashBankTransfer.find(CashBankTransfer.business_id == biz_id).delete()
+                        await AuditLog.find(AuditLog.business_id == biz_id).delete()
+                        await Reminder.find(Reminder.business_id == biz_id).delete()
+                        await Backup.find(Backup.business_id == biz_id).delete()
+                        await SyncChangeLog.find(SyncChangeLog.business_id == biz_id).delete()
+                        businesses_purged += 1
+
+            # 2. Clean up any remaining user-level records across collections
             await UserMembership.find(UserMembership.user_id == user.id).delete()
-            # Delete devices
+            if membership_ids:
+                await UserRole.find(In(UserRole.membership_id, membership_ids)).delete()
             await Device.find(Device.user_id == user.id).delete()
-            # Delete user document
+            await TeamInvite.find(TeamInvite.created_by_user_id == user.id).delete()
+            await TeamInvite.find(TeamInvite.accepted_user_id == user.id).delete()
+            await AuditLog.find(AuditLog.user_id == user.id).delete()
+
+            # 3. Clean up Redis OTP keys if applicable
+            try:
+                redis = await get_redis()
+                if user.email:
+                    norm_email = user.email.strip().lower()
+                    await redis.delete(f"otp:{norm_email}", f"otp_rate:{norm_email}")
+                if user.phone:
+                    await redis.delete(f"otp:{user.phone}", f"otp_rate:{user.phone}")
+            except Exception as e:
+                logger.warning("failed_to_clean_redis_otp", user_id=uid_str, error=str(e))
+
+            # 4. Delete user document
             await user.delete()
             action = "hard_delete_user"
-            msg = f"User {email} was permanently purged."
+            msg = f"User {email} and all associated data were permanently purged everywhere from the database."
         else:
             # Soft delete
             user.is_active = False
@@ -450,7 +531,11 @@ class AdminService:
             target_id=uid_str,
             target_email=email,
             ip_address=ip_address,
-            details={"hard_delete": hard_delete, "sessions_evicted": sessions_evicted},
+            details={
+                "hard_delete": hard_delete,
+                "sessions_evicted": sessions_evicted,
+                "businesses_purged": businesses_purged,
+            },
         )
         await audit.insert()
 
@@ -459,6 +544,7 @@ class AdminService:
             user_id=uid_str,
             email=email,
             hard_delete=hard_delete,
+            businesses_purged=businesses_purged,
             admin=admin_username,
         )
 
@@ -467,6 +553,7 @@ class AdminService:
             "email": email,
             "hard_delete": hard_delete,
             "sessions_evicted": sessions_evicted,
+            "businesses_purged": businesses_purged,
             "message": msg,
         }
 

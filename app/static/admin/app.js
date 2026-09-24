@@ -464,18 +464,18 @@ function promptToggleUserStatus(userId, email, newStatus) {
   });
 }
 
-// User Actions: Delete User
+// User Actions: Delete User Everywhere from DB
 function promptDeleteUser(userId, email) {
   openConfirmModal({
-    title: 'Delete User / Business Owner',
-    message: `You are about to delete user <strong>${escapeHtml(email)}</strong>. By default this performs a safe deactivation and soft-deletion, cutting off access immediately. To proceed, please type <strong>CONFIRM</strong>.`,
-    btnText: 'Delete User',
+    title: 'Purge User Everywhere from Database',
+    message: `You are about to permanently delete user <strong>${escapeHtml(email)}</strong> everywhere from the database.<br><br><span style="color: var(--danger-color, #e53e3e); font-weight: 600;">Irreversible Action:</span> All associated businesses, ledgers, transactions, inventory items, devices, and active sessions will be permanently purged.<br><br>To proceed, please type <strong>CONFIRM</strong>.`,
+    btnText: 'Delete Everywhere',
     btnClass: 'btn-danger',
     requireTypeWord: true,
     matchWord: 'CONFIRM',
     action: async () => {
       try {
-        const res = await apiRequest(`/users/${userId}`, {
+        const res = await apiRequest(`/users/${userId}?hard_delete=true`, {
           method: 'DELETE',
         });
         showToast(res.message, 'success');

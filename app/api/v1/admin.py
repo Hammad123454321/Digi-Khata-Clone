@@ -101,10 +101,10 @@ async def toggle_user_status(
 @router.delete("/users/{user_id}")
 async def delete_user(
     user_id: str,
-    hard_delete: bool = Query(default=False),
+    hard_delete: bool = Query(default=True),
     admin_info: dict = Depends(get_current_admin),
 ):
-    """Delete or soft-delete user/business owner and revoke all sessions."""
+    """Permanently delete user/business owner everywhere from the database (or soft-delete if hard_delete=false)."""
     return await admin_service.delete_user(
         user_id=user_id,
         hard_delete=hard_delete,

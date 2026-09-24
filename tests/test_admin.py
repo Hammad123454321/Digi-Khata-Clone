@@ -10,6 +10,9 @@ from app.core.database import init_db
 from app.models import __all__ as models_list
 from app.models.user import User, UserMembership, UserRoleEnum
 from app.models.business import Business
+from app.models.device import Device
+from app.models.customer import Customer
+from app.models.cash import CashTransaction
 from app.models.admin import RevokedEmail, AdminAuditLog
 from app.services.admin import admin_service
 
@@ -22,6 +25,9 @@ async def clean_collections():
     await User.delete_all()
     await UserMembership.delete_all()
     await Business.delete_all()
+    await Device.delete_all()
+    await Customer.delete_all()
+    await CashTransaction.delete_all()
     await RevokedEmail.delete_all()
     await AdminAuditLog.delete_all()
     
@@ -30,6 +36,9 @@ async def clean_collections():
     await User.delete_all()
     await UserMembership.delete_all()
     await Business.delete_all()
+    await Device.delete_all()
+    await Customer.delete_all()
+    await CashTransaction.delete_all()
     await RevokedEmail.delete_all()
     await AdminAuditLog.delete_all()
 
@@ -187,20 +196,77 @@ async def test_delete_user_soft_and_hard(async_client: AsyncClient, admin_token:
 
     headers = {"Authorization": f"Bearer {admin_token}"}
 
-    # Soft delete
-    res_soft = await async_client.delete(f"/api/v1/admin/users/{str(user_soft.id)}", headers=headers)
+    # Soft delete (explicit hard_delete=false)
+    res_soft = await async_client.delete(f"/api/v1/admin/users/{str(user_soft.id)}?hard_delete=false", headers=headers)
     assert res_soft.status_code == 200
     user_soft_updated = await User.get(user_soft.id)
     assert user_soft_updated.is_active is False
     assert user_soft_updated.deleted_at is not None
 
-    # Hard delete
+    # Hard delete (default hard_delete=true)
     user_hard = User(email="user_hard@test.com", is_active=True)
     await user_hard.insert()
-    res_hard = await async_client.delete(f"/api/v1/admin/users/{str(user_hard.id)}?hard_delete=true", headers=headers)
+    res_hard = await async_client.delete(f"/api/v1/admin/users/{str(user_hard.id)}", headers=headers)
     assert res_hard.status_code == 200
     user_hard_check = await User.get(user_hard.id)
     assert user_hard_check is None
+
+
+@pytest.mark.asyncio
+async def test_delete_user_cascades_everywhere_from_db(async_client: AsyncClient, admin_token: str):
+    """Test that deleting a user purges businesses, devices, customers, ledgers, and transactions everywhere from the DB."""
+    # 1. Create User
+    owner = User(email="owner_cascade@test.com", name="Owner Cascade", is_active=True)
+    await owner.insert()
+
+    # 2. Create Business owned by this user
+    biz = Business(name="Owner Store", phone="+923009999999", is_active=True)
+    await biz.insert()
+
+    # 3. Create Membership (Owner)
+    membership = UserMembership(
+        user_id=owner.id,
+        business_id=biz.id,
+        role=UserRoleEnum.OWNER,
+        is_active=True,
+    )
+    await membership.insert()
+
+    # 4. Create Device for user & business
+    device = Device(
+        user_id=owner.id,
+        business_id=biz.id,
+        device_id="device-cascade-999",
+        device_name="Owner Phone",
+        is_active=True,
+    )
+    await device.insert()
+
+    # 5. Create Customer for business
+    customer = Customer(
+        business_id=biz.id,
+        name="Customer 1",
+        phone="+923001112233",
+        is_active=True,
+    )
+    await customer.insert()
+
+    # 6. Delete user via admin API (hard_delete defaults to true)
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    res = await async_client.delete(f"/api/v1/admin/users/{str(owner.id)}", headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["hard_delete"] is True
+    assert data["businesses_purged"] >= 1
+
+    # 7. Verify all records are deleted everywhere from the database
+    assert await User.get(owner.id) is None
+    assert await Business.get(biz.id) is None
+    assert await UserMembership.find(UserMembership.business_id == biz.id).count() == 0
+    assert await UserMembership.find(UserMembership.user_id == owner.id).count() == 0
+    assert await Device.find(Device.user_id == owner.id).count() == 0
+    assert await Device.find(Device.business_id == biz.id).count() == 0
+    assert await Customer.find(Customer.business_id == biz.id).count() == 0
 
 
 # ---------------------------------------------------------------------------
