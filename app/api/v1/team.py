@@ -3,9 +3,14 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from app.api.dependencies import get_current_business, get_current_user, require_permission
+from app.api.dependencies import (
+    get_current_business,
+    get_current_membership,
+    get_current_user,
+    require_permission,
+)
 from app.models.business import Business
-from app.models.user import User
+from app.models.user import User, UserMembership, UserRoleEnum
 from app.schemas.rbac import TeamUserCreate, TeamUserResponse, TeamUserUpdate
 from app.services.rbac import rbac_service
 
@@ -17,6 +22,7 @@ async def create_team_user(
     data: TeamUserCreate,
     current_business: Business = Depends(get_current_business),
     current_user: User = Depends(get_current_user),
+    actor: UserMembership = Depends(get_current_membership),
     _: dict = Depends(require_permission("team", "manage")),
 ):
     """Create or invite a team user by email and assign custom role."""
@@ -26,6 +32,7 @@ async def create_team_user(
         name=data.name,
         email=data.email,
         role_id=data.role_id,
+        actor_is_owner=actor.role == UserRoleEnum.OWNER,
     )
 
 
@@ -44,6 +51,7 @@ async def update_team_user(
     membership_id: str,
     data: TeamUserUpdate,
     current_business: Business = Depends(get_current_business),
+    actor: UserMembership = Depends(get_current_membership),
     _: dict = Depends(require_permission("team", "manage")),
 ):
     """Update team member role assignment."""
@@ -51,6 +59,7 @@ async def update_team_user(
         business_id=str(current_business.id),
         membership_id=membership_id,
         role_id=data.role_id,
+        actor_is_owner=actor.role == UserRoleEnum.OWNER,
         is_active=data.is_active,
     )
     team_rows = await rbac_service.list_team_users(business_id=str(current_business.id))

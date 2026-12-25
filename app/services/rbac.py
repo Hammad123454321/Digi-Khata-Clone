@@ -8,7 +8,12 @@ from beanie import PydanticObjectId
 from beanie.operators import In
 from pymongo.errors import DuplicateKeyError
 
-from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.core.exceptions import (
+    AuthorizationError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 from app.core.logging import get_logger
 from app.core.permissions import normalize_permissions, permissions_for_legacy_role
 from app.models.user import (
@@ -22,6 +27,21 @@ from app.models.user import (
 )
 
 logger = get_logger(__name__)
+
+OWNER_ONLY_MESSAGE = "Only the business owner can give out roles with manage access"
+
+
+def _grants_manage(permissions: Dict[str, object]) -> bool:
+    return any(
+        (action.value if isinstance(action, RoleActionEnum) else str(action)) == "manage"
+        for action in permissions.values()
+    )
+
+
+def _ensure_owner_for_manage(permissions: Dict[str, object], actor_is_owner: bool) -> None:
+    """Manage access lets a member run the team, so only the owner may hand it out."""
+    if not actor_is_owner and _grants_manage(permissions):
+        raise AuthorizationError(OWNER_ONLY_MESSAGE)
 
 
 class RBACService:
@@ -125,7 +145,9 @@ class RBACService:
         name: str,
         permissions: Dict[str, str],
         created_by_user_id: str,
+        actor_is_owner: bool,
     ) -> BusinessRole:
+        _ensure_owner_for_manage(normalize_permissions(permissions), actor_is_owner)
         business_obj_id = PydanticObjectId(business_id)
         creator_obj_id = PydanticObjectId(created_by_user_id)
         normalized_name = name.strip().lower()
@@ -162,6 +184,7 @@ class RBACService:
         *,
         business_id: str,
         role_id: str,
+        actor_is_owner: bool,
         name: Optional[str] = None,
         permissions: Optional[Dict[str, str]] = None,
     ) -> BusinessRole:
@@ -174,6 +197,9 @@ class RBACService:
         )
         if role is None:
             raise NotFoundError("Role not found")
+        _ensure_owner_for_manage(role.permissions, actor_is_owner)
+        if permissions is not None:
+            _ensure_owner_for_manage(normalize_permissions(permissions), actor_is_owner)
 
         if name is not None:
             normalized_name = name.strip().lower()
@@ -193,7 +219,7 @@ class RBACService:
         return role
 
     @staticmethod
-    async def delete_role(*, business_id: str, role_id: str) -> None:
+    async def delete_role(*, business_id: str, role_id: str, actor_is_owner: bool) -> None:
         business_obj_id = PydanticObjectId(business_id)
         role_obj_id = PydanticObjectId(role_id)
         role = await BusinessRole.find_one(
@@ -203,6 +229,7 @@ class RBACService:
         )
         if role is None:
             raise NotFoundError("Role not found")
+        _ensure_owner_for_manage(role.permissions, actor_is_owner)
 
         assigned_memberships = await UserMembership.find(
             UserMembership.business_id == business_obj_id,
@@ -223,6 +250,7 @@ class RBACService:
         name: str,
         email: str,
         role_id: str,
+        actor_is_owner: bool,
     ) -> dict:
         business_obj_id = PydanticObjectId(business_id)
         actor_obj_id = PydanticObjectId(actor_user_id)
@@ -234,6 +262,7 @@ class RBACService:
         )
         if role is None:
             raise NotFoundError("Role not found")
+        _ensure_owner_for_manage(role.permissions, actor_is_owner)
 
         normalized_email = email.strip().lower()
         user = await User.find_one(User.email == normalized_email)
@@ -374,6 +403,7 @@ class RBACService:
         business_id: str,
         membership_id: str,
         role_id: str,
+        actor_is_owner: bool,
         is_active: Optional[bool] = None,
     ) -> UserMembership:
         business_obj_id = PydanticObjectId(business_id)
@@ -398,6 +428,18 @@ class RBACService:
             # Any member with team-management rights could otherwise deactivate
             # the owner and lock them out of their own business.
             raise ConflictError("The business owner's access cannot be changed")
+        _ensure_owner_for_manage(role.permissions, actor_is_owner)
+        if not actor_is_owner:
+            # Nor may a non-owner demote or deactivate someone who holds manage access.
+            if membership.role == UserRoleEnum.MANAGER:
+                raise AuthorizationError(OWNER_ONLY_MESSAGE)
+            if membership.custom_role_id:
+                current_role = await BusinessRole.find_one(
+                    BusinessRole.id == membership.custom_role_id,
+                    BusinessRole.business_id == business_obj_id,
+                )
+                if current_role and _grants_manage(current_role.permissions):
+                    raise AuthorizationError(OWNER_ONLY_MESSAGE)
 
         membership.custom_role_id = role.id
         if is_active is not None:

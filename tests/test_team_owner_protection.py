@@ -21,6 +21,7 @@ async def test_owner_membership_cannot_be_deactivated_or_reassigned():
         name="Cashier",
         permissions={"cash": "edit"},
         created_by_user_id=str(owner.id),
+        actor_is_owner=True,
     )
 
     try:
@@ -29,6 +30,7 @@ async def test_owner_membership_cannot_be_deactivated_or_reassigned():
                 business_id=str(business_id),
                 membership_id=str(owner_membership.id),
                 role_id=str(role.id),
+                actor_is_owner=False,
                 is_active=False,
             )
         with pytest.raises(ConflictError):
@@ -38,6 +40,7 @@ async def test_owner_membership_cannot_be_deactivated_or_reassigned():
                 name="Owner",
                 email=owner.email,
                 role_id=str(role.id),
+                actor_is_owner=False,
             )
         reloaded = await UserMembership.get(owner_membership.id)
         assert reloaded.is_active is True

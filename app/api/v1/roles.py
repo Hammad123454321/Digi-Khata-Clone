@@ -3,9 +3,14 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from app.api.dependencies import get_current_business, get_current_user, require_permission
+from app.api.dependencies import (
+    get_current_business,
+    get_current_membership,
+    get_current_user,
+    require_permission,
+)
 from app.models.business import Business
-from app.models.user import User
+from app.models.user import User, UserMembership, UserRoleEnum
 from app.schemas.rbac import RoleCreate, RoleResponse, RoleUpdate
 from app.services.rbac import rbac_service
 
@@ -17,6 +22,7 @@ async def create_role(
     data: RoleCreate,
     current_business: Business = Depends(get_current_business),
     current_user: User = Depends(get_current_user),
+    membership: UserMembership = Depends(get_current_membership),
     _: dict = Depends(require_permission("team", "manage")),
 ):
     """Create a custom business role."""
@@ -25,6 +31,7 @@ async def create_role(
         name=data.name,
         permissions={k: v.value for k, v in data.permissions.items()},
         created_by_user_id=str(current_user.id),
+        actor_is_owner=membership.role == UserRoleEnum.OWNER,
     )
     return RoleResponse(
         id=str(role.id),
@@ -61,12 +68,14 @@ async def update_role(
     role_id: str,
     data: RoleUpdate,
     current_business: Business = Depends(get_current_business),
+    membership: UserMembership = Depends(get_current_membership),
     _: dict = Depends(require_permission("team", "manage")),
 ):
     """Update an existing custom role."""
     role = await rbac_service.update_role(
         business_id=str(current_business.id),
         role_id=role_id,
+        actor_is_owner=membership.role == UserRoleEnum.OWNER,
         name=data.name,
         permissions=(
             {k: v.value for k, v in data.permissions.items()}
@@ -88,12 +97,14 @@ async def update_role(
 async def delete_role(
     role_id: str,
     current_business: Business = Depends(get_current_business),
+    membership: UserMembership = Depends(get_current_membership),
     _: dict = Depends(require_permission("team", "manage")),
 ):
     """Soft-delete custom role if not currently assigned."""
     await rbac_service.delete_role(
         business_id=str(current_business.id),
         role_id=role_id,
+        actor_is_owner=membership.role == UserRoleEnum.OWNER,
     )
     return {"message": "Role deleted successfully"}
 
