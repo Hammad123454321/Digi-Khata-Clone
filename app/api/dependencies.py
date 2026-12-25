@@ -39,7 +39,6 @@ _ROUTE_RESOURCE_MAP = {
     "backups": "team",
     "sync": "team",
     "archival": "team",
-    "key-rotation": "team",
     "cleanup": "team",
     "businesses": "team",
 }

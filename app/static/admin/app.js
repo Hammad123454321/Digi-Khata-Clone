@@ -265,6 +265,28 @@ async function loadAnalytics() {
   } catch (err) {
     showToast(err.message, 'error');
   }
+  loadEncryptionStatus();
+}
+
+async function loadEncryptionStatus() {
+  const container = document.getElementById('encryption-container');
+  try {
+    const s = await apiRequest('/system/encryption');
+    const badge = (ok, good, bad) =>
+      `<span class="badge ${ok ? 'badge-active' : 'badge-suspended'}">${ok ? good : bad}</span>`;
+    const rows = [
+      ['Encryption', badge(s.encryption_enabled, 'On', 'Off')],
+      ['Key', badge(s.key_configured && s.key_valid, 'Valid', s.key_configured ? 'Invalid' : 'Missing')],
+      ['Key origin', badge(!s.key_is_public_example, 'Private', 'Public example key, rotate it')],
+      ['Rotation policy', `<span class="category-count">Every ${Number(s.rotation_interval_days)} days</span>`],
+      ['In-place rotation', '<span class="badge badge-subtle">Needs a re-encryption migration</span>'],
+    ];
+    container.innerHTML = rows
+      .map(([label, value]) => `<div class="category-row"><span class="category-name">${label}</span>${value}</div>`)
+      .join('');
+  } catch (err) {
+    container.innerHTML = `<div class="user-cell-sub">${escapeHtml(err.message)}</div>`;
+  }
 }
 
 // ============================================================================

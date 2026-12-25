@@ -401,3 +401,19 @@ async def test_phone_only_user_with_null_email(async_client: AsyncClient, admin_
     # Clean up
     await phone_user.delete()
 
+
+
+@pytest.mark.asyncio
+async def test_encryption_status_is_admin_only(async_client: AsyncClient, admin_token, auth_headers):
+    """Key status lives in the admin console, not in the business API."""
+    assert (await async_client.get("/api/v1/key-rotation/status", headers=auth_headers)).status_code == 404
+    assert (await async_client.get("/api/v1/admin/system/encryption", headers=auth_headers)).status_code in (401, 403)
+
+    response = await async_client.get(
+        "/api/v1/admin/system/encryption",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["in_place_rotation_available"] is False
+    assert set(body) >= {"encryption_enabled", "key_configured", "key_valid", "key_is_public_example"}

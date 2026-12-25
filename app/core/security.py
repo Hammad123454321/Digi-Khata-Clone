@@ -89,20 +89,6 @@ def generate_encryption_key() -> str:
     return Fernet.generate_key().decode()
 
 
-def rotate_encryption_key(new_key: Optional[str] = None) -> str:
-    """Rotate encryption key. Returns the new key."""
-    global _encryption_key, _fernet_instance
-
-    key = new_key.encode() if new_key else Fernet.generate_key()
-    try:
-        fernet = Fernet(key)
-    except (ValueError, TypeError) as e:
-        raise ValueError(f"Invalid encryption key: {e}")
-
-    _encryption_key, _fernet_instance = key, fernet
-    return key.decode()
-
-
 def _bcrypt_safe(value: str) -> bytes:
     """Encode and truncate to bcrypt's 72-byte limit."""
     return value.encode("utf-8")[:72]

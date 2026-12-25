@@ -577,6 +577,10 @@ input:focus, select:focus {
   gap: 20px;
 }
 
+.panel-spaced {
+  margin-top: 20px;
+}
+
 .dashboard-panel {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);

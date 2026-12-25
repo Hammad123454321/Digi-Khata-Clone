@@ -10,6 +10,7 @@ from app.schemas.admin import (
     AdminDeleteUserRequest,
 )
 from app.services.admin import admin_service
+from app.services.key_rotation import key_rotation_service
 from app.api.admin_deps import get_current_admin
 from app.core.rate_limit import ip_rate_limit
 
@@ -54,6 +55,12 @@ async def admin_me(admin_info: dict = Depends(get_current_admin)):
 async def get_analytics_overview(admin_info: dict = Depends(get_current_admin)):
     """Retrieve platform-wide analytics overview and metrics."""
     return await admin_service.get_analytics_overview()
+
+
+@router.get("/system/encryption")
+async def get_encryption_status(admin_info: dict = Depends(get_current_admin)):
+    """State of the data encryption key."""
+    return await key_rotation_service.get_rotation_status()
 
 
 # ---------------------------------------------------------------------------

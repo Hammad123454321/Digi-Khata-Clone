@@ -87,7 +87,6 @@ class Settings(BaseSettings):
     # Encryption Settings
     ENCRYPTION_KEY: str = Field(default="")  # 32-byte key for AES-256, base64 encoded
     ENCRYPTION_ENABLED: bool = Field(default=True)
-    KEY_ROTATION_ENABLED: bool = Field(default=True)
     KEY_ROTATION_INTERVAL_DAYS: int = Field(default=90)  # Rotate keys every 90 days
 
     # Data Retention Settings
