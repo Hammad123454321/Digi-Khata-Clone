@@ -83,7 +83,6 @@ class ApiConstants {
 
   // Sync
   static const String syncPull = '/sync/pull';
-  static const String syncPush = '/sync/push';
   static const String syncStatus = '/sync/status';
 
   // Reminders

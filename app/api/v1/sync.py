@@ -1,5 +1,5 @@
 """Sync endpoints for multi-device synchronization."""
-from typing import List, Optional
+from typing import Optional
 from urllib.parse import unquote
 
 from fastapi import APIRouter, Depends, Header
@@ -10,10 +10,7 @@ from app.models.business import Business
 from app.schemas.sync import (
     SyncPullRequest,
     SyncPullResponse,
-    SyncPushRequest,
-    SyncPushResponse,
     SyncStatusResponse,
-    SyncChangeResponse,
 )
 from app.services.device import device_service
 from app.services.sync import sync_service
@@ -71,32 +68,6 @@ async def pull_changes(
         next_cursor=next_cursor,
         has_more=has_more,
         total_count=total_count,
-    )
-
-
-@router.post("/push", response_model=SyncPushResponse)
-async def push_changes(
-    request: SyncPushRequest,
-    current_business: Business = Depends(get_current_business),
-    x_device_id: str = Depends(get_sync_device_id),
-):
-    """Push local changes to server."""
-    accepted, conflicts, rejected = await sync_service.push_changes(
-        business_id=str(current_business.id),
-        device_id=x_device_id,
-        changes=request.changes,
-    )
-
-    # Generate next cursor (current timestamp)
-    from datetime import datetime, timezone
-
-    next_cursor = datetime.now(timezone.utc).isoformat()
-
-    return SyncPushResponse(
-        accepted=accepted,
-        conflicts=conflicts,
-        rejected=rejected,
-        next_cursor=next_cursor,
     )
 
 

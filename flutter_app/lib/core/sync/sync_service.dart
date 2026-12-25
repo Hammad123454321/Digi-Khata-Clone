@@ -98,42 +98,6 @@ class SyncService {
   }
 
   /// Push local changes to server
-  Future<Result<Map<String, dynamic>>> pushChanges({
-    required List<Map<String, dynamic>> changes,
-  }) async {
-    try {
-      if (!await isOnline()) {
-        return Result.failure(NetworkFailure('No internet connection'));
-      }
-
-      final isAuthenticated = await _authRepository.isAuthenticated();
-      if (!isAuthenticated) {
-        return Result.failure(
-          AuthenticationFailure('Not authenticated'),
-        );
-      }
-
-      final response = await _apiClient.post(
-        ApiConstants.syncPush,
-        data: {'changes': changes},
-      );
-
-      final data = response.data as Map<String, dynamic>;
-
-      // Update sync cursor
-      if (data['next_cursor'] != null) {
-        await _saveScopedSyncCursor(data['next_cursor'] as String);
-        await _saveScopedLastSyncAt(DateTime.now().toIso8601String());
-      }
-
-      return Result.success(data);
-    } on DioException catch (e) {
-      return Result.failure(NetworkFailure(e.message ?? 'Network error'));
-    } catch (e) {
-      return Result.failure(UnknownFailure(e.toString()));
-    }
-  }
-
   /// Push queued local operations using REST endpoints (incremental offline sync)
   Future<Result<int>> pushQueuedOperations({int limit = 50}) async {
     try {
