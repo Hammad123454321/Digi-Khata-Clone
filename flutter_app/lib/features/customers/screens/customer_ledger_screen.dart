@@ -1615,7 +1615,7 @@ class _CustomerEntryDetailScreenState
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 5,
+                          flex: 3,
                           child: Text(
                             loc.item.toUpperCase(),
                             style: theme.textTheme.labelSmall?.copyWith(
@@ -1624,29 +1624,42 @@ class _CustomerEntryDetailScreenState
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.quantity,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              loc.quantity,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.unitPrice,
-                            textAlign: TextAlign.right,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              loc.unitPrice,
+                              textAlign: TextAlign.right,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.amount,
-                            textAlign: TextAlign.right,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              loc.amount,
+                              textAlign: TextAlign.right,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -1662,7 +1675,7 @@ class _CustomerEntryDetailScreenState
                       child: Row(
                         children: [
                           Expanded(
-                            flex: 5,
+                            flex: 3,
                             child: Text(
                               loc.invoice,
                               style: theme.textTheme.bodyMedium?.copyWith(
@@ -1674,18 +1687,28 @@ class _CustomerEntryDetailScreenState
                             child: Text('1', textAlign: TextAlign.center),
                           ),
                           Expanded(
-                            child: Text(
-                              CurrencyUtils.formatCurrency(amount),
-                              textAlign: TextAlign.right,
+                            flex: 2,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Text(
+                                CurrencyUtils.formatCurrency(amount),
+                                textAlign: TextAlign.right,
+                              ),
                             ),
                           ),
                           Expanded(
-                            child: Text(
-                              CurrencyUtils.formatCurrency(amount),
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                color: amountColor,
-                                fontWeight: FontWeight.w700,
+                            flex: 2,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Text(
+                                CurrencyUtils.formatCurrency(amount),
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  color: amountColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
@@ -1716,7 +1739,7 @@ class _CustomerEntryDetailScreenState
                             child: Row(
                               children: [
                                 Expanded(
-                                  flex: 5,
+                                  flex: 3,
                                   child: Text(
                                     item.itemName,
                                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -1732,18 +1755,29 @@ class _CustomerEntryDetailScreenState
                                   ),
                                 ),
                                 Expanded(
-                                  child: Text(
-                                    CurrencyUtils.formatCurrency(unitPrice),
-                                    textAlign: TextAlign.right,
-                                    style: theme.textTheme.bodyMedium,
+                                  flex: 2,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: Text(
+                                      CurrencyUtils.formatCurrency(unitPrice),
+                                      textAlign: TextAlign.right,
+                                      style: theme.textTheme.bodyMedium,
+                                    ),
                                   ),
                                 ),
                                 Expanded(
-                                  child: Text(
-                                    CurrencyUtils.formatCurrency(lineAmount),
-                                    textAlign: TextAlign.right,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
+                                  flex: 2,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: Text(
+                                      CurrencyUtils.formatCurrency(lineAmount),
+                                      textAlign: TextAlign.right,
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -2312,7 +2346,7 @@ class _CustomerPaymentEntryDetailScreenState
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 5,
+                          flex: 3,
                           child: Text(
                             loc.item.toUpperCase(),
                             style: theme.textTheme.labelSmall?.copyWith(
@@ -2321,29 +2355,42 @@ class _CustomerPaymentEntryDetailScreenState
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.quantity,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              loc.quantity,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.unitPrice,
-                            textAlign: TextAlign.right,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              loc.unitPrice,
+                              textAlign: TextAlign.right,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.amount,
-                            textAlign: TextAlign.right,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              loc.amount,
+                              textAlign: TextAlign.right,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -2358,7 +2405,7 @@ class _CustomerPaymentEntryDetailScreenState
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 5,
+                          flex: 3,
                           child: Text(
                             loc.paymentReceived,
                             style: theme.textTheme.bodyMedium?.copyWith(
@@ -2370,18 +2417,28 @@ class _CustomerPaymentEntryDetailScreenState
                           child: Text('1', textAlign: TextAlign.center),
                         ),
                         Expanded(
-                          child: Text(
-                            CurrencyUtils.formatCurrency(amount),
-                            textAlign: TextAlign.right,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              CurrencyUtils.formatCurrency(amount),
+                              textAlign: TextAlign.right,
+                            ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            CurrencyUtils.formatCurrency(amount),
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              color: amountColor,
-                              fontWeight: FontWeight.w700,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              CurrencyUtils.formatCurrency(amount),
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                color: amountColor,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -2935,15 +2992,6 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
     final latestDateText = latestEntry?.date != null
         ? '${dateFormatter.format(latestEntry!.date!)} - ${timeFormatter.format(latestEntry.date!)}'
         : loc.unknown;
-    final headerIsCredit = latestEntry?.isCredit ?? !balanceIsPositive;
-    final headerAmount = latestEntry?.amount ?? widget.currentBalance.abs();
-    final headerLabel = latestEntry == null
-        ? balanceLabel
-        : headerIsCredit
-            ? loc.youGave
-            : loc.youGot;
-    final headerColor =
-        headerIsCredit ? AppTheme.errorColor : AppTheme.successColor;
 
     final shareMessage = _buildShareMessage(
       loc,
@@ -2967,7 +3015,7 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
           iconTheme: const IconThemeData(color: Colors.white),
           titleSpacing: 0,
           title: Text(
-            loc.entryDetail,
+            loc.statement,
             style: theme.textTheme.titleLarge?.copyWith(
               color: Colors.white,
               fontWeight: FontWeight.w700,
@@ -3024,17 +3072,18 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        CurrencyUtils.formatCurrency(headerAmount),
+                        CurrencyUtils.formatCurrency(
+                            widget.currentBalance.abs()),
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: headerColor,
+                          color: balanceColor,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        headerLabel,
+                        balanceLabel,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: headerColor,
+                          color: balanceColor,
                         ),
                       ),
                     ],
@@ -3121,7 +3170,7 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 4,
+                          flex: 3,
                           child: Text(
                             loc.item,
                             style: theme.textTheme.labelSmall?.copyWith(
@@ -3131,32 +3180,45 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.quantity,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurfaceVariant,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              loc.quantity,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.unitPrice,
-                            textAlign: TextAlign.right,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurfaceVariant,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              loc.unitPrice,
+                              textAlign: TextAlign.right,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.amount,
-                            textAlign: TextAlign.right,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurfaceVariant,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              loc.amount,
+                              textAlign: TextAlign.right,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
@@ -3195,7 +3257,7 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(
-                                flex: 4,
+                                flex: 3,
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -3240,21 +3302,31 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
                                 ),
                               ),
                               Expanded(
-                                child: Text(
-                                  line.unitPrice,
-                                  textAlign: TextAlign.right,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
+                                flex: 2,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: Text(
+                                    line.unitPrice,
+                                    textAlign: TextAlign.right,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
                               ),
                               Expanded(
-                                child: Text(
-                                  line.amount,
-                                  textAlign: TextAlign.right,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: line.amountColor,
+                                flex: 2,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: Text(
+                                    line.amount,
+                                    textAlign: TextAlign.right,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: line.amountColor,
+                                    ),
                                   ),
                                 ),
                               ),
