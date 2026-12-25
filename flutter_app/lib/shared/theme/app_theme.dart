@@ -5,7 +5,7 @@ class AppTheme {
   AppTheme._();
 
   // Enshaal Khata Color Palette
-  static const Color _primaryColor = Color(0xFFE24B2D); // DigiKhata Red
+  static const Color _primaryColor = Color(0xFFE24B2D); // Brand red
   static const Color _secondaryColor = Color(0xFFF0782A); // Warm Orange
   static const Color _accentColor = Color(0xFFF6B06B); // Soft Orange
   static const Color _successColor = Color(0xFF4CAF50); // Green (You'll Get)

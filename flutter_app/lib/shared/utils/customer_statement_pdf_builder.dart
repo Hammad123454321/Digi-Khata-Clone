@@ -442,9 +442,14 @@ class CustomerStatementPdfBuilder {
     required double closingBalance,
     required MoneyFormatter money,
   }) {
+    final isSettled = closingBalance.abs() <= 0.005;
     final balanceIsOwed = closingBalance > 0.005;
-    final balanceColor = balanceIsOwed ? _errorColor : _successColor;
-    final balanceLabel = balanceIsOwed ? loc.youWillGet : loc.youWillGive;
+    final balanceColor = isSettled
+        ? _muted
+        : (balanceIsOwed ? _errorColor : _successColor);
+    final balanceLabel = isSettled
+        ? loc.settledUp
+        : (balanceIsOwed ? loc.youWillGet : loc.youWillGive);
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
@@ -599,9 +604,13 @@ class CustomerStatementPdfBuilder {
     required String currencyCode,
     required String localeCode,
   }) {
+    final isSettled = closingBalance.abs() <= 0.005;
     final isOwed = closingBalance > 0.005;
-    final color = isOwed ? _errorColor : _successColor;
-    final label = isOwed ? loc.youWillGet : loc.youWillGive;
+    final color =
+        isSettled ? _muted : (isOwed ? _errorColor : _successColor);
+    final label = isSettled
+        ? loc.settledUp
+        : (isOwed ? loc.youWillGet : loc.youWillGive);
 
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../core/utils/currency_utils.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/security/permission_service.dart';
 import '../../../data/repositories/customer_repository.dart';
 import '../../../shared/models/customer_model.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/balance_amount.dart';
 import '../../../shared/widgets/deleted_contacts_screen.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
@@ -83,12 +83,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
       final result = await repo.getTransactions(customer.id);
       if (!mounted) return;
       _loadingBalances.remove(customer.id);
-      if (result.isSuccess) {
-        final balance = _calculateBalance(result.dataOrNull ?? []);
-        setState(() {
-          _computedBalances[customer.id] = balance;
-        });
-      }
+      setState(() {
+        _computedBalances[customer.id] = result.isSuccess
+            ? _calculateBalance(result.dataOrNull ?? [])
+            : (backendBalance ?? 0);
+      });
     }
   }
 
@@ -281,8 +280,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
             );
           }
           final customer = state.customers[index];
+          // A missing or zero server balance is worked out from the ledger
+          // first; until then the row shows a placeholder, not a zero.
+          final backend = _parseBalanceOrNull(customer.balance);
           final balance = _computedBalances[customer.id] ??
-              _parseBalanceOrNull(customer.balance);
+              (backend == null || backend == 0 ? null : backend);
           return _CustomerCard(
             customer: customer,
             computedBalance: balance,
@@ -318,8 +320,6 @@ class _CustomerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final balance = computedBalance ??
-        (customer.balance != null ? double.parse(customer.balance!) : 0.0);
     final loc = AppLocalizations.of(context)!;
 
     final customerBloc = context.read<CustomerBloc>();
@@ -381,12 +381,9 @@ class _CustomerCard extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              Text(
-                CurrencyUtils.formatCurrency(balance),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: balance > 0 ? Colors.red : Colors.green,
-                ),
+              BalanceAmount(
+                balance: computedBalance,
+                positiveMeansYouGet: true,
               ),
             ],
           ),

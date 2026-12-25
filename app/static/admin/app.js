@@ -1,5 +1,5 @@
 /**
- * DigiKhata Enterprise Admin Portal - Frontend Controller
+ * Enshaal Khata Admin Portal - Frontend Controller
  */
 
 const API_BASE = '/api/v1/admin';

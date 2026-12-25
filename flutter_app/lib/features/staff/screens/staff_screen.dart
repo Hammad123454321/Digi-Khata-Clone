@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../../core/utils/currency_utils.dart';
-import '../../../core/routes/app_router.dart';
 import '../../../shared/models/staff_model.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -140,27 +139,13 @@ class _StaffScreenState extends State<StaffScreen> {
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              loc.staff,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed(AppRouter.settings),
-              child: Text(
-                loc.viewSettingsHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white70,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          loc.staff,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(

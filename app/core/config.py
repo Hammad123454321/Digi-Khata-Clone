@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     DEBUG: bool = Field(default=False)
 
     # Application
-    APP_NAME: str = Field(default="DigiKhata Clone Backend")
+    APP_NAME: str = Field(default="Enshaal Khata API")
     APP_VERSION: str = Field(default="1.0.0")
     API_V1_PREFIX: str = Field(default="/api/v1")
     SECRET_KEY: str = Field(default="development-secret-key-change-in-production-min-32-chars", min_length=32)

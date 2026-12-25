@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../core/utils/currency_utils.dart';
 import '../../../core/di/injection.dart';
 import '../../../data/repositories/supplier_repository.dart';
 import '../../../core/security/permission_service.dart';
 import '../../../shared/models/supplier_model.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/balance_amount.dart';
 import '../../../shared/widgets/deleted_contacts_screen.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
@@ -189,8 +189,7 @@ class _SupplierCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final balance =
-        supplier.balance != null ? double.parse(supplier.balance!) : 0.0;
+    final balance = double.tryParse(supplier.balance ?? '');
     final loc = AppLocalizations.of(context)!;
 
     final supplierBloc = context.read<SupplierBloc>();
@@ -253,13 +252,7 @@ class _SupplierCard extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              Text(
-                CurrencyUtils.formatCurrency(balance),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: balance > 0 ? Colors.green : Colors.red,
-                ),
-              ),
+              BalanceAmount(balance: balance, positiveMeansYouGet: false),
             ],
           ),
         ],

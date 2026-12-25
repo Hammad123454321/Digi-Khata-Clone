@@ -19,7 +19,7 @@ def test_openapi_schema():
     assert "paths" in schema
     
     # Check API info
-    assert schema["info"]["title"] == "DigiKhata Clone Backend"
+    assert schema["info"]["title"] == "Enshaal Khata API"
     assert "version" in schema["info"]
     
     # Check that main endpoints exist

@@ -67,7 +67,7 @@ class AppLocalizations {
       'you_got': 'You Got',
       'you_will_get': 'You will get',
       'you_will_give': 'You will give',
-      'view_settings_hint': 'Click here to view settings',
+      'settled_up': 'Settled',
       'delete_customer': 'Delete Customer',
       'delete_customer_confirm':
           'Are you sure you want to delete {name}? This action cannot be undone.',
@@ -192,7 +192,7 @@ class AppLocalizations {
       'business': 'Business',
       'create_business': 'Create Business',
       'business_label': 'business',
-      'set_up_digi_khata': 'Set Up DigiKhata',
+      'set_up_digi_khata': 'Set up Enshaal Khata',
       'finish': 'Finish',
       'next': 'Next',
       'start': 'Start',
@@ -213,7 +213,7 @@ class AppLocalizations {
       'area_hint': 'Enter area',
       'city_hint': 'Enter city',
       'congratulations': 'Congratulations!',
-      'business_ready': 'Your {business} is ready!',
+      'business_ready': '{business} is ready!',
       'language': 'Language',
       'language_settings': 'Language Settings',
       'select_language': 'Select Language',
@@ -765,7 +765,7 @@ class AppLocalizations {
       'you_got': 'آپ نے لیا',
       'you_will_get': 'آپ کو ملے گا',
       'you_will_give': 'آپ دیں گے',
-      'view_settings_hint': 'سیٹنگز دیکھنے کے لیے یہاں کلک کریں',
+      'settled_up': 'حساب برابر',
       'delete_customer': 'گاہک حذف کریں',
       'delete_customer_confirm':
           'کیا آپ واقعی {name} کو حذف کرنا چاہتے ہیں؟ یہ عمل واپس نہیں ہو سکتا۔',
@@ -915,6 +915,8 @@ class AppLocalizations {
       'add_stock_item': 'اسٹاک آئٹم شامل کریں',
       'stock_item_created_successfully': 'اسٹاک آئٹم کامیابی سے بن گیا',
       'edit_stock_item': 'آئٹم میں تبدیلی',
+      'set_up_digi_khata': 'انشال کھاتا سیٹ اپ کریں',
+      'business_ready': '{business} تیار ہے!',
       'profile_and_business': 'پروفائل اور کاروبار',
       'your_name': 'آپ کا نام',
       'name_saved': 'نام محفوظ ہو گیا',
@@ -1462,7 +1464,7 @@ class AppLocalizations {
       'you_got': 'أنت استلمت',
       'you_will_get': 'سوف تستلم',
       'you_will_give': 'سوف تعطي',
-      'view_settings_hint': 'انقر هنا لعرض الإعدادات',
+      'settled_up': 'لا يوجد رصيد مستحق',
       'delete_customer': 'حذف العميل',
       'delete_customer_confirm':
           'هل أنت متأكد أنك تريد حذف {name}؟ لا يمكن التراجع عن هذا الإجراء.',
@@ -1611,6 +1613,8 @@ class AppLocalizations {
       'add_stock_item': 'إضافة عنصر مخزون',
       'stock_item_created_successfully': 'تم إنشاء عنصر المخزون بنجاح',
       'edit_stock_item': 'تعديل العنصر',
+      'set_up_digi_khata': 'إعداد إنشال خاطة',
+      'business_ready': '{business} جاهز!',
       'profile_and_business': 'الملف الشخصي والنشاط التجاري',
       'your_name': 'اسمك',
       'name_saved': 'تم حفظ الاسم',
@@ -2144,7 +2148,7 @@ class AppLocalizations {
   String get youGot => translate('you_got');
   String get youWillGet => translate('you_will_get');
   String get youWillGive => translate('you_will_give');
-  String get viewSettingsHint => translate('view_settings_hint');
+  String get settledUp => translate('settled_up');
   String get deleteCustomer => translate('delete_customer');
   String get deleteCustomerConfirm => translate('delete_customer_confirm');
   String get deletingCustomer => translate('deleting_customer');

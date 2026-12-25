@@ -607,36 +607,27 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
     final dateFormatter = DateFormat.yMMMd(loc.locale.languageCode);
     final timeFormatter = DateFormat.jm(loc.locale.languageCode);
     final balanceValue = _currentBalance;
+    final isSettled = balanceValue.abs() < 0.005;
     final willGive = balanceValue >= 0;
-    final balanceLabel = willGive ? loc.youWillGive : loc.youWillGet;
-    final balanceColor = willGive ? AppTheme.successColor : AppTheme.errorColor;
+    final balanceLabel = isSettled
+        ? loc.settledUp
+        : (willGive ? loc.youWillGive : loc.youWillGet);
+    final balanceColor = isSettled
+        ? theme.colorScheme.onSurfaceVariant
+        : (willGive ? AppTheme.successColor : AppTheme.errorColor);
 
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _supplier.name,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed(AppRouter.settings),
-              child: Text(
-                loc.viewSettingsHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white70,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          _supplier.name,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(

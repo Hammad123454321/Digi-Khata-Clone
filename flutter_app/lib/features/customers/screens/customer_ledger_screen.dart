@@ -11,7 +11,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
-import '../../../core/routes/app_router.dart';
 import '../../../core/storage/local_storage_service.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/utils/result.dart';
@@ -798,36 +797,27 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     final loc = AppLocalizations.of(context)!;
     final dateFormatter = DateFormat.yMMMd(loc.locale.languageCode);
     final balanceValue = _currentBalance;
+    final isSettled = balanceValue.abs() < 0.005;
     final willGet = balanceValue >= 0;
-    final balanceLabel = willGet ? loc.youWillGet : loc.youWillGive;
-    final balanceColor = willGet ? AppTheme.errorColor : AppTheme.successColor;
+    final balanceLabel = isSettled
+        ? loc.settledUp
+        : (willGet ? loc.youWillGet : loc.youWillGive);
+    final balanceColor = isSettled
+        ? theme.colorScheme.onSurfaceVariant
+        : (willGet ? AppTheme.errorColor : AppTheme.successColor);
 
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _customer.name,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed(AppRouter.settings),
-              child: Text(
-                loc.viewSettingsHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white70,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          _customer.name,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
@@ -3047,12 +3037,17 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
       }
     }
 
+    final isSettled = widget.currentBalance.abs() < 0.005;
     final balanceIsPositive = widget.currentBalance >= 0;
-    final balanceLabel = balanceIsPositive ? loc.youWillGet : loc.youWillGive;
-    final balanceLabelEnglish =
-        balanceIsPositive ? 'You will get' : 'You will give';
-    final balanceColor =
-        balanceIsPositive ? AppTheme.errorColor : AppTheme.successColor;
+    final balanceLabel = isSettled
+        ? loc.settledUp
+        : (balanceIsPositive ? loc.youWillGet : loc.youWillGive);
+    final balanceLabelEnglish = isSettled
+        ? 'Settled'
+        : (balanceIsPositive ? 'You will get' : 'You will give');
+    final balanceColor = isSettled
+        ? theme.colorScheme.onSurfaceVariant
+        : (balanceIsPositive ? AppTheme.errorColor : AppTheme.successColor);
 
     final latestEntry = widget.entries.isNotEmpty ? widget.entries.first : null;
     final latestDateText = latestEntry?.date != null

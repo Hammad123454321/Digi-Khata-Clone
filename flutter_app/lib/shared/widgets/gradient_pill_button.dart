@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Pill-shaped gradient button used across DigiKhata screens.
+/// Pill-shaped gradient button used across the app.
 class GradientPillButton extends StatelessWidget {
   const GradientPillButton({
     super.key,
