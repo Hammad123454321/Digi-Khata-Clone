@@ -6,6 +6,7 @@ from beanie.odm.documents import Document
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
+from app.core.migrations import prepare_device_indexes
 
 settings = get_settings()
 logger = get_logger(__name__)
@@ -42,7 +43,8 @@ async def init_db() -> None:
     for attempt in range(1, max_retries + 1):
         try:
             await client.admin.command("ping")
-            
+
+            await prepare_device_indexes(database)
             await init_beanie(
                 database=database,
                 document_models=models_list,

@@ -12,6 +12,7 @@ from app.models.user import User, UserMembership, UserRoleEnum
 from app.models.business import Business
 from app.core.security import create_access_token
 from app.core.redis_client import close_redis
+from app.core.migrations import prepare_device_indexes
 
 settings = get_settings()
 
@@ -30,6 +31,7 @@ async def init_test_database():
         client.append_metadata = client.delegate.append_metadata
     database = client["digikhata_test_db"]
 
+    await prepare_device_indexes(database)
     await init_beanie(
         database=database,
         document_models=models_list,

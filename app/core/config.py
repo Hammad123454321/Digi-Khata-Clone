@@ -74,7 +74,9 @@ class Settings(BaseSettings):
     # OTP Settings
     OTP_LENGTH: int = Field(default=6)
     OTP_EXPIRE_MINUTES: int = Field(default=10)
-    OTP_MAX_ATTEMPTS: int = Field(default=5)
+    OTP_MAX_ATTEMPTS: int = Field(default=5)  # codes one email may request per hour
+    OTP_VERIFY_MAX_FAILURES: int = Field(default=5)  # wrong codes before a lockout
+    OTP_LOCKOUT_MINUTES: int = Field(default=15)
 
     # Backup Settings
     BACKUP_ENABLED: bool = Field(default=True)

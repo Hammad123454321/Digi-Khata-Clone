@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from starlette.requests import Request
 
 from app.core.exceptions import AuthenticationError
+from app.core.rate_limit import ip_rate_limit
 from app.core.translations import translate, get_user_language
 from app.schemas.auth import (
     OTPRequest,
@@ -25,21 +26,21 @@ from app.models.user import UserMembership
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-@router.post("/request-otp", response_model=dict)
+@router.post("/request-otp", response_model=dict, dependencies=[Depends(ip_rate_limit("auth_request_otp", 60))])
 async def request_otp(data: OTPRequest, request: Request):
     """Request OTP for email address."""
     language = get_user_language(request=request)
     return await auth_service.request_otp(data.email, language=language)
 
 
-@router.post("/verify-otp", response_model=TokenResponse)
+@router.post("/verify-otp", response_model=TokenResponse, dependencies=[Depends(ip_rate_limit("auth_verify_otp", 120))])
 async def verify_otp(data: OTPVerify, request: Request):
     """Verify OTP and get access token."""
     language = get_user_language(request=request)
     return await auth_service.verify_otp(data.email, data.otp, data.device_id, data.device_name, language=language)
 
 
-@router.post("/refresh", response_model=dict)
+@router.post("/refresh", response_model=dict, dependencies=[Depends(ip_rate_limit("auth_refresh", 600))])
 async def refresh_token(data: TokenRefresh):
     """Refresh access token."""
     return await auth_service.refresh_access_token(
@@ -73,7 +74,7 @@ async def verify_pin(
 ):
     """Verify PIN for user."""
     language = get_user_language(user=current_user)
-    is_valid = await auth_service.verify_pin(str(current_user.id), data.pin)
+    is_valid = await auth_service.verify_pin(str(current_user.id), data.pin, language)
     if not is_valid:
         raise AuthenticationError(translate("invalid_pin", language))
     return {"valid": True}

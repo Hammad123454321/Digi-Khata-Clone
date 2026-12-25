@@ -212,8 +212,8 @@ class DeviceService:
     async def _revoke_device_sessions(user_id: str, device_id: str) -> int:
         """Delete the refresh sessions issued to this device so it is signed out.
 
-        Its current access token stays valid until it expires
-        (ACCESS_TOKEN_EXPIRE_MINUTES); after that refresh fails.
+        Access tokens are checked against their session on every request, so
+        the device loses access on its next call.
         """
         redis = await get_redis()
         revoked = 0
