@@ -528,7 +528,7 @@ class InvoicePdfBuilder {
       columnWidths: {
         0: const pw.FixedColumnWidth(24),
         1: const pw.FlexColumnWidth(4),
-        2: const pw.FixedColumnWidth(50),
+        2: const pw.FixedColumnWidth(64),
         3: const pw.FixedColumnWidth(80),
         4: const pw.FixedColumnWidth(95),
       },
