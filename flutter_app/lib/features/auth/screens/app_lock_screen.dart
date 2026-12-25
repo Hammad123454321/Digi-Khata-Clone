@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,17 +28,45 @@ class _AppLockScreenState extends State<AppLockScreen> {
   @override
   void initState() {
     super.initState();
-    _checkBiometric();
-    _tryBiometricAuth();
+    // The availability check must finish first: the auto prompt reads it.
+    _checkBiometric().then((_) => _tryBiometricAuth());
+    _appLockService.pinLockRemaining().then(_startLockCountdown);
+  }
+
+  @override
+  void dispose() {
+    _lockTimer?.cancel();
+    super.dispose();
   }
 
   bool _isAuthenticating = false;
   String? _errorMessage;
   bool _biometricAvailable = false;
+  Duration _lockRemaining = Duration.zero;
+  Timer? _lockTimer;
+
+  bool get _isPinLocked => _lockRemaining > Duration.zero;
+
+  /// Blocks the keypad and counts down after too many wrong PINs.
+  void _startLockCountdown(Duration remaining) {
+    _lockTimer?.cancel();
+    if (!mounted || remaining <= Duration.zero) return;
+    setState(() => _lockRemaining = remaining);
+    _lockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return timer.cancel();
+      final next = _lockRemaining - const Duration(seconds: 1);
+      setState(() {
+        _lockRemaining = next.isNegative ? Duration.zero : next;
+        if (!_isPinLocked) _errorMessage = null;
+      });
+      if (!_isPinLocked) timer.cancel();
+    });
+  }
 
   Future<void> _checkBiometric() async {
     final available = await _appLockService.isBiometricAvailable();
     final enabled = await _appLockService.isBiometricEnabled();
+    if (!mounted) return;
     setState(() {
       _biometricAvailable = available && enabled;
     });
@@ -58,6 +88,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
   }
 
   void _onPinDigitPressed(String digit) {
+    if (_isPinLocked || _isAuthenticating) return;
     if (_enteredPin.length < 4) {
       setState(() {
         _enteredPin.add(digit);
@@ -83,9 +114,10 @@ class _AppLockScreenState extends State<AppLockScreen> {
     setState(() => _isAuthenticating = true);
 
     final pin = _enteredPin.join();
-    final isValid = await _appLockService.verifyPin(pin);
+    final result = await _appLockService.checkPin(pin);
+    if (!mounted) return;
 
-    if (isValid) {
+    if (result.ok) {
       if (mounted) {
         widget.onUnlocked?.call();
         if (Navigator.of(context).canPop()) {
@@ -98,6 +130,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
         _errorMessage = AppLocalizations.of(context)!.incorrectPin;
         _isAuthenticating = false;
       });
+      _startLockCountdown(result.lockedFor);
       HapticFeedback.vibrate();
     }
   }
@@ -191,10 +224,16 @@ class _AppLockScreenState extends State<AppLockScreen> {
                       ),
                     ),
                   ),
-                  if (_errorMessage != null) ...[
+                  if (_isPinLocked || _errorMessage != null) ...[
                     const SizedBox(height: 8),
                     Text(
-                      _errorMessage!,
+                      _isPinLocked
+                          ? loc.pinLockedWait.replaceAll(
+                              '{seconds}',
+                              '${_lockRemaining.inSeconds + 1}',
+                            )
+                          : _errorMessage!,
+                      textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.error,
                       ),

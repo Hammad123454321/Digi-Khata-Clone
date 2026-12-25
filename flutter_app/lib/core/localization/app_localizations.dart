@@ -443,6 +443,7 @@ class AppLocalizations {
       'confirm_pin': 'Confirm PIN',
       'pins_do_not_match': 'PINs do not match',
       'incorrect_pin': 'Incorrect PIN',
+      'pin_locked_wait': 'Too many wrong PINs. Try again in {seconds} seconds.',
       'set': 'Set',
       'verify': 'Verify',
       'language_updated': 'Language updated',
@@ -1067,6 +1068,7 @@ class AppLocalizations {
       'confirm_pin': 'PIN کی تصدیق کریں',
       'pins_do_not_match': 'PIN آپس میں نہیں ملتے',
       'incorrect_pin': 'غلط PIN',
+      'pin_locked_wait': 'بہت زیادہ غلط PIN۔ {seconds} سیکنڈ بعد دوبارہ کوشش کریں۔',
       'forgot_pin': 'PIN بھول گئے؟',
       'forgot_pin_message':
           'PIN دوبارہ سیٹ کرنے کے لیے لاگ آؤٹ کریں اور اپنی ای میل پر بھیجے گئے کوڈ سے دوبارہ لاگ ان کریں۔ اس ڈیوائس کی وہ تبدیلیاں جو ابھی سنک نہیں ہوئیں ضائع ہو جائیں گی۔',
@@ -1712,6 +1714,7 @@ class AppLocalizations {
       'confirm_pin': 'تأكيد PIN',
       'pins_do_not_match': 'رمزا PIN غير متطابقين',
       'incorrect_pin': 'رمز PIN غير صحيح',
+      'pin_locked_wait': 'أرقام PIN خاطئة كثيرة. حاول مرة أخرى بعد {seconds} ثانية.',
       'set': 'تعيين',
       'verify': 'تحقق',
       'language_updated': 'تم تحديث اللغة',
@@ -2324,6 +2327,7 @@ class AppLocalizations {
   String get confirmPin => translate('confirm_pin');
   String get pinsDoNotMatch => translate('pins_do_not_match');
   String get incorrectPin => translate('incorrect_pin');
+  String get pinLockedWait => translate('pin_locked_wait');
   String get enterPin => translate('enter_pin');
   String get pinHint => translate('pin_hint');
   String get set => translate('set');

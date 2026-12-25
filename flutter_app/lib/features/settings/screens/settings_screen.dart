@@ -200,9 +200,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           );
         }
       } else if (mounted) {
+        final locked = await _appLockService.pinLockRemaining();
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(loc.incorrectPin),
+            content: Text(
+              locked > Duration.zero
+                  ? loc.pinLockedWait
+                      .replaceAll('{seconds}', '${locked.inSeconds + 1}')
+                  : loc.incorrectPin,
+            ),
             backgroundColor: AppTheme.errorColor,
           ),
         );
