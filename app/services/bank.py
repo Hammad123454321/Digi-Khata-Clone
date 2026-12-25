@@ -9,6 +9,7 @@ from app.core.exceptions import NotFoundError, BusinessLogicError, ValidationErr
 from app.core.validators import validate_positive_amount
 from app.models.bank import BankAccount, BankTransaction, BankTransactionType, CashBankTransfer
 from app.core.logging import get_logger
+from app.core.transactions import current_session, transactional
 
 logger = get_logger(__name__)
 
@@ -17,6 +18,7 @@ class BankService:
     """Bank management service."""
 
     @staticmethod
+    @transactional
     async def create_account(
         business_id: str,
         bank_name: str,
@@ -54,6 +56,7 @@ class BankService:
         return account
 
     @staticmethod
+    @transactional
     async def create_transaction(
         business_id: str,
         bank_account_id: str,
@@ -128,7 +131,9 @@ class BankService:
         try:
             await transaction.insert()
         except Exception:
-            if transaction_type in ("deposit", "withdrawal"):
+            # In a transaction the rollback restores the balance; without one
+            # (standalone MongoDB) it has to be put back by hand.
+            if current_session() is None and transaction_type in ("deposit", "withdrawal"):
                 await BankService._adjust_balance(account_obj_id, -delta, require_funds=False)
             raise
 
@@ -156,6 +161,7 @@ class BankService:
                 "$inc": {"current_balance": Decimal128(delta)},
                 "$set": {"updated_at": datetime.now(timezone.utc)},
             },
+            session=current_session(),
         )
         return result.matched_count == 1
 
@@ -175,6 +181,7 @@ class BankService:
             )
 
     @staticmethod
+    @transactional
     async def create_transfer(
         business_id: str,
         transfer_type: str,

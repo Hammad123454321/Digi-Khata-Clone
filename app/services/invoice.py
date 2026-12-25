@@ -13,6 +13,7 @@ from app.models.customer import Customer, CustomerTransaction
 from app.models.cash import CashTransaction
 from app.models.item import InventoryTransaction, InventoryTransactionType
 from app.core.counters import next_sequence
+from app.core.transactions import current_session, transactional
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -40,7 +41,7 @@ class InvoiceService:
         async def highest_existing() -> int:
             highest = 0
             async for doc in Invoice.get_motor_collection().find(
-                {"business_id": business_obj_id}, {"invoice_number": 1}
+                {"business_id": business_obj_id}, {"invoice_number": 1}, session=current_session()
             ):
                 suffix = str(doc.get("invoice_number") or "").rsplit("-", 1)[-1]
                 if suffix.isdigit():
@@ -53,7 +54,34 @@ class InvoiceService:
         return f"INV-{seq:06d}"
 
     @staticmethod
-    async def create_invoice(
+    async def create_invoice(**kwargs) -> Invoice:
+        """Create an invoice with its lines, stock movements and money, atomically.
+
+        A retry of a request that is still being saved (same client_request_id)
+        gets the invoice that was saved, not a second one.
+        """
+        try:
+            return await InvoiceService._create_invoice(**kwargs)
+        except DuplicateKeyError:
+            request_id = (kwargs.get("client_request_id") or "").strip()
+            if request_id:
+                existing = await Invoice.find_one(
+                    Invoice.business_id == PydanticObjectId(kwargs["business_id"]),
+                    Invoice.client_request_id == request_id,
+                )
+                if existing:
+                    logger.info(
+                        "invoice_idempotent_duplicate_blocked",
+                        business_id=kwargs["business_id"],
+                        client_request_id=request_id,
+                        invoice_id=str(existing.id),
+                    )
+                    return existing
+            raise
+
+    @staticmethod
+    @transactional
+    async def _create_invoice(
         business_id: str,
         customer_id: Optional[str],
         invoice_type: str,
@@ -156,50 +184,25 @@ class InvoiceService:
             if not normalized_remarks:
                 normalized_remarks = None
         
-        invoice = None
-        invoice_number = None
-        max_attempts = 3
-        for _ in range(max_attempts):
-            invoice_number = await InvoiceService.generate_invoice_number(business_id)
-            candidate = Invoice(
-                business_id=business_obj_id,
-                customer_id=customer_obj_id,
-                invoice_number=invoice_number,
-                invoice_type=InvoiceType(invoice_type),
-                date=date,
-                subtotal=subtotal,
-                tax_amount=tax_amount,
-                discount_amount=discount_amount,
-                total_amount=total_amount,
-                paid_amount=Decimal("0.00") if invoice_type == "credit" else total_amount,
-                remarks=normalized_remarks,
-                client_request_id=normalized_request_id,
-                created_by_user_id=user_obj_id,
-            )
-            try:
-                await candidate.insert()
-                invoice = candidate
-                break
-            except DuplicateKeyError:
-                if normalized_request_id:
-                    existing_invoice = await Invoice.find_one(
-                        Invoice.business_id == business_obj_id,
-                        Invoice.client_request_id == normalized_request_id,
-                    )
-                    if existing_invoice:
-                        logger.info(
-                            "invoice_idempotent_duplicate_blocked",
-                            business_id=business_id,
-                            client_request_id=normalized_request_id,
-                            invoice_id=str(existing_invoice.id),
-                            invoice_number=existing_invoice.invoice_number,
-                        )
-                        return existing_invoice
-                # Retry on collision (for example, race on invoice_number generation).
-                continue
-
-        if invoice is None or invoice_number is None:
-            raise BusinessLogicError("Unable to create invoice at the moment. Please retry.")
+        # The per-business counter never repeats a number, so a duplicate key
+        # here means the same client_request_id raced in twice; create_invoice
+        # answers that with the invoice that won.
+        invoice = Invoice(
+            business_id=business_obj_id,
+            customer_id=customer_obj_id,
+            invoice_number=await InvoiceService.generate_invoice_number(business_id),
+            invoice_type=InvoiceType(invoice_type),
+            date=date,
+            subtotal=subtotal,
+            tax_amount=tax_amount,
+            discount_amount=discount_amount,
+            total_amount=total_amount,
+            paid_amount=Decimal("0.00") if invoice_type == "credit" else total_amount,
+            remarks=normalized_remarks,
+            client_request_id=normalized_request_id,
+            created_by_user_id=user_obj_id,
+        )
+        await invoice.insert()
 
         unit_costs = await InvoiceService._current_unit_costs(business_obj_id, items)
 
@@ -247,7 +250,7 @@ class InvoiceService:
                 amount=total_amount,
                 date=date,
                 source="sales",
-                remarks=f"Invoice {invoice_number}",
+                remarks=f"Invoice {invoice.invoice_number}",
                 reference_id=str(invoice.id),
                 reference_type="invoice",
                 user_id=user_id,
@@ -262,7 +265,7 @@ class InvoiceService:
                 date=date,
                 reference_id=invoice.id,
                 reference_type="invoice",
-                remarks=f"Invoice {invoice_number}",
+                remarks=f"Invoice {invoice.invoice_number}",
                 created_by_user_id=user_obj_id,
             )
             await customer_transaction.insert()
@@ -271,7 +274,7 @@ class InvoiceService:
             from app.services.customer import customer_service
             await customer_service._update_customer_balance(business_id, customer_id)
 
-        logger.info("invoice_created", business_id=business_id, invoice_id=str(invoice.id), invoice_number=invoice_number)
+        logger.info("invoice_created", business_id=business_id, invoice_id=str(invoice.id), invoice_number=invoice.invoice_number)
 
         return invoice
 
@@ -382,6 +385,7 @@ class InvoiceService:
             ).delete()
 
     @staticmethod
+    @transactional
     async def update_invoice(
         invoice_id: str,
         business_id: str,
@@ -599,6 +603,7 @@ class InvoiceService:
         return invoice
 
     @staticmethod
+    @transactional
     async def delete_invoice(invoice_id: str, business_id: str) -> None:
         """Delete invoice and reverse related side-effects."""
         invoice = await InvoiceService.get_invoice(invoice_id, business_id)

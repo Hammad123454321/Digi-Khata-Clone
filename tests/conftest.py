@@ -12,6 +12,7 @@ from app.models.user import User, UserMembership, UserRoleEnum
 from app.models.business import Business
 from app.core.security import create_access_token
 from app.core.redis_client import close_redis, get_redis
+from app.core.transactions import configure_transactions
 from app.core.migrations import (
     backfill_phone_hashes,
     prepare_business_owner_phone,
@@ -44,6 +45,7 @@ async def init_test_database():
         database=database,
         document_models=models_list,
     )
+    await configure_transactions(database)
     # Per-IP limits would otherwise carry over between tests and runs.
     redis = await get_redis()
     stale = [key async for key in redis.scan_iter("rate_limit:*")]

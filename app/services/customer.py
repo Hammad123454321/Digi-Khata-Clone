@@ -12,6 +12,7 @@ from app.models.bank import BankAccount
 from app.services.money import move_money, resolve_bank_account, undo_money
 from app.core.logging import get_logger
 from app.core.phone import name_or_phone_filter
+from app.core.transactions import transactional
 
 logger = get_logger(__name__)
 
@@ -20,6 +21,7 @@ class CustomerService:
     """Customer management service."""
 
     @staticmethod
+    @transactional
     async def create_customer(
         business_id: str,  # ObjectId string
         name: str,
@@ -121,7 +123,37 @@ class CustomerService:
         return customers
 
     @staticmethod
-    async def record_payment(
+    async def record_payment(**kwargs) -> CustomerTransaction:
+        """Record a customer payment and its money movement, atomically.
+
+        A retry of a request still being saved (same client_request_id) gets
+        the payment that was saved, not a second one.
+        """
+        try:
+            return await CustomerService._record_payment(**kwargs)
+        except DuplicateKeyError:
+            request_id = (kwargs.get("client_request_id") or "").strip()
+            if request_id:
+                existing = await CustomerTransaction.find_one(
+                    CustomerTransaction.business_id == PydanticObjectId(kwargs["business_id"]),
+                    CustomerTransaction.customer_id == PydanticObjectId(kwargs["customer_id"]),
+                    CustomerTransaction.transaction_type == "payment",
+                    CustomerTransaction.client_request_id == request_id,
+                )
+                if existing:
+                    logger.info(
+                        "customer_payment_idempotent_duplicate_blocked",
+                        business_id=kwargs["business_id"],
+                        customer_id=kwargs["customer_id"],
+                        client_request_id=request_id,
+                        transaction_id=str(existing.id),
+                    )
+                    return existing
+            raise
+
+    @staticmethod
+    @transactional
+    async def _record_payment(
         business_id: str,
         customer_id: str,
         amount: Decimal,
@@ -234,26 +266,9 @@ class CustomerService:
             remarks=remarks,
             created_by_user_id=user_obj_id,
         )
-        try:
-            await transaction.insert()
-        except DuplicateKeyError:
-            if normalized_request_id:
-                existing_transaction = await CustomerTransaction.find_one(
-                    CustomerTransaction.business_id == business_obj_id,
-                    CustomerTransaction.customer_id == customer_obj_id,
-                    CustomerTransaction.transaction_type == "payment",
-                    CustomerTransaction.client_request_id == normalized_request_id,
-                )
-                if existing_transaction:
-                    logger.info(
-                        "customer_payment_idempotent_duplicate_blocked",
-                        business_id=business_id,
-                        customer_id=customer_id,
-                        client_request_id=normalized_request_id,
-                        transaction_id=str(existing_transaction.id),
-                    )
-                    return existing_transaction
-            raise
+        # A duplicate key means the same client_request_id raced in twice;
+        # record_payment answers that with the payment that won.
+        await transaction.insert()
 
         # Update invoice paid amount after transaction insert succeeds.
         if invoice and new_paid_amount is not None:
@@ -317,6 +332,7 @@ class CustomerService:
         return transaction, business_obj_id, customer_obj_id
 
     @staticmethod
+    @transactional
     async def update_payment_transaction(
         business_id: str,
         customer_id: str,
@@ -405,6 +421,7 @@ class CustomerService:
         return transaction
 
     @staticmethod
+    @transactional
     async def delete_payment_transaction(
         business_id: str,
         customer_id: str,

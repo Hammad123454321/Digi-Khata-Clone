@@ -8,6 +8,7 @@ from app.core.exceptions import NotFoundError, ValidationError
 from app.core.validators import validate_positive_amount
 from app.models.staff import Staff, StaffSalary
 from app.core.logging import get_logger
+from app.core.transactions import transactional
 from app.services.money import ensure_bank_funds, move_money, resolve_bank_account
 
 logger = get_logger(__name__)
@@ -94,6 +95,7 @@ class StaffService:
         return staff_list
 
     @staticmethod
+    @transactional
     async def record_salary(
         business_id: str,
         staff_id: str,

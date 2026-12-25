@@ -7,6 +7,7 @@ from app.core.exceptions import NotFoundError, ConflictError, ValidationError
 from app.models.business import Business, BusinessTypeEnum
 from app.models.user import User, UserMembership, UserRoleEnum
 from app.core.logging import get_logger
+from app.core.transactions import transactional
 
 logger = get_logger(__name__)
 
@@ -15,6 +16,7 @@ class BusinessService:
     """Business management service."""
 
     @staticmethod
+    @transactional
     async def create_business(
         name: str,
         user_id: str,  # ObjectId string

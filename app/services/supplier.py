@@ -10,6 +10,7 @@ from app.core.validators import validate_positive_amount
 from app.models.supplier import Supplier, SupplierTransaction, SupplierBalance
 from app.core.logging import get_logger
 from app.core.phone import name_or_phone_filter
+from app.core.transactions import transactional
 from app.services.money import ensure_bank_funds, move_money, resolve_bank_account
 
 logger = get_logger(__name__)
@@ -19,6 +20,7 @@ class SupplierService:
     """Supplier management service."""
 
     @staticmethod
+    @transactional
     async def create_supplier(
         business_id: str,
         name: str,
@@ -151,6 +153,7 @@ class SupplierService:
         return suppliers, balance_map
 
     @staticmethod
+    @transactional
     async def record_payment(
         business_id: str,
         supplier_id: str,
@@ -226,6 +229,7 @@ class SupplierService:
         return transaction
 
     @staticmethod
+    @transactional
     async def record_purchase(
         business_id: str,
         supplier_id: str,
@@ -297,55 +301,24 @@ class SupplierService:
         )
         await transaction.insert()
 
-        # Items already validated above; create the inventory movements.
+        # Items were validated above. The purchase runs in one transaction,
+        # so a failure here leaves no purchase and no stock behind.
         if items:
             from app.services.stock import stock_service
 
-            transaction_errors = []
-            for idx, item_data in enumerate(items):
-                item_id = item_data.item_id
-                quantity = item_data.quantity
-                unit_price = item_data.unit_price
-                
-                try:
-                    await stock_service.create_inventory_transaction(
-                        business_id=business_id,
-                        item_id=str(item_id),
-                        transaction_type="stock_in",
-                        quantity=quantity,
-                        date=date,
-                        unit_price=unit_price,
-                        reference_id=str(transaction.id),
-                        reference_type="supplier_purchase",
-                        remarks=f"Purchase from {supplier.name}",
-                        user_id=user_id,
-                    )
-                except Exception as e:
-                    try:
-                        item = await stock_service.get_item(str(item_id), business_id)
-                        item_name = item.name
-                    except:
-                        item_name = f"Item ID {item_id}"
-                    
-                    error_msg = f"Item {idx + 1} ({item_name}): {str(e)}"
-                    transaction_errors.append(error_msg)
-                    logger.error(
-                        "supplier_purchase_stock_error",
-                        item_id=item_id,
-                        item_name=item_name,
-                        error=str(e),
-                    )
-            
-            if transaction_errors:
-                error_message = "Failed to create inventory transactions:\n" + "\n".join(f"  - {err}" for err in transaction_errors)
-                logger.error(
-                    "supplier_purchase_transaction_failed",
+            for item_data in items:
+                await stock_service.create_inventory_transaction(
                     business_id=business_id,
-                    supplier_id=supplier_id,
-                    transaction_id=str(transaction.id),
-                    errors=transaction_errors,
+                    item_id=str(item_data.item_id),
+                    transaction_type="stock_in",
+                    quantity=item_data.quantity,
+                    date=date,
+                    unit_price=item_data.unit_price,
+                    reference_id=str(transaction.id),
+                    reference_type="supplier_purchase",
+                    remarks=f"Purchase from {supplier.name}",
+                    user_id=user_id,
                 )
-                raise BusinessLogicError(error_message)
 
         # Update supplier balance
         await SupplierService._update_supplier_balance(business_id, supplier_id)

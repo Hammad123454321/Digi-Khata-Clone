@@ -6,6 +6,7 @@ from beanie.odm.documents import Document
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
+from app.core.transactions import configure_transactions
 from app.core.migrations import (
     backfill_phone_hashes,
     prepare_business_owner_phone,
@@ -57,6 +58,7 @@ async def init_db() -> None:
                 database=database,
                 document_models=models_list,
             )
+            await configure_transactions(database)
             logger.info("database_initialized_successfully", database=database_name)
             return
         except Exception as e:

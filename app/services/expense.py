@@ -9,6 +9,7 @@ from app.core.exceptions import NotFoundError, ValidationError
 from app.core.validators import validate_positive_amount
 from app.models.expense import ExpenseCategory, Expense, PaymentMode
 from app.core.logging import get_logger
+from app.core.transactions import transactional
 from app.services.money import ensure_bank_funds, move_money, resolve_bank_account
 
 logger = get_logger(__name__)
@@ -66,6 +67,7 @@ class ExpenseService:
         return categories
 
     @staticmethod
+    @transactional
     async def create_expense(
         business_id: str,
         amount: Decimal,

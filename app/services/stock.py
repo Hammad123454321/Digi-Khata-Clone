@@ -7,6 +7,7 @@ from beanie import PydanticObjectId
 from app.core.exceptions import NotFoundError, BusinessLogicError, ValidationError
 from app.models.item import Item, InventoryTransaction, InventoryTransactionType, LowStockAlert, ItemUnit
 from app.core.logging import get_logger
+from app.core.transactions import transactional
 
 logger = get_logger(__name__)
 
@@ -15,6 +16,7 @@ class StockService:
     """Stock management service."""
 
     @staticmethod
+    @transactional
     async def create_item(
         business_id: str,
         name: str,
@@ -53,6 +55,7 @@ class StockService:
         return item
 
     @staticmethod
+    @transactional
     async def update_item(
         item_id: str,
         business_id: str,
@@ -151,6 +154,7 @@ class StockService:
         return items
 
     @staticmethod
+    @transactional
     async def create_inventory_transaction(
         business_id: str,
         item_id: str,
