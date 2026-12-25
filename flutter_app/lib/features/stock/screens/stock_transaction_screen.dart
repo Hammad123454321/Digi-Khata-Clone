@@ -158,10 +158,12 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                           hintText: loc.enterQuantity,
                           prefixIcon: const Icon(Icons.inventory),
                           suffixText: widget.item.unit,
-                          errorText: _form.control('quantity').hasErrors
-                              ? '${loc.quantity} ${loc.required}'
-                              : null,
                         ),
+                        validationMessages: {
+                          ValidationMessage.required: (_) =>
+                              '${loc.quantity} ${loc.required}',
+                          'amount': (error) => error as String,
+                        },
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
@@ -186,10 +188,12 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                           helperText: isStockIn
                               ? loc.purchasePricePerUnit
                               : loc.salePricePerUnit,
-                          errorText: _form.control('unitPrice').hasErrors
-                              ? '${loc.unitPrice} ${loc.required}'
-                              : null,
                         ),
+                        validationMessages: {
+                          ValidationMessage.required: (_) =>
+                              '${loc.unitPrice} ${loc.required}',
+                          'amount': (error) => error as String,
+                        },
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
