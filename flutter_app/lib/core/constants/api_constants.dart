@@ -21,6 +21,8 @@ class ApiConstants {
   static const String headerAuthorization = 'Authorization';
   static const String headerBusinessId = 'X-Business-Id';
   static const String headerDeviceId = 'X-Device-Id';
+  static const String headerDeviceName = 'X-Device-Name';
+  static const String headerDeviceType = 'X-Device-Type';
 
   // Content types
   static const String applicationJson = 'application/json';

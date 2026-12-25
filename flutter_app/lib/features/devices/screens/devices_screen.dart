@@ -193,7 +193,9 @@ class _DevicesScreenState extends State<DevicesScreen> {
                       final device = _devices[_isOffline ? index - 1 : index];
                       final isActive = device['is_active'] == true;
                       final lastSyncAt = device['last_sync_at'] != null
-                          ? DateTime.parse(device['last_sync_at'] as String)
+                          ? DateTime.parse(
+                              device['last_sync_at'] as String,
+                            ).toLocal()
                           : null;
 
                       return AppCard(

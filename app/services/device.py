@@ -124,6 +124,7 @@ class DeviceService:
         user_id: PydanticObjectId,
         device_id: str,
         device_name: Optional[str] = None,
+        device_type: Optional[str] = None,
         reactivate: bool = True,
     ) -> Optional[Device]:
         """Ensure this device is registered for the business.
@@ -141,6 +142,10 @@ class DeviceService:
                 return None
             device.is_active = True
             device.last_sync_at = now
+            if device_name:
+                device.device_name = device_name
+            if device_type:
+                device.device_type = device_type
             await device.save()
             return device
 
@@ -149,6 +154,7 @@ class DeviceService:
             user_id=user_id,
             device_id=device_id,
             device_name=device_name or "Unknown Device",
+            device_type=device_type,
             is_active=True,
             last_sync_at=now,
         )

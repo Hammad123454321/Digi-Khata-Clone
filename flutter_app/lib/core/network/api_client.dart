@@ -103,6 +103,12 @@ class ApiClient {
               await _secureStorage.saveDeviceId(deviceId);
             }
             options.headers[ApiConstants.headerDeviceId] = deviceId;
+            // Names the device in the business's device list. Encoded because
+            // device names may hold characters a header cannot carry.
+            options.headers[ApiConstants.headerDeviceName] =
+                Uri.encodeComponent(await DeviceUtils.getDeviceName());
+            options.headers[ApiConstants.headerDeviceType] =
+                DeviceUtils.getDeviceType();
           }
 
           if (kDebugMode) {

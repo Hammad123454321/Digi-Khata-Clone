@@ -1,5 +1,7 @@
 """Sync endpoints for multi-device synchronization."""
-from typing import List
+from typing import List, Optional
+from urllib.parse import unquote
+
 from fastapi import APIRouter, Depends, Header
 
 from app.api.dependencies import get_current_user, get_current_business
@@ -18,11 +20,15 @@ from app.services.sync import sync_service
 
 router = APIRouter(prefix="/sync", tags=["Sync"])
 
+_DEVICE_TYPES = {"android", "ios", "web", "windows", "macos", "linux"}
+
 
 async def get_sync_device_id(
     current_user: User = Depends(get_current_user),
     current_business: Business = Depends(get_current_business),
     x_device_id: str = Header(..., description="Device ID"),
+    x_device_name: Optional[str] = Header(None, description="URL-encoded device name"),
+    x_device_type: Optional[str] = Header(None, description="Platform, such as android, ios or web"),
 ) -> str:
     """Register a member's device on its first sync with this business.
 
@@ -35,6 +41,8 @@ async def get_sync_device_id(
         business_id=current_business.id,
         user_id=current_user.id,
         device_id=x_device_id,
+        device_name=unquote(x_device_name)[:255] if x_device_name else None,
+        device_type=x_device_type if x_device_type in _DEVICE_TYPES else None,
         reactivate=False,
     )
     return x_device_id
