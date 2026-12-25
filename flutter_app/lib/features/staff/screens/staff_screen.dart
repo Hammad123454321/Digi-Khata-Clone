@@ -16,6 +16,7 @@ import '../../../core/security/permission_service.dart';
 import '../bloc/staff_bloc.dart';
 import '../bloc/staff_event.dart';
 import '../bloc/staff_state.dart';
+import 'add_staff_screen.dart';
 import 'team_access_screen.dart';
 
 class StaffScreen extends StatefulWidget {
@@ -75,6 +76,23 @@ class _StaffScreenState extends State<StaffScreen> {
     );
   }
 
+  /// Staff are payroll records, separate from team users who sign in, so
+  /// they are added here; salaries can only be recorded against them.
+  Future<void> _openAddStaff() async {
+    final staffBloc = context.read<StaffBloc>();
+    final result = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => BlocProvider.value(
+        value: staffBloc,
+        child: const AddStaffSheet(),
+      ),
+    );
+    if (result == true && mounted) {
+      staffBloc.add(const LoadStaffEvent(refresh: true));
+    }
+  }
+
   Future<void> _openSalarySheet({StaffModel? staff}) async {
     if (_cachedStaff.isEmpty) {
       final loc = AppLocalizations.of(context)!;
@@ -109,10 +127,10 @@ class _StaffScreenState extends State<StaffScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final loc = AppLocalizations.of(context)!;
-    final canManageTeam = PermissionService.canAccess(
+    final canEditTeam = PermissionService.canAccess(
       context,
       resource: 'team',
-      action: 'manage',
+      action: 'edit',
     );
 
     return Scaffold(
@@ -191,9 +209,9 @@ class _StaffScreenState extends State<StaffScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
-          child: canManageTeam
+          child: canEditTeam
               ? ElevatedButton(
-                  onPressed: () => _openTeamAccess(openAddUserOnStart: true),
+                  onPressed: _openAddStaff,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: theme.colorScheme.primary,
                     foregroundColor: Colors.white,
@@ -202,7 +220,7 @@ class _StaffScreenState extends State<StaffScreen> {
                       borderRadius: BorderRadius.circular(28),
                     ),
                   ),
-                  child: const Text('Add Team User'),
+                  child: Text(loc.addStaff),
                 )
               : const SizedBox.shrink(),
         ),
@@ -256,6 +274,13 @@ class _StaffScreenState extends State<StaffScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                if (canEditTeam)
+                  QuickActionButton(
+                    icon: Icons.person_add,
+                    label: loc.addStaff,
+                    onTap: _openAddStaff,
+                  ),
+                if (canEditTeam) const SizedBox(width: 12),
                 if (canManageTeam)
                   QuickActionButton(
                     icon: Icons.person_add_alt,
@@ -358,7 +383,8 @@ class _StaffScreenState extends State<StaffScreen> {
                       ),
                     )
                   : ListView.builder(
-                      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                      padding:
+                          const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
                       itemCount: filteredStaff.length,
                       itemBuilder: (context, index) {
                         final staff = filteredStaff[index];
