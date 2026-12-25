@@ -4,6 +4,7 @@ import '../../core/errors/exceptions.dart';
 import '../../core/errors/failures.dart';
 import '../../core/network/api_client.dart';
 import '../../core/utils/result.dart';
+import '../../core/utils/server_id.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/database/app_database.dart';
 import '../../core/sync/sync_queue.dart';
@@ -361,6 +362,51 @@ class CustomerRepository {
       return Result.failure(_mapExceptionToFailure(e));
     } catch (e) {
       return Result.success(localTransactions);
+    }
+  }
+
+  /// Edit a customer's details. Edits need a connection: they are not queued,
+  /// and a customer saved offline must sync before it can be edited.
+  Future<Result<CustomerModel>> updateCustomer(
+    String customerId, {
+    required String name,
+    String? phone,
+    String? email,
+    String? address,
+  }) async {
+    if (!isServerId(customerId)) {
+      return const Result.failure(ValidationFailure('sync_before_edit'));
+    }
+    try {
+      final response = await _apiClient.patch(
+        '${ApiConstants.customers}/$customerId',
+        // Empty strings clear a field on the server.
+        data: {
+          'name': name,
+          'phone': phone ?? '',
+          'email': email ?? '',
+          'address': address ?? '',
+        },
+      );
+      final customer = CustomerModel.fromJson(response.data as Map<String, dynamic>);
+      await _appDatabase.upsertCustomers([_customerCompanionFromModel(customer)]);
+      return Result.success(customer);
+    } on AppException catch (e) {
+      return Result.failure(_mapExceptionToFailure(e));
+    }
+  }
+
+  /// Bring an archived customer back.
+  Future<Result<CustomerModel>> restoreCustomer(String customerId) async {
+    try {
+      final response = await _apiClient.post(
+        '${ApiConstants.customers}/$customerId/restore',
+      );
+      final customer = CustomerModel.fromJson(response.data as Map<String, dynamic>);
+      await _appDatabase.upsertCustomers([_customerCompanionFromModel(customer)]);
+      return Result.success(customer);
+    } on AppException catch (e) {
+      return Result.failure(_mapExceptionToFailure(e));
     }
   }
 

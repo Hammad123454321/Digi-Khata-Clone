@@ -15,12 +15,14 @@ import '../../../core/routes/app_router.dart';
 import '../../../core/storage/local_storage_service.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/security/permission_service.dart';
 import '../../../data/repositories/customer_repository.dart';
 import '../../../data/repositories/invoice_repository.dart';
 import '../../../data/repositories/reminder_repository.dart';
 import '../../../shared/models/customer_model.dart';
 import '../../../shared/models/invoice_model.dart';
 import '../../../shared/theme/app_theme.dart';
+import '../../../shared/widgets/contact_edit_sheet.dart';
 import '../../../shared/widgets/payment_method_field.dart';
 import '../../../shared/utils/customer_statement_pdf_builder.dart';
 import '../../../shared/utils/invoice_pdf_builder.dart';
@@ -48,6 +50,8 @@ class CustomerLedgerScreen extends StatefulWidget {
 }
 
 class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
+  // Replaced by the saved copy when the details are edited here.
+  late CustomerModel _customer = widget.customer;
   List<Map<String, dynamic>> _transactions = [];
   List<_LedgerEntry> _entries = [];
   List<_LedgerEntry> _filteredEntries = [];
@@ -78,7 +82,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     });
 
     final repo = getIt<CustomerRepository>();
-    final result = await repo.getTransactions(widget.customer.id);
+    final result = await repo.getTransactions(_customer.id);
 
     if (mounted) {
       final loc = AppLocalizations.of(context)!;
@@ -87,7 +91,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
         if (result.isSuccess) {
           _transactions = result.dataOrNull ?? [];
           final computedBalance = _calculateCurrentBalance(_transactions);
-          final backendBalance = _parseBalanceOrNull(widget.customer.balance);
+          final backendBalance = _parseBalanceOrNull(_customer.balance);
           _currentBalance = _resolveBalance(
             backendBalance: backendBalance,
             computedBalance: computedBalance,
@@ -272,7 +276,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     return Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => _CustomerEntryDetailScreen(
-          customer: widget.customer,
+          customer: _customer,
           entry: entry,
           invoice: result.dataOrNull!,
           currentBalance: _currentBalance,
@@ -285,7 +289,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     return Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => _CustomerPaymentEntryDetailScreen(
-          customer: widget.customer,
+          customer: _customer,
           entry: entry,
           currentBalance: _currentBalance,
         ),
@@ -303,7 +307,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     final result = await showDialog<Map<String, dynamic>?>(
       context: context,
       builder: (context) => _PaymentDialog(
-        customerId: widget.customer.id,
+        customerId: _customer.id,
         amountController: amountController,
         remarksController: remarksController,
         selectedDate: selectedDate,
@@ -319,7 +323,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
       final repo = getIt<CustomerRepository>();
       final paymentResult = await repo
           .recordPayment(
-        customerId: widget.customer.id,
+        customerId: _customer.id,
         amount: amountController.text,
         date: selectedDate,
         invoiceId: result['invoice_id']?.toString(),
@@ -368,7 +372,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
             invoiceRepository: getIt<InvoiceRepository>(),
           ),
           child: CreateInvoiceScreen(
-            initialCustomer: widget.customer,
+            initialCustomer: _customer,
             defaultInvoiceType: 'credit',
           ),
         ),
@@ -398,7 +402,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => _CustomerReportScreen(
-          customer: widget.customer,
+          customer: _customer,
           entries: _filteredEntries,
           dateRange: _dateRange,
           currentBalance: _currentBalance,
@@ -556,9 +560,9 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     final repository = getIt<ReminderRepository>();
     final result = await repository.createReminder(
       entityType: 'customer',
-      entityId: widget.customer.id,
-      entityName: widget.customer.name,
-      entityPhone: widget.customer.phone,
+      entityId: _customer.id,
+      entityName: _customer.name,
+      entityPhone: _customer.phone,
       amount: amount,
       dueDate: dueDate,
       message: message.isNotEmpty ? message : null,
@@ -684,13 +688,53 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     _applyFilters();
   }
 
+  Future<void> _editCustomer() async {
+    final loc = AppLocalizations.of(context)!;
+    final repo = getIt<CustomerRepository>();
+    final saved = await showContactEditSheet<CustomerModel>(
+      context,
+      title: loc.editCustomer,
+      initial: ContactDetails(
+        name: _customer.name,
+        phone: _customer.phone,
+        email: _customer.email,
+        address: _customer.address,
+      ),
+      onSave: (details) => repo.updateCustomer(
+        _customer.id,
+        name: details.name,
+        phone: details.phone,
+        email: details.email,
+        address: details.address,
+      ),
+    );
+    if (saved == null || !mounted) return;
+    setState(() => _customer = saved);
+    context.read<CustomerBloc>().add(
+          const LoadCustomersEvent(refresh: true, isActive: true),
+        );
+  }
+
   Future<void> _confirmDeleteCustomer() async {
     final loc = AppLocalizations.of(context)!;
+    // Archiving hides the customer; an open balance must be settled first
+    // so it does not vanish from the books.
+    if (_currentBalance.abs() >= 0.005) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            loc.settleBalanceBeforeDelete.replaceAll('{name}', _customer.name),
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
     final confirmed = await ConfirmationDialog.show(
       context: context,
       title: loc.deleteCustomer,
       message:
-          loc.deleteCustomerConfirm.replaceAll('{name}', widget.customer.name),
+          loc.deleteContactConfirm.replaceAll('{name}', _customer.name),
       confirmText: loc.delete,
       cancelText: loc.cancel,
       isDestructive: true,
@@ -709,7 +753,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     });
 
     final repo = getIt<CustomerRepository>();
-    final result = await repo.deleteCustomer(widget.customer.id);
+    final result = await repo.deleteCustomer(_customer.id);
 
     if (!mounted) return;
 
@@ -741,10 +785,6 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     }
   }
 
-  double _parseBalance(String? value) {
-    return _parseBalanceOrNull(value) ?? 0.0;
-  }
-
   double? _parseBalanceOrNull(String? value) {
     if (value == null) return null;
     final trimmed = value.trim();
@@ -771,7 +811,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              widget.customer.name,
+              _customer.name,
               style: theme.textTheme.titleLarge?.copyWith(
                 color: Colors.white,
                 fontWeight: FontWeight.w700,
@@ -795,14 +835,32 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
           ),
         ),
         actions: [
-          PopupMenuButton<_CustomerMenuAction>(
+          if (PermissionService.canAccess(
+            context,
+            resource: 'customers',
+            action: 'edit',
+          ))
+            PopupMenuButton<_CustomerMenuAction>(
             icon: const Icon(Icons.more_vert, color: Colors.white),
             onSelected: (action) {
-              if (action == _CustomerMenuAction.delete) {
-                _confirmDeleteCustomer();
+              switch (action) {
+                case _CustomerMenuAction.edit:
+                  _editCustomer();
+                case _CustomerMenuAction.delete:
+                  _confirmDeleteCustomer();
               }
             },
             itemBuilder: (context) => [
+              PopupMenuItem(
+                value: _CustomerMenuAction.edit,
+                child: Row(
+                  children: [
+                    const Icon(Icons.edit),
+                    const SizedBox(width: 8),
+                    Text(loc.editCustomer),
+                  ],
+                ),
+              ),
               PopupMenuItem(
                 value: _CustomerMenuAction.delete,
                 child: Row(
@@ -3526,7 +3584,7 @@ class _DateFilterChip extends StatelessWidget {
   }
 }
 
-enum _CustomerMenuAction { delete }
+enum _CustomerMenuAction { edit, delete }
 
 enum _DateFilterType {
   all,

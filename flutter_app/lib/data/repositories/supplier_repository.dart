@@ -4,6 +4,7 @@ import '../../core/errors/exceptions.dart';
 import '../../core/errors/failures.dart';
 import '../../core/network/api_client.dart';
 import '../../core/utils/result.dart';
+import '../../core/utils/server_id.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/database/app_database.dart';
 import '../../core/sync/sync_queue.dart';
@@ -251,6 +252,65 @@ class SupplierRepository {
       return Result.failure(_mapExceptionToFailure(e));
     } catch (e) {
       return Result.success(localTransactions);
+    }
+  }
+
+  /// Edit a supplier's details. Edits need a connection: they are not queued,
+  /// and a supplier saved offline must sync before it can be edited.
+  Future<Result<SupplierModel>> updateSupplier(
+    String supplierId, {
+    required String name,
+    String? phone,
+    String? email,
+    String? address,
+  }) async {
+    if (!isServerId(supplierId)) {
+      return const Result.failure(ValidationFailure('sync_before_edit'));
+    }
+    try {
+      final response = await _apiClient.patch(
+        '${ApiConstants.suppliers}/$supplierId',
+        // Empty strings clear a field on the server.
+        data: {
+          'name': name,
+          'phone': phone ?? '',
+          'email': email ?? '',
+          'address': address ?? '',
+        },
+      );
+      final supplier = SupplierModel.fromJson(response.data as Map<String, dynamic>);
+      await _appDatabase.upsertSuppliers([_supplierCompanionFromModel(supplier)]);
+      return Result.success(supplier);
+    } on AppException catch (e) {
+      return Result.failure(_mapExceptionToFailure(e));
+    }
+  }
+
+  /// Bring an archived supplier back.
+  Future<Result<SupplierModel>> restoreSupplier(String supplierId) async {
+    try {
+      final response = await _apiClient.post(
+        '${ApiConstants.suppliers}/$supplierId/restore',
+      );
+      final supplier = SupplierModel.fromJson(response.data as Map<String, dynamic>);
+      await _appDatabase.upsertSuppliers([_supplierCompanionFromModel(supplier)]);
+      return Result.success(supplier);
+    } on AppException catch (e) {
+      return Result.failure(_mapExceptionToFailure(e));
+    }
+  }
+
+  /// Archive a supplier. The server refuses while the balance is not zero.
+  Future<Result<void>> deleteSupplier(String supplierId) async {
+    try {
+      await _apiClient.delete('${ApiConstants.suppliers}/$supplierId');
+      await _appDatabase.updateSupplierByServerId(
+        serverId: supplierId,
+        companion: const SuppliersCompanion(isActive: Value(false)),
+      );
+      return const Result.success(null);
+    } on AppException catch (e) {
+      return Result.failure(_mapExceptionToFailure(e));
     }
   }
 

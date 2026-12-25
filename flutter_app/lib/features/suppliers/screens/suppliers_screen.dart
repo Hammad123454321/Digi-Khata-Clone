@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/utils/currency_utils.dart';
+import '../../../core/di/injection.dart';
+import '../../../data/repositories/supplier_repository.dart';
 import '../../../core/security/permission_service.dart';
 import '../../../shared/models/supplier_model.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/deleted_contacts_screen.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
@@ -29,6 +32,39 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
     context.read<SupplierBloc>().add(const LoadSuppliersEvent(isActive: true));
   }
 
+  Future<void> _openDeletedSuppliers(
+    BuildContext context,
+    AppLocalizations loc,
+  ) async {
+    final repository = getIt<SupplierRepository>();
+    final restored = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DeletedContactsScreen(
+          title: '${loc.suppliers}: ${loc.archived}',
+          load: () async {
+            final result = await repository.getSuppliers(isActive: false);
+            return result.dataOrNull
+                ?.map<DeletedContact>(
+                  (s) => (id: s.id, name: s.name, phone: s.phone),
+                )
+                .toList();
+          },
+          restore: (id) async {
+            final result = await repository.restoreSupplier(id);
+            return result.isSuccess
+                ? null
+                : (result.failureOrNull?.message ?? loc.somethingWentWrong);
+          },
+        ),
+      ),
+    );
+    if (restored == true && context.mounted) {
+      context
+          .read<SupplierBloc>()
+          .add(const LoadSuppliersEvent(refresh: true, isActive: true));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
@@ -41,6 +77,12 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
       appBar: AppBar(
         title: Text(loc.suppliers),
         actions: [
+          if (canEditSuppliers)
+            IconButton(
+              icon: const Icon(Icons.restore_from_trash_outlined),
+              tooltip: loc.showDeleted,
+              onPressed: () => _openDeletedSuppliers(context, loc),
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {

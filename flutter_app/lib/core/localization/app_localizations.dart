@@ -452,6 +452,20 @@ class AppLocalizations {
           'Cash in hand is {balance}. Paying {amount} in cash leaves {after}. Record it anyway?',
       'record_anyway': 'Record anyway',
       'net_sales': 'Net sales',
+      'edit_customer': 'Edit customer',
+      'edit_supplier': 'Edit supplier',
+      'delete_supplier': 'Delete supplier',
+      'delete_contact_confirm':
+          'Delete {name}? Their history is kept and you can restore them later.',
+      'settle_balance_before_delete':
+          'Settle the balance with {name} before deleting.',
+      'sync_before_edit':
+          'This entry is still saved only on this phone. Sync first, then edit it.',
+      'archived': 'Deleted',
+      'restore': 'Restore',
+      'show_deleted': 'Show deleted',
+      'restored': 'Restored',
+      'no_deleted_contacts': 'No deleted contacts. A contact you delete appears here and can be restored.',
       'syncing_before_sign_out': 'Saving your changes to the server...',
       'unsynced_changes_will_be_lost':
           '{count} changes on this device have not reached the server. Signing out deletes them.',
@@ -1101,6 +1115,20 @@ class AppLocalizations {
           'ہاتھ میں نقد {balance} ہے۔ {amount} نقد ادا کرنے کے بعد {after} رہ جائیں گے۔ پھر بھی درج کریں؟',
       'record_anyway': 'پھر بھی درج کریں',
       'net_sales': 'خالص فروخت',
+      'edit_customer': 'گاہک میں ترمیم کریں',
+      'edit_supplier': 'سپلائر میں ترمیم کریں',
+      'delete_supplier': 'سپلائر حذف کریں',
+      'delete_contact_confirm':
+          '{name} کو حذف کریں؟ ان کی تاریخ محفوظ رہے گی اور آپ بعد میں انہیں بحال کر سکتے ہیں۔',
+      'settle_balance_before_delete':
+          'حذف کرنے سے پہلے {name} کے ساتھ حساب برابر کریں۔',
+      'sync_before_edit':
+          'یہ اندراج ابھی صرف اس فون پر محفوظ ہے۔ پہلے سنک کریں، پھر ترمیم کریں۔',
+      'archived': 'حذف شدہ',
+      'restore': 'بحال کریں',
+      'show_deleted': 'حذف شدہ دکھائیں',
+      'restored': 'بحال ہو گیا',
+      'no_deleted_contacts': 'کوئی حذف شدہ رابطہ نہیں۔ جو رابطہ آپ حذف کریں گے وہ یہاں نظر آئے گا اور بحال کیا جا سکے گا۔',
       'syncing_before_sign_out':
           'آپ کی تبدیلیاں سرور پر محفوظ کی جا رہی ہیں...',
       'unsynced_changes_will_be_lost':
@@ -1771,6 +1799,20 @@ class AppLocalizations {
           'النقد المتوفر {balance}. دفع {amount} نقداً سيترك {after}. هل تريد التسجيل على أي حال؟',
       'record_anyway': 'سجّل على أي حال',
       'net_sales': 'صافي المبيعات',
+      'edit_customer': 'تعديل العميل',
+      'edit_supplier': 'تعديل المورد',
+      'delete_supplier': 'حذف المورد',
+      'delete_contact_confirm':
+          'حذف {name}؟ يُحفظ سجله ويمكنك استعادته لاحقاً.',
+      'settle_balance_before_delete':
+          'سوِّ الرصيد مع {name} قبل الحذف.',
+      'sync_before_edit':
+          'هذا الإدخال محفوظ على هذا الهاتف فقط. زامِن أولاً ثم عدّله.',
+      'archived': 'المحذوفة',
+      'restore': 'استعادة',
+      'show_deleted': 'عرض المحذوفة',
+      'restored': 'تمت الاستعادة',
+      'no_deleted_contacts': 'لا توجد جهات اتصال محذوفة. تظهر هنا أي جهة اتصال تحذفها ويمكن استعادتها.',
       'syncing_before_sign_out': 'جارٍ حفظ تغييراتك على الخادم...',
       'unsynced_changes_will_be_lost':
           '{count} من التغييرات على هذا الجهاز لم تصل إلى الخادم. تسجيل الخروج يحذفها.',
@@ -2407,6 +2449,18 @@ class AppLocalizations {
   String get cashWillGoNegative => translate('cash_will_go_negative');
   String get recordAnyway => translate('record_anyway');
   String get netSales => translate('net_sales');
+  String get editCustomer => translate('edit_customer');
+  String get editSupplier => translate('edit_supplier');
+  String get deleteSupplier => translate('delete_supplier');
+  String get deleteContactConfirm => translate('delete_contact_confirm');
+  String get settleBalanceBeforeDelete =>
+      translate('settle_balance_before_delete');
+  String get syncBeforeEdit => translate('sync_before_edit');
+  String get archived => translate('archived');
+  String get restore => translate('restore');
+  String get showDeleted => translate('show_deleted');
+  String get restored => translate('restored');
+  String get noDeletedContacts => translate('no_deleted_contacts');
   String get syncingBeforeSignOut => translate('syncing_before_sign_out');
   String get unsyncedChangesWillBeLost =>
       translate('unsynced_changes_will_be_lost');

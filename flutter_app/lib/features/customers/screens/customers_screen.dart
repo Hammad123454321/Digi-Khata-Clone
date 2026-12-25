@@ -6,6 +6,7 @@ import '../../../core/security/permission_service.dart';
 import '../../../data/repositories/customer_repository.dart';
 import '../../../shared/models/customer_model.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/deleted_contacts_screen.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
@@ -113,6 +114,40 @@ class _CustomersScreenState extends State<CustomersScreen> {
     return double.tryParse(trimmed);
   }
 
+  Future<void> _openDeletedCustomers(AppLocalizations loc) async {
+    final repository = getIt<CustomerRepository>();
+    final restored = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DeletedContactsScreen(
+          title: '${loc.customers}: ${loc.archived}',
+          load: () async {
+            final result = await repository.getCustomers(isActive: false);
+            return result.dataOrNull
+                ?.map<DeletedContact>(
+                  (c) => (id: c.id, name: c.name, phone: c.phone),
+                )
+                .toList();
+          },
+          restore: (id) async {
+            final result = await repository.restoreCustomer(id);
+            return result.isSuccess
+                ? null
+                : (result.failureOrNull?.message ?? loc.somethingWentWrong);
+          },
+        ),
+      ),
+    );
+    if (restored == true && mounted) {
+      setState(() {
+        _computedBalances.clear();
+        _loadingBalances.clear();
+      });
+      context
+          .read<CustomerBloc>()
+          .add(const LoadCustomersEvent(refresh: true, isActive: true));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
@@ -144,6 +179,12 @@ class _CustomersScreenState extends State<CustomersScreen> {
           ],
         ),
         actions: [
+          if (canEditCustomers)
+            IconButton(
+              icon: const Icon(Icons.restore_from_trash_outlined),
+              tooltip: loc.showDeleted,
+              onPressed: () => _openDeletedCustomers(loc),
+            ),
           IconButton(
             icon: const Icon(Icons.refresh_outlined),
             onPressed: () {
