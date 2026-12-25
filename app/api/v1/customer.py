@@ -254,6 +254,10 @@ async def list_customer_transactions(
     "/{customer_id}/payments/{transaction_id}",
     response_model=CustomerTransactionResponse,
 )
+@router.patch(
+    "/{customer_id}/payments/{transaction_id}",
+    response_model=CustomerTransactionResponse,
+)
 async def update_payment(
     customer_id: str,
     transaction_id: str,
