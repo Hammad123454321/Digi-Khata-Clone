@@ -341,11 +341,11 @@ async function loadUsers(page = 1) {
           <td><span class="user-cell-sub">${createdStr}</span></td>
           <td class="text-right">
             <div class="action-btn-group">
-              <button class="btn btn-secondary btn-xs" onclick="inspectUser('${user.id}')" title="Inspect details">Inspect</button>
-              <button class="btn btn-secondary btn-xs" onclick="promptToggleUserStatus('${user.id}', '${escapeHtml(user.email)}', ${!user.is_active})">
+              <button class="btn btn-secondary btn-xs" onclick="inspectUser(${jsArg(user.id)})" title="Inspect details">Inspect</button>
+              <button class="btn btn-secondary btn-xs" onclick="promptToggleUserStatus(${jsArg(user.id)}, ${jsArg(user.email)}, ${!user.is_active})">
                 ${user.is_active ? 'Suspend' : 'Activate'}
               </button>
-              <button class="btn btn-danger btn-xs" onclick="promptDeleteUser('${user.id}', '${escapeHtml(user.email)}')">Delete</button>
+              <button class="btn btn-danger btn-xs" onclick="promptDeleteUser(${jsArg(user.id)}, ${jsArg(user.email)})">Delete</button>
             </div>
           </td>
         `;
@@ -376,7 +376,7 @@ async function inspectUser(userId) {
   try {
     const user = await apiRequest(`/users/${userId}`);
     document.getElementById('modal-user-title').textContent = user.name ? `${user.name} (${user.email})` : user.email;
-    document.getElementById('modal-user-subtitle').textContent = `User ID: ${user.id} &bull; Created: ${user.created_at ? new Date(user.created_at).toLocaleString() : '--'}`;
+    document.getElementById('modal-user-subtitle').textContent = `User ID: ${user.id} • Created: ${user.created_at ? new Date(user.created_at).toLocaleString() : '--'}`;
 
     let bizSection = '<p class="user-cell-sub">No businesses associated.</p>';
     if (user.businesses && user.businesses.length > 0) {
@@ -529,7 +529,7 @@ async function loadBlacklist(page = 1) {
           <td><span class="badge badge-subtle">${escapeHtml(item.revoked_by || 'admin')}</span></td>
           <td><span class="user-cell-sub">${dateStr}</span></td>
           <td class="text-right">
-            <button class="btn btn-secondary btn-xs" onclick="promptUnrevokeEmail('${escapeHtml(item.email)}')">
+            <button class="btn btn-secondary btn-xs" onclick="promptUnrevokeEmail(${jsArg(item.email)})">
               Restore / Unblock
             </button>
           </td>
@@ -703,6 +703,13 @@ function showToast(message, type = 'info') {
     toast.style.transform = 'translateX(100%)';
     setTimeout(() => toast.remove(), 250);
   }, 3500);
+}
+
+// An inline handler's attribute is HTML-decoded before it runs as script, so
+// a value must be a JS literal first and HTML-escaped second; escaping alone
+// lets an apostrophe in an email end the string.
+function jsArg(value) {
+  return escapeHtml(JSON.stringify(value ?? null));
 }
 
 function escapeHtml(str) {
