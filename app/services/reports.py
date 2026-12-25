@@ -9,6 +9,8 @@ from beanie.operators import In
 from app.models.invoice import Invoice, InvoiceType, InvoiceItem
 from app.models.expense import Expense
 from app.models.staff import StaffSalary
+from app.models.business import Business
+from app.core.timezones import business_now
 from app.models.cash import CashTransaction, CashTransactionType
 from app.models.customer import Customer
 from app.models.item import Item, InventoryTransaction, InventoryTransactionType, LowStockAlert
@@ -406,9 +408,10 @@ class ReportsService:
                 {"business_id": [f"'{business_id}' is not a valid ObjectId"]},
             )
 
-        # Default to current month if no explicit date window provided.
+        # Default to the current month, in the business's own time zone.
         if end_date is None:
-            end_date = datetime.now()
+            business = await Business.get(business_obj_id)
+            end_date = business_now(business.timezone if business else None)
         if start_date is None:
             start_date = end_date.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         if start_date > end_date:

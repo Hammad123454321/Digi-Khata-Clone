@@ -38,6 +38,7 @@ async def create_business(
         max_devices=data.max_devices,
         business_type=data.business_type,
         custom_business_type=data.custom_business_type,
+        timezone=data.timezone,
     )
     # Convert ObjectId to string for response
     return BusinessResponse(
@@ -55,6 +56,7 @@ async def create_business(
         max_devices=business.max_devices,
         business_type=business.business_type,
         custom_business_type=business.custom_business_type,
+        timezone=business.timezone,
         legacy_role="owner",
         role_id=None,
         role_name=None,
@@ -103,6 +105,7 @@ async def list_businesses(
                 max_devices=business.max_devices,
                 business_type=business.business_type,
                 custom_business_type=business.custom_business_type,
+                timezone=business.timezone,
                 legacy_role=access_payload.get("legacy_role"),
                 role_id=access_payload.get("role_id"),
                 role_name=access_payload.get("role_name"),
@@ -136,6 +139,7 @@ async def get_business(
         max_devices=current_business.max_devices,
         business_type=current_business.business_type,
         custom_business_type=current_business.custom_business_type,
+        timezone=current_business.timezone,
         legacy_role=access_payload.get("legacy_role"),
         role_id=access_payload.get("role_id"),
         role_name=access_payload.get("role_name"),
@@ -163,6 +167,7 @@ async def update_business(
         business_category=data.business_category,
         language_preference=data.language_preference,
         max_devices=data.max_devices,
+        timezone=data.timezone,
     )
     # Convert ObjectId to string for response
     return BusinessResponse(
@@ -180,6 +185,7 @@ async def update_business(
         max_devices=business.max_devices,
         business_type=business.business_type,
         custom_business_type=business.custom_business_type,
+        timezone=business.timezone,
         legacy_role=access_payload.get("legacy_role"),
         role_id=access_payload.get("role_id"),
         role_name=access_payload.get("role_name"),

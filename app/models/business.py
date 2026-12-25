@@ -7,6 +7,7 @@ from beanie import Indexed, PydanticObjectId
 
 from app.models.base import BaseModel
 from app.core.security import encrypt_data, decrypt_data
+from app.core.timezones import DEFAULT_TIMEZONE
 
 
 class BusinessTypeEnum(str, enum.Enum):
@@ -38,6 +39,8 @@ class Business(BaseModel):
     max_devices: int = Field(default=3)
     business_type: BusinessTypeEnum = Field(default=BusinessTypeEnum.OTHER)
     custom_business_type: Optional[str] = None  # For "Other" option
+    # IANA zone for deciding what "today" is for this business (see app.core.timezones).
+    timezone: str = Field(default=DEFAULT_TIMEZONE)
     deleted_at: Optional[datetime] = None
 
     class Settings:

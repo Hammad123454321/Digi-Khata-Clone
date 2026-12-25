@@ -67,3 +67,18 @@ async def test_existing_businesses_get_their_owner(test_user):
     await prepare_business_owner_phone(Business.get_motor_collection().database)
 
     assert (await Business.get(business.id)).owner_user_id == test_user.id
+
+
+@pytest.mark.asyncio
+async def test_business_time_zone_defaults_to_karachi_and_can_change(client, test_user):
+    response = await _create(client, test_user, "Shop A")
+    assert response.json()["timezone"] == "Asia/Karachi"
+    business_id = response.json()["id"]
+    headers = {**_headers(test_user), "X-Business-Id": business_id}
+
+    response = await client.patch(f"/api/v1/businesses/{business_id}", json={"timezone": "Asia/Dubai"}, headers=headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["timezone"] == "Asia/Dubai"
+
+    response = await client.patch(f"/api/v1/businesses/{business_id}", json={"timezone": "Mars/Base"}, headers=headers)
+    assert response.status_code == 422
