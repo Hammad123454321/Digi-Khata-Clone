@@ -412,6 +412,14 @@ class ApiClient {
       final detail = data['detail'];
       if (detail is String) {
         return detail;
+      } else if (detail is List) {
+        // FastAPI validation errors: [{loc, msg, type}, ...]
+        final messages = detail
+            .map((e) => e is Map ? e['msg'] : e)
+            .whereType<String>()
+            .map((m) => m.replaceFirst(RegExp(r'^Value error, '), ''))
+            .toSet();
+        if (messages.isNotEmpty) return messages.join('\n');
       } else if (detail != null) {
         return detail.toString();
       }
