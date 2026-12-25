@@ -11,7 +11,6 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
 import '../../../core/localization/app_localizations.dart';
-import 'device_pairing_screen.dart';
 
 class DevicesScreen extends StatefulWidget {
   const DevicesScreen({super.key});
@@ -159,7 +158,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
                 ? EmptyState(
                     icon: Icons.devices,
                     title: loc.noDevices,
-                    message: loc.pairDeviceToGetStarted,
+                    message: loc.signInToAddDevice,
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.all(16),
@@ -301,32 +300,6 @@ class _DevicesScreenState extends State<DevicesScreen> {
                       );
                     },
                   ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          final isOnline = await _syncService.isOnline();
-          if (!isOnline) {
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(loc.onlineRequired),
-                  backgroundColor: Colors.orange,
-                ),
-              );
-            }
-            return;
-          }
-          final result = await Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) => const DevicePairingScreen(),
-            ),
-          );
-          if (result == true && mounted) {
-            _loadDevices();
-          }
-        },
-        icon: const Icon(Icons.add),
-        label: Text(loc.pairDevice),
       ),
     );
   }

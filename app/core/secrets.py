@@ -1,5 +1,5 @@
 """Secrets validation and management utilities."""
-from typing import List, Optional
+from typing import List
 from app.core.config import get_settings
 from app.core.logging import get_logger
 

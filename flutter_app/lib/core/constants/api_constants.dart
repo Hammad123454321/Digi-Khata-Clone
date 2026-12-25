@@ -79,7 +79,6 @@ class ApiConstants {
 
   // Devices
   static const String devices = '/devices';
-  static const String devicePairingToken = '/devices/pairing-token';
   static const String devicePair = '/devices/pair';
 
   // Sync

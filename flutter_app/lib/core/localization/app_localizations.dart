@@ -398,14 +398,6 @@ class AppLocalizations {
       'device_revoked_successfully': 'Device revoked successfully',
       'failed_to_revoke_device': 'Failed to revoke device: {error}',
       'paired_devices': 'Paired Devices',
-      'pair_device': 'Pair Device',
-      'device_pairing': 'Device Pairing',
-      'failed_to_generate_pairing_token':
-          'Failed to generate pairing token: {error}',
-      'device_paired_successfully': 'Device paired successfully!',
-      'failed_to_pair_device': 'Failed to pair device: {error}',
-      'qr_scanner_not_available_on_web':
-          'QR Scanner not available on web platform',
       'add_expense': 'Add Expense',
       'expense_created_successfully': 'Expense created successfully',
       'create_category': 'Create Category',
@@ -499,22 +491,11 @@ class AppLocalizations {
       'no_bank_accounts': 'No Bank Accounts',
       'add_first_bank_account': 'Add your first bank account',
       'no_devices': 'No Devices',
-      'pair_device_to_get_started': 'Pair a device to get started',
       'unknown_device': 'Unknown Device',
+      'sign_in_to_add_device': 'Sign in with your email on another phone to add it here.',
       'active': 'Active',
       'inactive': 'Inactive',
       'last_sync': 'Last sync',
-      'generate_qr': 'Generate QR',
-      'scan_qr': 'Scan QR',
-      'generate_pairing_qr_code': 'Generate Pairing QR Code',
-      'generate_qr_description':
-          'Generate a QR code that other devices can scan to pair with this business account.',
-      'pairing_token': 'Pairing Token',
-      'generate_qr_code': 'Generate QR Code',
-      'use_mobile_app_to_scan': 'Please use the mobile app to scan QR codes',
-      'scan_qr_from_another_device': 'Scan the QR code from another device',
-      'point_camera_at_qr':
-          'Point your camera at the QR code displayed on the other device',
       'no_categories_available': 'No categories available.',
       'no_expenses': 'No Expenses',
       'start_tracking_expenses': 'Start tracking your business expenses',
@@ -1042,14 +1023,6 @@ class AppLocalizations {
       'device_revoked_successfully': 'ڈیوائس کامیابی سے منسوخ ہو گئی',
       'failed_to_revoke_device': 'ڈیوائس منسوخ کرنے میں ناکامی: {error}',
       'paired_devices': 'منسلک ڈیوائسز',
-      'pair_device': 'ڈیوائس جوڑیں',
-      'device_pairing': 'ڈیوائس جوڑنا',
-      'failed_to_generate_pairing_token':
-          'پیئرنگ ٹوکن بنانے میں ناکامی: {error}',
-      'device_paired_successfully': 'ڈیوائس کامیابی سے جوڑ دی گئی!',
-      'failed_to_pair_device': 'ڈیوائس جوڑنے میں ناکامی: {error}',
-      'qr_scanner_not_available_on_web':
-          'ویب پلیٹ فارم پر QR اسکینر دستیاب نہیں',
       'add_expense': 'خرچ شامل کریں',
       'expense_created_successfully': 'خرچ کامیابی سے بن گیا',
       'create_category': 'کیٹیگری بنائیں',
@@ -1145,23 +1118,11 @@ class AppLocalizations {
       'no_bank_accounts': 'کوئی بینک اکاؤنٹ نہیں',
       'add_first_bank_account': 'اپنا پہلا بینک اکاؤنٹ شامل کریں',
       'no_devices': 'کوئی ڈیوائس نہیں',
-      'pair_device_to_get_started': 'شروع کرنے کے لیے ڈیوائس جوڑیں',
       'unknown_device': 'نامعلوم ڈیوائس',
+      'sign_in_to_add_device': 'کسی اور فون پر اپنی ای میل سے سائن ان کریں، وہ یہاں شامل ہو جائے گا۔',
       'active': 'فعال',
       'inactive': 'غیر فعال',
       'last_sync': 'آخری سنک',
-      'generate_qr': 'QR بنائیں',
-      'scan_qr': 'QR اسکین کریں',
-      'generate_pairing_qr_code': 'پیئرنگ QR کوڈ بنائیں',
-      'generate_qr_description':
-          'ایسا QR کوڈ بنائیں جسے دیگر ڈیوائسز اسکین کر کے اس کاروباری اکاؤنٹ کے ساتھ جوڑ سکیں۔',
-      'pairing_token': 'پیئرنگ ٹوکن',
-      'generate_qr_code': 'QR کوڈ بنائیں',
-      'use_mobile_app_to_scan':
-          'QR کوڈ اسکین کرنے کے لیے موبائل ایپ استعمال کریں',
-      'scan_qr_from_another_device': 'دوسری ڈیوائس سے QR کوڈ اسکین کریں',
-      'point_camera_at_qr':
-          'اپنا کیمرہ دوسری ڈیوائس پر دکھائے گئے QR کوڈ پر رکھیں',
       'no_categories_available': 'کوئی کیٹیگری دستیاب نہیں۔',
       'no_expenses': 'کوئی اخراجات نہیں',
       'start_tracking_expenses': 'اپنے کاروباری اخراجات کو ٹریک کرنا شروع کریں',
@@ -1707,12 +1668,6 @@ class AppLocalizations {
       'device_revoked_successfully': 'تم إلغاء الجهاز بنجاح',
       'failed_to_revoke_device': 'فشل إلغاء الجهاز: {error}',
       'paired_devices': 'الأجهزة المقترنة',
-      'pair_device': 'إقران جهاز',
-      'device_pairing': 'إقران الجهاز',
-      'failed_to_generate_pairing_token': 'فشل إنشاء رمز الإقران: {error}',
-      'device_paired_successfully': 'تم إقران الجهاز بنجاح!',
-      'failed_to_pair_device': 'فشل إقران الجهاز: {error}',
-      'qr_scanner_not_available_on_web': 'ماسح QR غير متاح على منصة الويب',
       'add_expense': 'إضافة مصروف',
       'expense_created_successfully': 'تم إنشاء المصروف بنجاح',
       'create_category': 'إنشاء فئة',
@@ -1804,21 +1759,11 @@ class AppLocalizations {
       'no_bank_accounts': 'لا توجد حسابات بنكية',
       'add_first_bank_account': 'أضف أول حساب بنكي لك',
       'no_devices': 'لا توجد أجهزة',
-      'pair_device_to_get_started': 'قم بإقران جهاز للبدء',
       'unknown_device': 'جهاز غير معروف',
+      'sign_in_to_add_device': 'سجّل الدخول ببريدك الإلكتروني على هاتف آخر لإضافته هنا.',
       'active': 'نشط',
       'inactive': 'غير نشط',
       'last_sync': 'آخر مزامنة',
-      'generate_qr': 'إنشاء QR',
-      'scan_qr': 'مسح QR',
-      'generate_pairing_qr_code': 'إنشاء رمز QR للإقران',
-      'generate_qr_description':
-          'قم بإنشاء رمز QR يمكن للأجهزة الأخرى مسحه لإقران هذا الحساب التجاري.',
-      'pairing_token': 'رمز الإقران',
-      'generate_qr_code': 'إنشاء رمز QR',
-      'use_mobile_app_to_scan': 'يرجى استخدام تطبيق الهاتف لمسح رموز QR',
-      'scan_qr_from_another_device': 'امسح رمز QR من جهاز آخر',
-      'point_camera_at_qr': 'وجّه الكاميرا إلى رمز QR المعروض على الجهاز الآخر',
       'no_categories_available': 'لا توجد فئات متاحة.',
       'no_expenses': 'لا توجد مصروفات',
       'start_tracking_expenses': 'ابدأ بتتبع مصروفات عملك',
@@ -2332,15 +2277,6 @@ class AppLocalizations {
       translate('device_revoked_successfully');
   String get failedToRevokeDevice => translate('failed_to_revoke_device');
   String get pairedDevices => translate('paired_devices');
-  String get pairDevice => translate('pair_device');
-  String get devicePairing => translate('device_pairing');
-  String get failedToGeneratePairingToken =>
-      translate('failed_to_generate_pairing_token');
-  String get devicePairedSuccessfully =>
-      translate('device_paired_successfully');
-  String get failedToPairDevice => translate('failed_to_pair_device');
-  String get qrScannerNotAvailableOnWeb =>
-      translate('qr_scanner_not_available_on_web');
   String get addExpense => translate('add_expense');
   String get expenseCreatedSuccessfully =>
       translate('expense_created_successfully');
@@ -2443,21 +2379,11 @@ class AppLocalizations {
   String get noBankAccounts => translate('no_bank_accounts');
   String get addFirstBankAccount => translate('add_first_bank_account');
   String get noDevices => translate('no_devices');
-  String get pairDeviceToGetStarted => translate('pair_device_to_get_started');
   String get unknownDevice => translate('unknown_device');
+  String get signInToAddDevice => translate('sign_in_to_add_device');
   String get active => translate('active');
   String get inactive => translate('inactive');
   String get lastSync => translate('last_sync');
-  String get generateQr => translate('generate_qr');
-  String get scanQr => translate('scan_qr');
-  String get generatePairingQrCode => translate('generate_pairing_qr_code');
-  String get generateQrDescription => translate('generate_qr_description');
-  String get pairingToken => translate('pairing_token');
-  String get generateQrCode => translate('generate_qr_code');
-  String get useMobileAppToScan => translate('use_mobile_app_to_scan');
-  String get scanQrFromAnotherDevice =>
-      translate('scan_qr_from_another_device');
-  String get pointCameraAtQr => translate('point_camera_at_qr');
   String get noCategoriesAvailable => translate('no_categories_available');
   String get noExpenses => translate('no_expenses');
   String get startTrackingExpenses => translate('start_tracking_expenses');

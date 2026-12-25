@@ -1,5 +1,5 @@
 """Device model for multi-device support."""
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional
 from pydantic import Field
 from beanie import Indexed, PydanticObjectId
@@ -20,8 +20,6 @@ class Device(BaseModel):
     is_active: bool = Field(default=True)
     last_sync_at: Optional[datetime] = None
     sync_cursor: Optional[str] = None  # For incremental sync
-    pairing_token: Optional[Indexed(str, )] = None  # For QR code pairing
-    pairing_token_expires_at: Optional[datetime] = None
 
     class Settings:
         name = "devices"

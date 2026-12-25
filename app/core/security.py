@@ -6,8 +6,6 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from cryptography.fernet import Fernet, InvalidToken
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
@@ -167,8 +165,4 @@ def verify_token(token: str, token_type: str = "access") -> Optional[dict]:
     except JWTError:
         return None
 
-
-def generate_device_token() -> str:
-    """Generate a secure device pairing token."""
-    return secrets.token_urlsafe(32)
 

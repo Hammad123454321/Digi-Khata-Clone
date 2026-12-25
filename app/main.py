@@ -208,7 +208,6 @@ async def health_check():
 # Mount Admin Web Portal
 import os
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
 
 admin_static_dir = os.path.join(os.path.dirname(__file__), "static", "admin")
 if os.path.isdir(admin_static_dir):

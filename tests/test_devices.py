@@ -76,3 +76,17 @@ async def test_device_list_times_carry_a_utc_offset(client, test_business, auth_
         assert device["created_at"].endswith("+00:00")
     finally:
         await Device.find(Device.device_id == "device-list-utc").delete()
+
+
+@pytest.mark.asyncio
+async def test_qr_pairing_endpoints_are_gone(client, test_business, auth_headers):
+    """Devices join by signing in with the account's email; there is no pairing token."""
+    headers = {**auth_headers, "X-Business-Id": str(test_business.id)}
+    response = await client.get("/api/v1/devices/pairing-token", headers=headers)
+    assert response.status_code in (404, 405)
+    response = await client.post(
+        "/api/v1/devices/pair",
+        json={"device_id": "x", "pairing_token": "y"},
+        headers=headers,
+    )
+    assert response.status_code in (404, 405)

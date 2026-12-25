@@ -2,48 +2,12 @@
 from typing import List
 from fastapi import APIRouter, Depends
 
-from app.api.dependencies import get_current_user, get_current_business
-from app.models.user import User
+from app.api.dependencies import get_current_business
 from app.models.business import Business
-from app.schemas.device import DevicePairRequest, DeviceResponse, DevicePairingTokenResponse
+from app.schemas.device import DeviceResponse
 from app.services.device import device_service
 
 router = APIRouter(prefix="/devices", tags=["Devices"])
-
-
-@router.get("/pairing-token", response_model=DevicePairingTokenResponse)
-async def generate_pairing_token(
-    current_business: Business = Depends(get_current_business),
-    current_user: User = Depends(get_current_user),
-):
-    """Generate QR code pairing token."""
-    return await device_service.generate_pairing_token(str(current_business.id), str(current_user.id))
-
-
-@router.post("/pair", response_model=DeviceResponse, status_code=201)
-async def pair_device(
-    data: DevicePairRequest,
-    current_business: Business = Depends(get_current_business),
-    current_user: User = Depends(get_current_user),
-):
-    """Pair a device using QR code token."""
-    device = await device_service.pair_device(
-        business_id=str(current_business.id),
-        user_id=str(current_user.id),
-        device_id=data.device_id,
-        pairing_token=data.pairing_token,
-        device_name=data.device_name,
-        device_type=data.device_type,
-    )
-    return DeviceResponse(
-        id=str(device.id),
-        device_id=device.device_id,
-        device_name=device.device_name,
-        device_type=device.device_type,
-        is_active=device.is_active,
-        last_sync_at=device.last_sync_at,
-        created_at=device.created_at,
-    )
 
 
 @router.get("", response_model=List[DeviceResponse])

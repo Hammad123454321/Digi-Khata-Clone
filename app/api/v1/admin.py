@@ -1,13 +1,12 @@
 """Admin API endpoints for analytics, user/owner management, and email revocation."""
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, Request, HTTPException
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.schemas.admin import (
     AdminLoginRequest,
     AdminLoginResponse,
     AdminRevokeEmailRequest,
     AdminToggleStatusRequest,
-    AdminDeleteUserRequest,
 )
 from app.services.admin import admin_service
 from app.services.key_rotation import key_rotation_service

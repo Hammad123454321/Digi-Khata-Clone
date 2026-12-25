@@ -17,7 +17,6 @@ from app.core.config import get_settings
 from app.core.redis_client import get_redis
 from app.core.exceptions import (
     AuthenticationError,
-    BusinessLogicError,
     NotFoundError,
     RateLimitError,
 )
