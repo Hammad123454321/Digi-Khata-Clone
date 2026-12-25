@@ -129,7 +129,9 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     def _sanitize_validation_errors(raw_errors: list[dict]) -> list[dict]:
         sanitized: list[dict] = []
         for error in raw_errors:
-            item = dict(error)
+            # "input" echoes the submitted value (PINs, OTPs, phones, or the
+            # whole body for model-level errors) into responses and logs.
+            item = {key: value for key, value in error.items() if key not in ("input", "url")}
             ctx = item.get("ctx")
             if isinstance(ctx, dict):
                 item["ctx"] = {

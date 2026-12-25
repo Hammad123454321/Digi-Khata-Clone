@@ -64,3 +64,16 @@ async def test_refresh_token_invalid(client: AsyncClient):
 
 
 
+
+
+@pytest.mark.asyncio
+async def test_validation_error_does_not_echo_submitted_values(client: AsyncClient):
+    """422 responses describe the problem without echoing what was sent."""
+    response = await client.post(
+        "/api/v1/auth/verify-otp",
+        json={"email": "echo@example.com", "otp": "9"},
+    )
+    assert response.status_code == 422
+    errors = response.json()["detail"]
+    assert errors and all("input" not in error for error in errors)
+    assert errors[0]["msg"]
