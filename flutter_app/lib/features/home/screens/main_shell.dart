@@ -15,6 +15,7 @@ import '../../business/bloc/business_state.dart';
 import 'home_tab.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/security/permission_service.dart';
+import '../../../shared/layout/responsive_frame.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -29,7 +30,6 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
     final canViewInvoices = PermissionService.canAccess(
       context,
       resource: 'invoices',
@@ -99,52 +99,94 @@ class _MainShellState extends State<MainShell> {
             }
           }
         },
-        child: Scaffold(
-          body: IndexedStack(
-            index: currentIndex,
-            children: tabs.map((tab) => tab.child).toList(),
-          ),
-          bottomNavigationBar: Container(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              boxShadow: [
-                BoxShadow(
-                  color: theme.shadowColor.withValues(
-                    alpha: theme.brightness == Brightness.dark ? 0.3 : 0.08,
-                  ),
-                  blurRadius: 12,
-                  offset: const Offset(0, -2),
-                ),
-              ],
-            ),
-            child: BottomNavigationBar(
-              currentIndex: currentIndex,
-              type: BottomNavigationBarType.fixed,
+        child: _buildScaffold(context, tabs, currentIndex),
+      ),
+    );
+  }
+
+  void _select(int index) => setState(() => _currentIndex = index);
+
+  Widget _buildScaffold(
+    BuildContext context,
+    List<_ShellTab> tabs,
+    int currentIndex,
+  ) {
+    final theme = Theme.of(context);
+    final body = IndexedStack(
+      index: currentIndex,
+      children: tabs.map((tab) => tab.child).toList(),
+    );
+
+    // Wide screens: a side rail instead of a phone-style bottom bar.
+    if (MediaQuery.sizeOf(context).width >= kSideNavBreakpoint) {
+      return Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: currentIndex,
+              onDestinationSelected: _select,
+              labelType: NavigationRailLabelType.all,
               backgroundColor: theme.colorScheme.surface,
-              selectedItemColor: theme.colorScheme.primary,
-              unselectedItemColor: theme.colorScheme.onSurfaceVariant,
-              selectedFontSize: 11,
-              unselectedFontSize: 11,
-              iconSize: 22,
-              landscapeLayout: BottomNavigationBarLandscapeLayout.centered,
-              selectedIconTheme: const IconThemeData(size: 22),
-              unselectedIconTheme: const IconThemeData(size: 20),
-              onTap: (index) {
-                setState(() => _currentIndex = index);
-              },
-              items: [
-                for (var i = 0; i < tabs.length; i++)
-                  BottomNavigationBarItem(
-                    icon: Icon(
-                      currentIndex == i
-                          ? tabs[i].activeIcon
-                          : tabs[i].inactiveIcon,
-                    ),
-                    label: tabs[i].label,
+              indicatorColor: theme.colorScheme.primary.withValues(alpha: 0.12),
+              selectedIconTheme:
+                  IconThemeData(color: theme.colorScheme.primary),
+              selectedLabelTextStyle: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+              destinations: [
+                for (final tab in tabs)
+                  NavigationRailDestination(
+                    icon: Icon(tab.inactiveIcon),
+                    selectedIcon: Icon(tab.activeIcon),
+                    label: Text(tab.label),
                   ),
               ],
             ),
-          ),
+            const VerticalDivider(width: 1),
+            Expanded(child: body),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      body: body,
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          boxShadow: [
+            BoxShadow(
+              color: theme.shadowColor.withValues(
+                alpha: theme.brightness == Brightness.dark ? 0.3 : 0.08,
+              ),
+              blurRadius: 12,
+              offset: const Offset(0, -2),
+            ),
+          ],
+        ),
+        child: BottomNavigationBar(
+          currentIndex: currentIndex,
+          type: BottomNavigationBarType.fixed,
+          backgroundColor: theme.colorScheme.surface,
+          selectedItemColor: theme.colorScheme.primary,
+          unselectedItemColor: theme.colorScheme.onSurfaceVariant,
+          selectedFontSize: 11,
+          unselectedFontSize: 11,
+          iconSize: 22,
+          landscapeLayout: BottomNavigationBarLandscapeLayout.centered,
+          selectedIconTheme: const IconThemeData(size: 22),
+          unselectedIconTheme: const IconThemeData(size: 20),
+          onTap: _select,
+          items: [
+            for (var i = 0; i < tabs.length; i++)
+              BottomNavigationBarItem(
+                icon: Icon(
+                  currentIndex == i ? tabs[i].activeIcon : tabs[i].inactiveIcon,
+                ),
+                label: tabs[i].label,
+              ),
+          ],
         ),
       ),
     );

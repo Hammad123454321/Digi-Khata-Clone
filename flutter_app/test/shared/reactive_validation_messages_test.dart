@@ -11,7 +11,9 @@ void main() {
 
   test('a required field says so in words, not the error key', () {
     expect(
-        messages[ValidationMessage.required]!(true), 'This field is required');
+      messages[ValidationMessage.required]!(true),
+      'This field is required',
+    );
   });
 
   test('length limits name the limit', () {
@@ -24,8 +26,10 @@ void main() {
   });
 
   test('amount errors show the text the validator produced', () {
-    expect(messages['amount']!('Amount must be greater than 0'),
-        'Amount must be greater than 0');
+    expect(
+      messages['amount']!('Amount must be greater than 0'),
+      'Amount must be greater than 0',
+    );
   });
 
   test('Urdu gets Urdu text', () {
@@ -33,6 +37,8 @@ void main() {
       AppLocalizations(const Locale('ur')),
     );
     expect(
-        urdu[ValidationMessage.required]!(true), isNot(contains('required')));
+      urdu[ValidationMessage.required]!(true),
+      isNot(contains('required')),
+    );
   });
 }

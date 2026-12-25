@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/entry_date_format.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/utils/result.dart';
@@ -909,7 +910,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                                   final entry = _filteredEntries[index];
                                   final title = _buildEntryTitle(entry, loc);
                                   final dateText = entry.date != null
-                                      ? '${dateFormatter.format(entry.date!)} • ${timeFormatter.format(entry.date!)}'
+                                      ? formatEntryDateTime(entry.date!, dateFormatter, timeFormatter)
                                       : loc.unknown;
                                   final remarks =
                                       entry.transaction['remarks']?.toString();

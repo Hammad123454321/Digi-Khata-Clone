@@ -54,7 +54,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _isLockEnabled = false;
   bool _isBiometricEnabled = false;
   String _selectedLanguage = 'en';
-  String _selectedTheme = 'system';
   String _selectedCurrency = 'PKR';
   int _pendingSyncOps = 0;
   int _failedSyncOps = 0;
@@ -76,7 +75,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final lockEnabled = await _appLockService.isLockEnabled();
     final biometricEnabled = await _appLockService.isBiometricEnabled();
     final language = _localStorage.getLanguagePreference() ?? 'en';
-    final theme = _localStorage.getThemeMode() ?? 'system';
     final currency = _localStorage.getCurrencyPreference() ?? 'PKR';
     final syncHealth = await _syncService.getLocalSyncQueueHealth();
 
@@ -84,7 +82,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _isLockEnabled = lockEnabled;
       _isBiometricEnabled = biometricEnabled;
       _selectedLanguage = language;
-      _selectedTheme = theme;
       _selectedCurrency = currency;
       _pendingSyncOps = syncHealth['pending_count'] as int? ?? 0;
       _failedSyncOps = syncHealth['failed_count'] as int? ?? 0;
@@ -280,9 +277,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             keyboardType: TextInputType.number,
             obscureText: true,
             maxLength: 4,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
               labelText: loc.enterPin,
               hintText: loc.pinHint,
+              counterText: '',
             ),
           ),
           actions: [
@@ -597,7 +596,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           autofocus: true,
           maxLength: 255,
           textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(labelText: loc.name),
+          decoration: InputDecoration(labelText: loc.name, counterText: ''),
         ),
         actions: [
           TextButton(
@@ -713,13 +712,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             : loc.arabic;
   }
 
-  String _themeLabel(AppLocalizations loc) {
-    return _selectedTheme == 'light'
-        ? loc.light
-        : _selectedTheme == 'dark'
-            ? loc.dark
-            : loc.system;
-  }
 
   String _currencyLabel() {
     final currency = CurrencyModel.getByCode(_selectedCurrency) ??
@@ -835,10 +827,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Row(
                     children: [
                       Expanded(
+                        // Theme is pinned to light for now, so it is not
+                        // shown as if it were a setting.
                         child: _SettingsMiniStat(
-                          label: loc.theme,
-                          value: _themeLabel(loc),
-                          color: theme.colorScheme.secondary,
+                          label: loc.syncStatus,
+                          value: _pendingSyncOps == 0
+                              ? loc.synced
+                              : '$_pendingSyncOps ${loc.pending}',
+                          color: _pendingSyncOps == 0
+                              ? AppTheme.successColor
+                              : theme.colorScheme.secondary,
                         ),
                       ),
                       const SizedBox(width: 12),

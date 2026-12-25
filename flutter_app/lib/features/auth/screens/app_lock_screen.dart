@@ -155,16 +155,17 @@ class _AppLockScreenState extends State<AppLockScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final loc = AppLocalizations.of(context)!;
-    // Match screenshot color - reddish brown
-    const pinColor = Color(0xFF8B4513);
+    // Light brand tint: 8:1 against the dark background (the old brown
+    // was under 2:1 and hard to read).
+    const pinColor = Color(0xFFFFB59E);
+    const errorColor = Color(0xFFFFB4AB);
 
     // Unlocking is the only way past this screen, including when it is
     // pushed over the app on resume.
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor:
-            const Color(0xFF2C2C2C), // Dark gray background from screenshot
+        backgroundColor: const Color(0xFF2C2C2C),
         body: SafeArea(
           child: Stack(
             children: [
@@ -172,7 +173,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                 children: [
                   const SizedBox(height: kMinInteractiveDimension),
                   const SizedBox(height: 20),
-                  Icon(
+                  const Icon(
                     Icons.lock_outline,
                     size: 64,
                     color: pinColor,
@@ -224,7 +225,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                           : _errorMessage!,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
+                        color: errorColor,
                       ),
                     ),
                   ],
@@ -275,13 +276,13 @@ class _AppLockScreenState extends State<AppLockScreen> {
                     const SizedBox(height: 16),
                     IconButton(
                       icon: const Icon(Icons.fingerprint, size: 40),
-                      color: theme.colorScheme.primary,
+                      color: pinColor,
                       onPressed: _tryBiometricAuth,
                     ),
                     Text(
                       loc.useBiometric,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: Colors.white70,
                       ),
                     ),
                   ],

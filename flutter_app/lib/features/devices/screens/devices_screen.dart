@@ -5,6 +5,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/storage/local_storage_service.dart';
+import '../../../core/storage/secure_storage_service.dart';
 import '../../../core/sync/sync_service.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -25,6 +26,9 @@ class _DevicesScreenState extends State<DevicesScreen> {
   String? _error;
   bool _isOffline = false;
 
+  /// This phone's own id, so its row can be marked and kept first.
+  String? _myDeviceId;
+
   final LocalStorageService _storage = getIt<LocalStorageService>();
   final SyncService _syncService = getIt<SyncService>();
 
@@ -39,6 +43,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
       _isLoading = true;
       _error = null;
     });
+    _myDeviceId ??= await getIt<SecureStorageService>().getDeviceId();
 
     try {
       final apiClient = getIt<ApiClient>();
@@ -49,7 +54,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
       if (mounted) {
         await _storage.saveCachedDevices(devices);
         setState(() {
-          _devices = devices;
+          _devices = _thisDeviceFirst(devices);
           _isLoading = false;
           _isOffline = false;
         });
@@ -58,7 +63,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
       final cached = _storage.getCachedDevices();
       if (mounted) {
         setState(() {
-          _devices = cached ?? [];
+          _devices = _thisDeviceFirst(cached ?? []);
           _error = cached == null ? e.toString() : null;
           _isLoading = false;
           _isOffline = cached != null;
@@ -66,6 +71,18 @@ class _DevicesScreenState extends State<DevicesScreen> {
       }
     }
   }
+
+  List<Map<String, dynamic>> _thisDeviceFirst(
+    List<Map<String, dynamic>> devices,
+  ) {
+    return [
+      ...devices.where(_isThisDevice),
+      ...devices.where((d) => !_isThisDevice(d)),
+    ];
+  }
+
+  bool _isThisDevice(Map<String, dynamic> device) =>
+      _myDeviceId != null && device['device_id']?.toString() == _myDeviceId;
 
   Future<void> _revokeDevice(String deviceId) async {
     final loc = AppLocalizations.of(context)!;
@@ -191,6 +208,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
 
                       final device = _devices[_isOffline ? index - 1 : index];
                       final isActive = device['is_active'] == true;
+                      final isThisDevice = _isThisDevice(device);
                       final lastSyncAt = device['last_sync_at'] != null
                           ? DateTime.parse(
                               device['last_sync_at'] as String,
@@ -226,8 +244,11 @@ class _DevicesScreenState extends State<DevicesScreen> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        device['device_type'] as String? ??
-                                            'unknown',
+                                        isThisDevice
+                                            ? loc.thisDevice
+                                            : (device['device_type']
+                                                    as String? ??
+                                                loc.unknownDevice),
                                         style:
                                             theme.textTheme.bodySmall?.copyWith(
                                           color: theme
@@ -277,24 +298,28 @@ class _DevicesScreenState extends State<DevicesScreen> {
                                 ],
                               ),
                             ],
-                            const SizedBox(height: 12),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                TextButton.icon(
-                                  onPressed: _isOffline
-                                      ? null
-                                      : () => _revokeDevice(
-                                          device['id'].toString()),
-                                  icon: const Icon(Icons.delete_outline,
-                                      size: 18),
-                                  label: Text(loc.revoke),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: Colors.red,
+                            // Signing out is how this phone leaves; revoking
+                            // it from here would cut off the current session.
+                            if (!isThisDevice) ...[
+                              const SizedBox(height: 12),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  TextButton.icon(
+                                    onPressed: _isOffline
+                                        ? null
+                                        : () => _revokeDevice(
+                                            device['id'].toString()),
+                                    icon: const Icon(Icons.delete_outline,
+                                        size: 18),
+                                    label: Text(loc.revoke),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: Colors.red,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
                       );

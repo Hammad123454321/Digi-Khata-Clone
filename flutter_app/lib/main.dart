@@ -22,6 +22,7 @@ import 'features/auth/bloc/auth_bloc.dart';
 import 'features/auth/bloc/auth_event.dart';
 import 'features/business/bloc/business_bloc.dart';
 
+import 'shared/layout/responsive_frame.dart';
 import 'shared/theme/app_theme.dart';
 import 'shared/utils/validators.dart';
 
@@ -94,8 +95,8 @@ class EnshaalKhataApp extends StatelessWidget {
                       // Dark mode is intentionally pinned off for v1: many
                       // screens still use hard-coded light colours and haven't
                       // had a dark-theme QA pass. Restore `themeState.themeMode`
-                      // once that audit is done. The Settings theme toggle is
-                      // also disabled (see settings_screen.dart).
+                      // once that audit is done; Settings offers no theme
+                      // choice until then.
                       themeMode: ThemeMode.light,
                       locale: locale,
                       supportedLocales: AppLocalizations.supportedLocales,
@@ -111,7 +112,7 @@ class EnshaalKhataApp extends StatelessWidget {
                         validationMessages: reactiveValidationMessages(
                           AppLocalizations.of(context)!,
                         ),
-                        child: child!,
+                        child: ResponsiveFrame(child: child!),
                       ),
                     ),
                   ),

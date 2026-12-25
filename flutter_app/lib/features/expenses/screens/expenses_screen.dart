@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/entry_date_format.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/security/permission_service.dart';
@@ -523,7 +524,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                         );
                         final title = _categoryName(expense.categoryId);
                         final dateText =
-                            '${dateFormatter.format(expense.date)} • ${timeFormatter.format(expense.date)}';
+                            formatEntryDateTime(expense.date, dateFormatter, timeFormatter);
                         final description =
                             expense.description?.trim().isNotEmpty == true
                                 ? expense.description!.trim()

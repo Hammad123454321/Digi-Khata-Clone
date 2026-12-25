@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/entry_date_format.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/utils/currency_utils.dart';
@@ -476,7 +477,7 @@ class _CashScreenState extends State<CashScreen> {
                                 ? loc.translate(source)
                                 : source;
                         final dateText =
-                            '${dateFormatter.format(transaction.date)} • ${timeFormatter.format(transaction.date)}';
+                            formatEntryDateTime(transaction.date, dateFormatter, timeFormatter);
                         final remarks =
                             transaction.remarks?.trim().isNotEmpty == true
                                 ? transaction.remarks!.trim()

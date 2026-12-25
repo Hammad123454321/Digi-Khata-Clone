@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
+import '../../../core/utils/entry_date_format.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/storage/local_storage_service.dart';
@@ -546,7 +547,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                         final amount =
                             CurrencyUtils.formatCurrency(totalAmount);
                         final dateText =
-                            '${dateFormatter.format(invoice.date)} • ${timeFormatter.format(invoice.date)}';
+                            formatEntryDateTime(invoice.date, dateFormatter, timeFormatter);
 
                         return AppCard(
                           margin: const EdgeInsets.only(bottom: 12),

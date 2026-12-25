@@ -326,7 +326,8 @@ class _TeamAccessScreenState extends State<TeamAccessScreen> {
                                   const SizedBox(height: AppSpacing.xs),
                                   Text(
                                     loc.roleWithValue(
-                                      user.roleName ?? user.legacyRole,
+                                      user.roleName ??
+                                          loc.legacyRoleName(user.legacyRole),
                                     ),
                                   ),
                                 ],
@@ -513,6 +514,28 @@ class _CreateRoleSheetState extends State<_CreateRoleSheet> {
   ];
   static const List<String> _actions = ['none', 'view', 'edit', 'manage'];
 
+  static String _resourceLabel(AppLocalizations loc, String resource) =>
+      switch (resource) {
+        'customers' => loc.customers,
+        'suppliers' => loc.suppliers,
+        'invoices' => loc.invoices,
+        'stock' => loc.stock,
+        'cash' => loc.cash,
+        'expenses' => loc.expenses,
+        'reports' => loc.reports,
+        'purchase_price' => loc.purchasePrice,
+        'team' => loc.team,
+        _ => resource,
+      };
+
+  static String _actionLabel(AppLocalizations loc, String action) =>
+      switch (action) {
+        'view' => loc.accessView,
+        'edit' => loc.accessEdit,
+        'manage' => loc.accessManage,
+        _ => loc.accessNone,
+      };
+
   final _nameController = TextEditingController();
   final Map<String, String> _resourceActions = {
     for (final resource in _resources) resource: 'none',
@@ -580,14 +603,14 @@ class _CreateRoleSheetState extends State<_CreateRoleSheet> {
                     final resource = _resources[index];
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text(resource.replaceAll('_', ' ')),
+                      title: Text(_resourceLabel(loc, resource)),
                       trailing: DropdownButton<String>(
                         value: _resourceActions[resource],
                         items: _actions
                             .map(
                               (action) => DropdownMenuItem(
                                 value: action,
-                                child: Text(action),
+                                child: Text(_actionLabel(loc, action)),
                               ),
                             )
                             .toList(),

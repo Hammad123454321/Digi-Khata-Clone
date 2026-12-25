@@ -9,6 +9,7 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
+import '../../../core/utils/entry_date_format.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/storage/local_storage_service.dart';
@@ -2753,7 +2754,12 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
 
     for (final entry in widget.entries) {
       final dateText = entry.date != null
-          ? '${dateFormatter.format(entry.date!)} - ${timeFormatter.format(entry.date!)}'
+          ? formatEntryDateTime(
+              entry.date!,
+              dateFormatter,
+              timeFormatter,
+              separator: ' - ',
+            )
           : loc.unknown;
       final remarks = entry.transaction['remarks']?.toString();
       final hasRemarks = remarks != null && remarks.trim().isNotEmpty;
@@ -3047,7 +3053,12 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
 
     final latestEntry = widget.entries.isNotEmpty ? widget.entries.first : null;
     final latestDateText = latestEntry?.date != null
-        ? '${dateFormatter.format(latestEntry!.date!)} - ${timeFormatter.format(latestEntry.date!)}'
+        ? formatEntryDateTime(
+            latestEntry!.date!,
+            dateFormatter,
+            timeFormatter,
+            separator: ' - ',
+          )
         : loc.unknown;
 
     final shareMessage = _buildShareMessage(

@@ -372,7 +372,9 @@ class QuickActionButton extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        width: compact ? 78 : 90,
+        // Grows for long labels (every caller scrolls horizontally) instead
+        // of breaking a word such as "Appearance" across two lines.
+        constraints: BoxConstraints(minWidth: compact ? 78 : 90),
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 8 : 12,
           vertical: compact ? 8 : 10,
@@ -400,6 +402,8 @@ class QuickActionButton extends StatelessWidget {
             Text(
               label,
               textAlign: TextAlign.center,
+              maxLines: 1,
+              softWrap: false,
               style: (compact
                       ? theme.textTheme.labelSmall
                       : theme.textTheme.bodySmall)
