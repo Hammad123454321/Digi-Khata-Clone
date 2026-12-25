@@ -32,7 +32,9 @@ class InvoiceItemCreate(BaseModel):
 class InvoiceCreate(BaseModel):
     """Invoice creation schema."""
 
-    customer_id: str = Field(..., description="Customer ID is required for all invoices")
+    customer_id: Optional[str] = Field(
+        None, description="Required for credit invoices; a cash sale may be a walk-in"
+    )
     invoice_type: str = Field(..., pattern="^(cash|credit)$")
     date: datetime
     items: List[InvoiceItemCreate] = Field(..., min_items=1)

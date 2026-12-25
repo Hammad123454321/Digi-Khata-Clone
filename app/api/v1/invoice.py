@@ -30,7 +30,7 @@ async def create_invoice(
     """Create a new invoice."""
     invoice = await invoice_service.create_invoice(
         business_id=str(current_business.id),
-        customer_id=str(data.customer_id),
+        customer_id=data.customer_id or None,
         invoice_type=data.invoice_type,
         date=data.date,
         items=[item.model_dump() for item in data.items],

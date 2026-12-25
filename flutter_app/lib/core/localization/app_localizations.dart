@@ -443,6 +443,8 @@ class AppLocalizations {
       'confirm_pin': 'Confirm PIN',
       'pins_do_not_match': 'PINs do not match',
       'incorrect_pin': 'Incorrect PIN',
+      'walk_in_customer': 'Walk-in customer',
+      'customer_required_for_credit': 'Choose a customer for a credit sale',
       'pin_locked_wait': 'Too many wrong PINs. Try again in {seconds} seconds.',
       'set': 'Set',
       'verify': 'Verify',
@@ -493,7 +495,8 @@ class AppLocalizations {
       'add_first_bank_account': 'Add your first bank account',
       'no_devices': 'No Devices',
       'unknown_device': 'Unknown Device',
-      'sign_in_to_add_device': 'Sign in with your email on another phone to add it here.',
+      'sign_in_to_add_device':
+          'Sign in with your email on another phone to add it here.',
       'active': 'Active',
       'inactive': 'Inactive',
       'last_sync': 'Last sync',
@@ -1068,7 +1071,10 @@ class AppLocalizations {
       'confirm_pin': 'PIN کی تصدیق کریں',
       'pins_do_not_match': 'PIN آپس میں نہیں ملتے',
       'incorrect_pin': 'غلط PIN',
-      'pin_locked_wait': 'بہت زیادہ غلط PIN۔ {seconds} سیکنڈ بعد دوبارہ کوشش کریں۔',
+      'walk_in_customer': 'عام گاہک',
+      'customer_required_for_credit': 'ادھار فروخت کے لیے گاہک منتخب کریں',
+      'pin_locked_wait':
+          'بہت زیادہ غلط PIN۔ {seconds} سیکنڈ بعد دوبارہ کوشش کریں۔',
       'forgot_pin': 'PIN بھول گئے؟',
       'forgot_pin_message':
           'PIN دوبارہ سیٹ کرنے کے لیے لاگ آؤٹ کریں اور اپنی ای میل پر بھیجے گئے کوڈ سے دوبارہ لاگ ان کریں۔ اس ڈیوائس کی وہ تبدیلیاں جو ابھی سنک نہیں ہوئیں ضائع ہو جائیں گی۔',
@@ -1121,7 +1127,8 @@ class AppLocalizations {
       'add_first_bank_account': 'اپنا پہلا بینک اکاؤنٹ شامل کریں',
       'no_devices': 'کوئی ڈیوائس نہیں',
       'unknown_device': 'نامعلوم ڈیوائس',
-      'sign_in_to_add_device': 'کسی اور فون پر اپنی ای میل سے سائن ان کریں، وہ یہاں شامل ہو جائے گا۔',
+      'sign_in_to_add_device':
+          'کسی اور فون پر اپنی ای میل سے سائن ان کریں، وہ یہاں شامل ہو جائے گا۔',
       'active': 'فعال',
       'inactive': 'غیر فعال',
       'last_sync': 'آخری سنک',
@@ -1714,7 +1721,10 @@ class AppLocalizations {
       'confirm_pin': 'تأكيد PIN',
       'pins_do_not_match': 'رمزا PIN غير متطابقين',
       'incorrect_pin': 'رمز PIN غير صحيح',
-      'pin_locked_wait': 'أرقام PIN خاطئة كثيرة. حاول مرة أخرى بعد {seconds} ثانية.',
+      'walk_in_customer': 'عميل عابر',
+      'customer_required_for_credit': 'اختر عميلاً للبيع الآجل',
+      'pin_locked_wait':
+          'أرقام PIN خاطئة كثيرة. حاول مرة أخرى بعد {seconds} ثانية.',
       'set': 'تعيين',
       'verify': 'تحقق',
       'language_updated': 'تم تحديث اللغة',
@@ -1763,7 +1773,8 @@ class AppLocalizations {
       'add_first_bank_account': 'أضف أول حساب بنكي لك',
       'no_devices': 'لا توجد أجهزة',
       'unknown_device': 'جهاز غير معروف',
-      'sign_in_to_add_device': 'سجّل الدخول ببريدك الإلكتروني على هاتف آخر لإضافته هنا.',
+      'sign_in_to_add_device':
+          'سجّل الدخول ببريدك الإلكتروني على هاتف آخر لإضافته هنا.',
       'active': 'نشط',
       'inactive': 'غير نشط',
       'last_sync': 'آخر مزامنة',
@@ -2327,6 +2338,9 @@ class AppLocalizations {
   String get confirmPin => translate('confirm_pin');
   String get pinsDoNotMatch => translate('pins_do_not_match');
   String get incorrectPin => translate('incorrect_pin');
+  String get walkInCustomer => translate('walk_in_customer');
+  String get customerRequiredForCredit =>
+      translate('customer_required_for_credit');
   String get pinLockedWait => translate('pin_locked_wait');
   String get enterPin => translate('enter_pin');
   String get pinHint => translate('pin_hint');

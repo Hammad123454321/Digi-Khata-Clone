@@ -65,9 +65,9 @@ class InvoiceService:
         user_id: Optional[str] = None,
     ) -> Invoice:
         """Create a new invoice."""
-        # Validate customer is required for all invoices
-        if not customer_id:
-            raise BusinessLogicError("Customer is required for all invoices")
+        # A cash sale may be to a walk-in customer; credit needs someone to owe it.
+        if not customer_id and invoice_type == "credit":
+            raise BusinessLogicError("Customer is required for credit invoices")
         
         try:
             business_obj_id = PydanticObjectId(business_id)
@@ -78,16 +78,18 @@ class InvoiceService:
             )
 
         # Validate customer exists and belongs to business
-        try:
-            customer_obj_id = PydanticObjectId(customer_id)
+        customer_obj_id = None
+        if customer_id:
+            try:
+                customer_obj_id = PydanticObjectId(customer_id)
+            except (ValueError, TypeError):
+                raise NotFoundError("Invalid customer ID format")
             customer = await Customer.find_one(
                 Customer.id == customer_obj_id,
                 Customer.business_id == business_obj_id,
             )
             if not customer:
                 raise NotFoundError("Customer not found")
-        except (ValueError, TypeError):
-            raise NotFoundError("Invalid customer ID format")
 
         normalized_request_id = (
             client_request_id.strip()

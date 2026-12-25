@@ -43,9 +43,11 @@ class InvoicePdfBuilder {
     String? customerName,
     String? customerPhone,
     String? customerAddress,
+
     /// Customer's running ledger balance *after* this invoice was recorded.
     /// `null` skips the running-balance block entirely.
     double? customerRunningBalance,
+
     /// Newest-first list of `{'date': DateTime, 'amount': double}` entries
     /// recording partial payments against this invoice.
     List<Map<String, dynamic>> paymentHistory = const [],
@@ -76,7 +78,9 @@ class InvoicePdfBuilder {
         (businessName ?? '').trim().isEmpty ? 'Business' : businessName!.trim();
     final businessPhoneText = (businessPhone ?? '').trim();
     final businessAddressText = (businessAddress ?? '').trim();
-    final customerNameText = (customerName ?? '').trim();
+    final customerNameText = invoice.customerId == null
+        ? loc.walkInCustomer
+        : (customerName ?? '').trim();
     final customerPhoneText = (customerPhone ?? '').trim();
     final customerAddressText = (customerAddress ?? '').trim();
     final generatedByText =
@@ -283,8 +287,7 @@ class InvoicePdfBuilder {
             height: 60,
             decoration: pw.BoxDecoration(
               color: PdfColors.white,
-              borderRadius:
-                  const pw.BorderRadius.all(pw.Radius.circular(4)),
+              borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
             ),
             padding: const pw.EdgeInsets.all(2),
             child: pw.BarcodeWidget(
@@ -327,8 +330,10 @@ class InvoicePdfBuilder {
     final (label, color) = switch (status) {
       _PaymentStatus.paid => (loc.paid.toUpperCase(), _successColor),
       _PaymentStatus.unpaid => (loc.unpaid.toUpperCase(), _errorColor),
-      _PaymentStatus.partial =>
-        (loc.partiallyPaid.toUpperCase(), _warningColor),
+      _PaymentStatus.partial => (
+          loc.partiallyPaid.toUpperCase(),
+          _warningColor
+        ),
     };
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -407,8 +412,7 @@ class InvoicePdfBuilder {
         children: [
           pw.Container(
             width: double.infinity,
-            padding:
-                const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: pw.BoxDecoration(
               color: accent,
               borderRadius: const pw.BorderRadius.only(
@@ -520,8 +524,7 @@ class InvoicePdfBuilder {
       ),
       headerDecoration: const pw.BoxDecoration(color: _brandPrimary),
       cellStyle: pw.TextStyle(fontSize: 9.5, color: _ink),
-      oddRowDecoration:
-          const pw.BoxDecoration(color: PdfColors.grey100),
+      oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey100),
       cellHeight: 22,
       headerHeight: 22,
       border: pw.TableBorder.all(color: _hairline, width: _hairlineWidth),
@@ -540,8 +543,7 @@ class InvoicePdfBuilder {
         4: pw.Alignment.centerRight,
       },
       cellPadding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      headerPadding:
-          const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      headerPadding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     );
   }
 
@@ -639,8 +641,7 @@ class InvoicePdfBuilder {
       padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: const pw.BoxDecoration(
         border: pw.Border(
-          bottom:
-              pw.BorderSide(color: _hairline, width: _hairlineWidth),
+          bottom: pw.BorderSide(color: _hairline, width: _hairlineWidth),
         ),
       ),
       child: pw.Row(
