@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:digikhata_clone/shared/models/cash_transaction_model.dart';
-import 'package:digikhata_clone/shared/models/customer_model.dart';
-import 'package:digikhata_clone/shared/models/invoice_model.dart';
-import 'package:digikhata_clone/shared/models/stock_item_model.dart';
+import 'package:enshaal_khata/shared/models/cash_transaction_model.dart';
+import 'package:enshaal_khata/shared/models/customer_model.dart';
+import 'package:enshaal_khata/shared/models/invoice_model.dart';
+import 'package:enshaal_khata/shared/models/stock_item_model.dart';
 
 void main() {
   group('Model Tests', () {
     test('CashTransactionModel fromJson', () {
       final json = {
-        'id': 1,
+        'id': 'id-1',
         'transaction_type': 'cash_in',
         'amount': '1000.00',
         'date': '2024-01-05T10:00:00Z',
@@ -18,7 +18,7 @@ void main() {
       };
 
       final model = CashTransactionModel.fromJson(json);
-      expect(model.id, 1);
+      expect(model.id, 'id-1');
       expect(model.transactionType, 'cash_in');
       expect(model.amount, '1000.00');
       expect(model.source, 'Sales');
@@ -26,7 +26,7 @@ void main() {
 
     test('CustomerModel fromJson', () {
       final json = {
-        'id': 1,
+        'id': 'id-1',
         'name': 'Test Customer',
         'phone': '923001234567',
         'email': 'test@example.com',
@@ -36,7 +36,7 @@ void main() {
       };
 
       final model = CustomerModel.fromJson(json);
-      expect(model.id, 1);
+      expect(model.id, 'id-1');
       expect(model.name, 'Test Customer');
       expect(model.phone, '923001234567');
       expect(model.balance, '500.00');
@@ -44,9 +44,9 @@ void main() {
 
     test('InvoiceModel fromJson', () {
       final json = {
-        'id': 1,
+        'id': 'id-1',
         'invoice_number': 'INV-1-000001',
-        'customer_id': 1,
+        'customer_id': 'cust-1',
         'invoice_type': 'cash',
         'date': '2024-01-05T10:00:00Z',
         'subtotal': '300.00',
@@ -56,8 +56,8 @@ void main() {
         'paid_amount': '320.00',
         'items': [
           {
-            'id': 1,
-            'item_id': 1,
+            'id': 'id-1',
+            'item_id': 'item-1',
             'item_name': 'Product A',
             'quantity': '2.000',
             'unit_price': '150.00',
@@ -67,7 +67,7 @@ void main() {
       };
 
       final model = InvoiceModel.fromJson(json);
-      expect(model.id, 1);
+      expect(model.id, 'id-1');
       expect(model.invoiceNumber, 'INV-1-000001');
       expect(model.invoiceType, 'cash');
       expect(model.items?.length, 1);
@@ -76,9 +76,8 @@ void main() {
 
     test('StockItemModel fromJson', () {
       final json = {
-        'id': 1,
+        'id': 'id-1',
         'name': 'Product A',
-        'sku': 'PROD-A-001',
         'purchase_price': '100.00',
         'sale_price': '150.00',
         'unit': 'pcs',
@@ -88,22 +87,9 @@ void main() {
       };
 
       final model = StockItemModel.fromJson(json);
-      expect(model.id, 1);
+      expect(model.id, 'id-1');
       expect(model.name, 'Product A');
-      expect(model.sku, 'PROD-A-001');
       expect(model.currentStock, '100.000');
     });
   });
 }
-
-
-
-
-
-
-
-
-
-
-
-
