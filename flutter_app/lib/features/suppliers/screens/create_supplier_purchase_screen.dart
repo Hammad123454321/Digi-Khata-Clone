@@ -187,10 +187,13 @@ class _CreateSupplierPurchaseScreenState
                       ),
                     ),
                   ),
-                  errorText: _form.control('amount').hasErrors
-                      ? loc.invalidAmount
-                      : null,
                 ),
+                // Errors show once the field is touched; a build-time
+                // errorText showed on open and never cleared.
+                validationMessages: {
+                  ValidationMessage.required: (_) => loc.amountRequired,
+                  'amount': (error) => error as String,
+                },
                 keyboardType: TextInputType.number,
               ),
               const SizedBox(height: 16),
@@ -317,11 +320,14 @@ class _CreateSupplierPurchaseScreenState
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Text(
-                      CurrencyUtils.formatCurrency(_calculateTotal()),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
+                    ReactiveValueListenableBuilder<String>(
+                      formControlName: 'amount',
+                      builder: (context, _, __) => Text(
+                        CurrencyUtils.formatCurrency(_calculateTotal()),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                     ),
                   ],
