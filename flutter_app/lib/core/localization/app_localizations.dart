@@ -452,6 +452,9 @@ class AppLocalizations {
           'Cash in hand is {balance}. Paying {amount} in cash leaves {after}. Record it anyway?',
       'record_anyway': 'Record anyway',
       'net_sales': 'Net sales',
+      'stock_value_at_cost': 'Stock value at cost',
+      'at_sale_price': 'At sale price',
+      'expected_margin': 'Expected margin',
       'staff_salaries': 'Staff salaries',
       'cash_sales': 'Cash sales',
       'credit_sales': 'Credit sales',
@@ -607,7 +610,6 @@ class AppLocalizations {
       'no_invoice_sales_in_range': 'No invoice sales in selected range',
       'no_customer_sales_in_range': 'No customer sales in selected range',
       'period_label': 'Period: {period} ({days} days)',
-      'stock_left_value': 'Stock Left Value',
       'remaining_stock_snapshot': 'Remaining Stock Snapshot',
       'left_qty': 'Left Qty',
       'qty_label': 'Qty',
@@ -1095,6 +1097,9 @@ class AppLocalizations {
           'ہاتھ میں نقد {balance} ہے۔ {amount} نقد ادا کرنے کے بعد {after} رہ جائیں گے۔ پھر بھی درج کریں؟',
       'record_anyway': 'پھر بھی درج کریں',
       'net_sales': 'خالص فروخت',
+      'stock_value_at_cost': 'لاگت پر اسٹاک کی مالیت',
+      'at_sale_price': 'قیمتِ فروخت پر',
+      'expected_margin': 'متوقع منافع',
       'staff_salaries': 'عملے کی تنخواہیں',
       'cash_sales': 'نقد فروخت',
       'credit_sales': 'ادھار فروخت',
@@ -1253,7 +1258,6 @@ class AppLocalizations {
       'no_invoice_sales_in_range': 'منتخب مدت میں کوئی انوائس فروخت نہیں',
       'no_customer_sales_in_range': 'منتخب مدت میں کوئی گاہک فروخت نہیں',
       'period_label': 'مدت: {period} ({days} دن)',
-      'stock_left_value': 'باقی اسٹاک کی قیمت',
       'remaining_stock_snapshot': 'باقی اسٹاک کا جائزہ',
       'left_qty': 'باقی مقدار',
       'qty_label': 'مقدار',
@@ -1758,6 +1762,9 @@ class AppLocalizations {
           'النقد المتوفر {balance}. دفع {amount} نقداً سيترك {after}. هل تريد التسجيل على أي حال؟',
       'record_anyway': 'سجّل على أي حال',
       'net_sales': 'صافي المبيعات',
+      'stock_value_at_cost': 'قيمة المخزون بسعر التكلفة',
+      'at_sale_price': 'بسعر البيع',
+      'expected_margin': 'الهامش المتوقع',
       'staff_salaries': 'رواتب الموظفين',
       'cash_sales': 'المبيعات النقدية',
       'credit_sales': 'المبيعات الآجلة',
@@ -1912,7 +1919,6 @@ class AppLocalizations {
       'no_invoice_sales_in_range': 'لا توجد مبيعات فواتير في الفترة المحددة',
       'no_customer_sales_in_range': 'لا توجد مبيعات عملاء في الفترة المحددة',
       'period_label': 'الفترة: {period} ({days} أيام)',
-      'stock_left_value': 'قيمة المخزون المتبقي',
       'remaining_stock_snapshot': 'لقطة المخزون المتبقي',
       'left_qty': 'الكمية المتبقية',
       'qty_label': 'الكمية',
@@ -2388,6 +2394,9 @@ class AppLocalizations {
   String get cashWillGoNegative => translate('cash_will_go_negative');
   String get recordAnyway => translate('record_anyway');
   String get netSales => translate('net_sales');
+  String get stockValueAtCost => translate('stock_value_at_cost');
+  String get atSalePrice => translate('at_sale_price');
+  String get expectedMargin => translate('expected_margin');
   String get staffSalaries => translate('staff_salaries');
   String get cashSales => translate('cash_sales');
   String get creditSales => translate('credit_sales');
@@ -2612,7 +2621,6 @@ class AppLocalizations {
   String periodLabel(String period, int days) => translate('period_label')
       .replaceFirst('{period}', period)
       .replaceFirst('{days}', '$days');
-  String get stockLeftValue => translate('stock_left_value');
   String get remainingStockSnapshot => translate('remaining_stock_snapshot');
   String get leftQty => translate('left_qty');
   String get qtyLabel => translate('qty_label');

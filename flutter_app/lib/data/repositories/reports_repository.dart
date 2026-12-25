@@ -526,6 +526,7 @@ class ReportsRepository {
     }
 
     double totalStockValue = 0;
+    double totalStockSaleValue = 0;
     double totalSoldQty = 0;
     double totalSoldValue = 0;
     double totalEstimatedMargin = 0;
@@ -637,6 +638,7 @@ class ReportsRepository {
         totalLeftQty += closingStock;
       }
       totalStockValue += stockValue;
+      totalStockSaleValue += closingStock * salePrice;
       totalSoldQty += soldQty;
       totalSoldValue += soldValue;
       totalEstimatedMargin += estimatedMargin;
@@ -852,6 +854,9 @@ class ReportsRepository {
       'total_items': items.length,
       'total_value': totalStockValue.toStringAsFixed(2),
       'total_stock_value': totalStockValue.toStringAsFixed(2),
+      'total_stock_sale_value': totalStockSaleValue.toStringAsFixed(2),
+      'total_stock_margin':
+          (totalStockSaleValue - totalStockValue).toStringAsFixed(2),
       'total_sold_qty': totalSoldQty.toStringAsFixed(2),
       'total_sold_value': totalSoldValue.toStringAsFixed(2),
       'total_estimated_margin': totalEstimatedMargin.toStringAsFixed(2),

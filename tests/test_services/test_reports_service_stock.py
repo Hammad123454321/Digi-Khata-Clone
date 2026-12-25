@@ -82,6 +82,7 @@ async def test_stock_report_uses_invoice_prices_and_has_consistent_movement_summ
             item_id=item_id,
             quantity=Decimal("2"),
             total_price=Decimal("60"),
+            unit_cost=None,
         ),
     ]
     customer_id = PydanticObjectId("64f4f4f4f4f4f4f4f4f4f4f4")
@@ -361,12 +362,14 @@ async def test_stock_report_date_filter_only_counts_sales_inside_selected_range(
             item_id=item_id,
             quantity=Decimal("2"),
             total_price=Decimal("40"),
+            unit_cost=None,
         ),
         SimpleNamespace(
             invoice_id=in_range_invoice_id,
             item_id=item_id,
             quantity=Decimal("4"),
             total_price=Decimal("88"),
+            unit_cost=None,
         ),
     ]
     invoices = [
@@ -476,6 +479,7 @@ async def test_stock_report_customer_breakdown_uses_unknown_customer_fallback(
             item_id=item_id,
             quantity=Decimal("2"),
             total_price=Decimal("300"),
+            unit_cost=None,
         ),
     ]
     invoices = [

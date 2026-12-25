@@ -120,3 +120,33 @@ async def test_sales_before_the_cost_snapshot_use_the_current_price(client, biz)
     await InvoiceItem.find(InvoiceItem.invoice_id == invoice["id"]).update({"$unset": {"unit_cost": ""}})
 
     assert Decimal((await _profit_loss(client, biz))["cost_of_goods"]) == Decimal("120")
+
+
+async def _stock_report(client, biz):
+    response = await client.get("/api/v1/reports/stock", params=RANGE, headers=biz["headers"])
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+@pytest.mark.asyncio
+async def test_stock_is_valued_at_cost_with_sale_value_and_margin(client, biz):
+    await _sell_two(client, biz)  # 8 left, cost 60, sale price 100
+
+    report = await _stock_report(client, biz)
+
+    assert Decimal(report["total_stock_value"]) == Decimal("480")
+    assert Decimal(report["total_stock_sale_value"]) == Decimal("800")
+    assert Decimal(report["total_stock_margin"]) == Decimal("320")
+
+
+@pytest.mark.asyncio
+async def test_stock_report_cost_of_goods_uses_the_cost_at_sale(client, biz):
+    item, _ = await _sell_two(client, biz)
+    response = await client.patch(
+        f"/api/v1/stock/items/{item['id']}", json={"purchase_price": "90"}, headers=biz["headers"],
+    )
+    assert response.status_code == 200, response.text
+
+    summary = (await _stock_report(client, biz))["profit_loss_summary"]
+
+    assert Decimal(summary["cogs"]) == Decimal("120")

@@ -499,6 +499,7 @@ class ReportsService:
             low_stock_map = {str(alert.item_id): alert for alert in low_stock_alerts}
 
         invoice_sale_price_by_invoice_and_item: dict[tuple[str, str], Decimal] = {}
+        invoice_unit_cost_by_invoice_and_item: dict[tuple[str, str], Decimal] = {}
         invoice_lookup: dict[str, Invoice] = {}
         customer_name_by_id: dict[str, str] = {}
         if transactions:
@@ -533,22 +534,36 @@ class ReportsService:
                     In(InvoiceItem.item_id, item_ids),
                 ).to_list()
                 invoice_item_price_accumulator = defaultdict(
-                    lambda: {"qty": Decimal("0.000"), "value": Decimal("0.00")}
+                    lambda: {
+                        "qty": Decimal("0.000"),
+                        "value": Decimal("0.00"),
+                        "cost_qty": Decimal("0.000"),
+                        "cost": Decimal("0.00"),
+                    }
                 )
                 for invoice_item in invoice_items:
                     if invoice_item.item_id is None:
                         continue
                     key = (str(invoice_item.invoice_id), str(invoice_item.item_id))
-                    invoice_item_price_accumulator[key]["qty"] += invoice_item.quantity
-                    invoice_item_price_accumulator[key]["value"] += invoice_item.total_price
+                    totals = invoice_item_price_accumulator[key]
+                    totals["qty"] += invoice_item.quantity
+                    totals["value"] += invoice_item.total_price
+                    if invoice_item.unit_cost is not None:
+                        totals["cost_qty"] += invoice_item.quantity
+                        totals["cost"] += invoice_item.quantity * invoice_item.unit_cost
                 for key, totals in invoice_item_price_accumulator.items():
                     if totals["qty"] > 0:
                         invoice_sale_price_by_invoice_and_item[key] = (
                             totals["value"] / totals["qty"]
                         )
+                    if totals["cost_qty"] > 0:
+                        invoice_unit_cost_by_invoice_and_item[key] = (
+                            totals["cost"] / totals["cost_qty"]
+                        )
 
         days_in_range = max(1, (end_date.date() - start_date.date()).days + 1)
         total_stock_value = Decimal("0.00")
+        total_stock_sale_value = Decimal("0.00")
         total_sold_qty = Decimal("0.00")
         total_sold_value = Decimal("0.00")
         total_estimated_margin = Decimal("0.00")
@@ -639,11 +654,15 @@ class ReportsService:
                             effective_unit_price = invoice_rate
                         sold_qty += txn.quantity
                         sold_entries_count += 1
+                        # Cost the goods were sold at, as on the invoice line.
+                        unit_cost = item.purchase_price
+                        if txn.reference_id is not None:
+                            unit_cost = invoice_unit_cost_by_invoice_and_item.get(
+                                (str(txn.reference_id), item_id_str), unit_cost
+                            )
                         sold_value += txn.quantity * effective_unit_price
-                        total_cogs += txn.quantity * item.purchase_price
-                        estimated_margin += txn.quantity * (
-                            effective_unit_price - item.purchase_price
-                        )
+                        total_cogs += txn.quantity * unit_cost
+                        estimated_margin += txn.quantity * (effective_unit_price - unit_cost)
                         if invoice_id_str is not None:
                             invoice = invoice_lookup.get(invoice_id_str)
                             customer_name = "Unknown Customer"
@@ -764,7 +783,9 @@ class ReportsService:
 
                 running_stock = _apply_inventory_movement(running_stock, txn)
             closing_stock = running_stock
+            # Stock is valued at cost; the sale value is what it would bring in.
             stock_value = closing_stock * item.purchase_price
+            stock_sale_value = closing_stock * item.sale_price
             sales_velocity_per_day = sold_qty / Decimal(str(days_in_range))
             days_of_stock_left = None
             if sales_velocity_per_day > 0 and closing_stock > 0:
@@ -773,6 +794,7 @@ class ReportsService:
                 total_left_qty += closing_stock
 
             total_stock_value += stock_value
+            total_stock_sale_value += stock_sale_value
             total_sold_qty += sold_qty
             total_sold_value += sold_value
             total_estimated_margin += estimated_margin
@@ -845,6 +867,7 @@ class ReportsService:
                     "closing_stock": str(closing_stock),
                     "current_stock": str(closing_stock),  # Backward compatibility
                     "stock_value": str(stock_value),
+                    "stock_sale_value": str(stock_sale_value),
                     "value": str(stock_value),  # Backward compatibility
                     "sold_value": str(sold_value),
                     "estimated_margin": str(estimated_margin),
@@ -1042,6 +1065,8 @@ class ReportsService:
             "total_items": total_items,
             "total_value": str(total_stock_value),  # Backward compatibility
             "total_stock_value": str(total_stock_value),
+            "total_stock_sale_value": str(total_stock_sale_value),
+            "total_stock_margin": str(total_stock_sale_value - total_stock_value),
             "total_sold_qty": str(total_sold_qty),
             "total_sold_value": str(total_sold_value),
             "total_estimated_margin": str(total_estimated_margin),
