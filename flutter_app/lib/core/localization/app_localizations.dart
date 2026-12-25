@@ -36,7 +36,8 @@ class AppLocalizations {
       'verifying': 'Verifying',
       'enter_login_pin': 'Enter Login PIN',
       'forgot_pin': 'Forgot PIN?',
-      'reset_pin_from_settings': 'Reset PIN from Settings',
+      'forgot_pin_message':
+          'To reset your PIN, sign out and sign in again with the code sent to your email. Changes on this device that have not synced yet will be lost.',
       'use_biometric': 'Use Biometric',
       'dashboard': 'Dashboard',
       'cash_feature': 'Cash',
@@ -447,6 +448,9 @@ class AppLocalizations {
       'set_pin': 'Set PIN',
       'enter_pin': 'Enter 4-digit PIN',
       'pin_hint': '0000',
+      'confirm_pin': 'Confirm PIN',
+      'pins_do_not_match': 'PINs do not match',
+      'incorrect_pin': 'Incorrect PIN',
       'set': 'Set',
       'verify': 'Verify',
       'language_updated': 'Language updated',
@@ -1087,6 +1091,12 @@ class AppLocalizations {
       'set_pin': 'PIN سیٹ کریں',
       'enter_pin': '4 ہندسوں کا PIN درج کریں',
       'pin_hint': '0000',
+      'confirm_pin': 'PIN کی تصدیق کریں',
+      'pins_do_not_match': 'PIN آپس میں نہیں ملتے',
+      'incorrect_pin': 'غلط PIN',
+      'forgot_pin': 'PIN بھول گئے؟',
+      'forgot_pin_message':
+          'PIN دوبارہ سیٹ کرنے کے لیے لاگ آؤٹ کریں اور اپنی ای میل پر بھیجے گئے کوڈ سے دوبارہ لاگ ان کریں۔ اس ڈیوائس کی وہ تبدیلیاں جو ابھی سنک نہیں ہوئیں ضائع ہو جائیں گی۔',
       'set': 'سیٹ کریں',
       'verify': 'تصدیق کریں',
       'language_updated': 'زبان اپ ڈیٹ ہو گئی',
@@ -1357,7 +1367,8 @@ class AppLocalizations {
       'verifying': 'جارٍ التحقق',
       'enter_login_pin': 'أدخل رمز PIN لتسجيل الدخول',
       'forgot_pin': 'نسيت رمز PIN؟',
-      'reset_pin_from_settings': 'إعادة تعيين PIN من الإعدادات',
+      'forgot_pin_message':
+          'لإعادة تعيين رمز PIN، سجّل الخروج ثم سجّل الدخول مجددًا بالرمز المرسل إلى بريدك الإلكتروني. ستفقد التغييرات على هذا الجهاز التي لم تتم مزامنتها بعد.',
       'use_biometric': 'استخدم القياسات الحيوية',
       'send_otp': 'إرسال رمز التحقق',
       'verify_otp': 'تأكيد رمز التحقق',
@@ -1743,6 +1754,9 @@ class AppLocalizations {
       'set_pin': 'تعيين PIN',
       'enter_pin': 'أدخل PIN من 4 أرقام',
       'pin_hint': '0000',
+      'confirm_pin': 'تأكيد PIN',
+      'pins_do_not_match': 'رمزا PIN غير متطابقين',
+      'incorrect_pin': 'رمز PIN غير صحيح',
       'set': 'تعيين',
       'verify': 'تحقق',
       'language_updated': 'تم تحديث اللغة',
@@ -2371,6 +2385,9 @@ class AppLocalizations {
   String get enableBiometricAuthentication =>
       translate('enable_biometric_authentication');
   String get setPin => translate('set_pin');
+  String get confirmPin => translate('confirm_pin');
+  String get pinsDoNotMatch => translate('pins_do_not_match');
+  String get incorrectPin => translate('incorrect_pin');
   String get enterPin => translate('enter_pin');
   String get pinHint => translate('pin_hint');
   String get set => translate('set');
@@ -2540,7 +2557,7 @@ class AppLocalizations {
   String get verifying => translate('verifying');
   String get enterLoginPin => translate('enter_login_pin');
   String get forgotPin => translate('forgot_pin');
-  String get resetPinFromSettings => translate('reset_pin_from_settings');
+  String get forgotPinMessage => translate('forgot_pin_message');
   String get useBiometric => translate('use_biometric');
   String get setUpDigiKhata => translate('set_up_digi_khata');
   String get finish => translate('finish');

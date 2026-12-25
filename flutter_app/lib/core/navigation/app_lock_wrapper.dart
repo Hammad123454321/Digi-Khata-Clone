@@ -15,11 +15,18 @@ class AppLockWrapper extends StatefulWidget {
   State<AppLockWrapper> createState() => _AppLockWrapperState();
 }
 
-class _AppLockWrapperState extends State<AppLockWrapper> {
+class _AppLockWrapperState extends State<AppLockWrapper>
+    with WidgetsBindingObserver {
+  /// How long the app may sit in the background before it asks for the PIN
+  /// again. Short trips (a share sheet, a phone call) stay unlocked.
+  static const Duration _relockAfter = Duration(minutes: 1);
+
   final AppLockService _lockService = getIt<AppLockService>();
 
   bool _checking = true;
   bool _locked = false;
+  bool _lockRouteShown = false;
+  DateTime? _backgroundedAt;
   String? _businessId;
   int _shellGeneration = 0;
 
@@ -30,7 +37,43 @@ class _AppLockWrapperState extends State<AppLockWrapper> {
     if (businessState is BusinessLoaded) {
       _businessId = businessState.currentBusinessId;
     }
+    WidgetsBinding.instance.addObserver(this);
     _init();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _backgroundedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final backgroundedAt = _backgroundedAt;
+      _backgroundedAt = null;
+      if (backgroundedAt != null &&
+          DateTime.now().difference(backgroundedAt) >= _relockAfter) {
+        _relock();
+      }
+    }
+  }
+
+  /// Covers whatever screen is open, so the user comes back to it after
+  /// unlocking.
+  Future<void> _relock() async {
+    if (_checking || _locked || _lockRouteShown) return;
+    if (!await _lockService.isLockEnabled() || !mounted) return;
+    _lockRouteShown = true;
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<bool>(
+        fullscreenDialog: true,
+        builder: (_) => const AppLockScreen(),
+      ),
+    );
+    _lockRouteShown = false;
   }
 
   void _onBusinessState(BuildContext context, BusinessState state) {

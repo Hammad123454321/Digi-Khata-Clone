@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
@@ -13,6 +14,7 @@ import '../../../core/utils/result.dart';
 import '../../../core/models/currency_model.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../data/repositories/backup_repository.dart';
+import '../../../shared/utils/validators.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/modern_components.dart';
 import '../../../shared/theme/app_theme.dart';
@@ -160,9 +162,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!hasPin) {
         // Show dialog to set PIN
         final pin = await _showSetPinDialog();
-        if (pin == null || pin.length != 4) {
-          return;
-        }
+        if (pin == null) return;
         await _appLockService.setPin(pin);
       }
       await _appLockService.setLockEnabled(true);
@@ -199,6 +199,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           );
         }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(loc.incorrectPin),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
       }
     }
   }
@@ -237,42 +244,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<String?> _showSetPinDialog() async {
-    final loc = AppLocalizations.of(context)!;
-    String? pin;
-    await showDialog(
+  Future<String?> _showSetPinDialog() {
+    return showDialog<String>(
       context: context,
-      builder: (context) {
-        final controller = TextEditingController();
-        return AlertDialog(
-          title: Text(loc.setPin),
-          content: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            obscureText: true,
-            maxLength: 4,
-            decoration: InputDecoration(
-              labelText: loc.enterPin,
-              hintText: loc.pinHint,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(loc.cancel),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                pin = controller.text;
-                Navigator.of(context).pop();
-              },
-              child: Text(loc.set),
-            ),
-          ],
-        );
-      },
+      builder: (context) => const _SetPinDialog(),
     );
-    return pin;
   }
 
   Future<String?> _showEnterPinDialog(String title) async {
@@ -1156,6 +1132,101 @@ class _SyncPill extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Asks for a new 4-digit PIN twice and returns it once both entries match.
+class _SetPinDialog extends StatefulWidget {
+  const _SetPinDialog();
+
+  @override
+  State<_SetPinDialog> createState() => _SetPinDialogState();
+}
+
+class _SetPinDialogState extends State<_SetPinDialog> {
+  final _pinController = TextEditingController();
+  final _confirmController = TextEditingController();
+  String? _pinError;
+  String? _confirmError;
+
+  @override
+  void dispose() {
+    _pinController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  void _submit(AppLocalizations loc) {
+    final pin = _pinController.text;
+    setState(() {
+      _pinError = AppValidators.pin(pin, loc);
+      _confirmError = _pinError == null && _confirmController.text != pin
+          ? loc.pinsDoNotMatch
+          : null;
+    });
+    if (_pinError == null && _confirmError == null) {
+      Navigator.of(context).pop(pin);
+    }
+  }
+
+  Widget _pinField({
+    required TextEditingController controller,
+    required String label,
+    required String? error,
+    required AppLocalizations loc,
+    bool autofocus = false,
+  }) {
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      obscureText: true,
+      maxLength: 4,
+      autofocus: autofocus,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: loc.pinHint,
+        errorText: error,
+        counterText: '',
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(loc.setPin),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _pinField(
+            controller: _pinController,
+            label: loc.enterPin,
+            error: _pinError,
+            loc: loc,
+            autofocus: true,
+          ),
+          const SizedBox(height: 12),
+          _pinField(
+            controller: _confirmController,
+            label: loc.confirmPin,
+            error: _confirmError,
+            loc: loc,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(loc.cancel),
+        ),
+        ElevatedButton(
+          onPressed: () => _submit(loc),
+          child: Text(loc.set),
+        ),
+      ],
     );
   }
 }
