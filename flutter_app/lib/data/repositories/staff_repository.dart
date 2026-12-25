@@ -143,6 +143,7 @@ class StaffRepository {
     required DateTime date,
     required String paymentMode,
     String? remarks,
+    String? bankAccountId,
   }) async {
     try {
       await _apiClient.post(
@@ -152,6 +153,7 @@ class StaffRepository {
           'amount': amount,
           'date': date.toIso8601String(),
           'payment_mode': paymentMode,
+          if (bankAccountId != null) 'bank_account_id': bankAccountId,
           if (remarks != null) 'remarks': remarks,
         },
       );
@@ -165,6 +167,7 @@ class StaffRepository {
           date: date,
           paymentMode: paymentMode,
           remarks: remarks,
+          bankAccountId: bankAccountId,
         );
         return const Result.success(null);
       }
@@ -353,6 +356,7 @@ class StaffRepository {
     required DateTime date,
     required String paymentMode,
     String? remarks,
+    String? bankAccountId,
   }) async {
     final now = DateTime.now();
     final clientId = const Uuid().v4();
@@ -377,6 +381,7 @@ class StaffRepository {
         amount: amount,
         date: date,
         remarks: effectiveRemarks,
+        bankAccountId: bankAccountId,
       );
     }
 
@@ -405,6 +410,7 @@ class StaffRepository {
         'amount': amount,
         'date': date.toIso8601String(),
         'payment_mode': paymentMode,
+        if (bankAccountId != null) 'bank_account_id': bankAccountId,
         if (remarks != null) 'remarks': remarks,
         'client_id': clientId,
         'updated_at': now.toIso8601String(),
@@ -451,14 +457,11 @@ class StaffRepository {
     required String amount,
     required DateTime date,
     String? remarks,
+    String? bankAccountId,
   }) async {
-    final accounts = await _appDatabase.fetchBankAccounts(
-      isActive: true,
-      limit: 1,
-    );
-    if (accounts.isEmpty) return null;
-
-    final account = accounts.first;
+    if (bankAccountId == null) return null;
+    final account = await _appDatabase.findBankAccountByAnyId(bankAccountId);
+    if (account == null) return null;
     final now = DateTime.now();
     final clientId = const Uuid().v4();
     final accountId =

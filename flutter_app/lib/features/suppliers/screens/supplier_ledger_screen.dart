@@ -14,6 +14,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
 import '../../../shared/widgets/modern_components.dart';
+import '../../../shared/widgets/payment_method_field.dart';
 import '../bloc/supplier_bloc.dart';
 import '../bloc/supplier_event.dart';
 import 'create_supplier_purchase_screen.dart';
@@ -189,12 +190,18 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
     final amountController = TextEditingController();
     final remarksController = TextEditingController();
     DateTime selectedDate = DateTime.now();
+    String paymentMode = 'cash';
+    String? bankAccountId;
 
     final result = await _showPaymentDialog(
       amountController: amountController,
       remarksController: remarksController,
       selectedDate: selectedDate,
       onDateChanged: (date) => selectedDate = date,
+      onMethodChanged: (mode, accountId) {
+        paymentMode = mode;
+        bankAccountId = accountId;
+      },
     );
 
     if (result == true && mounted) {
@@ -204,6 +211,8 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
         amount: amountController.text,
         date: selectedDate,
         remarks: remarksController.text.isEmpty ? null : remarksController.text,
+        paymentMode: paymentMode,
+        bankAccountId: bankAccountId,
       );
 
       if (paymentResult.isSuccess) {
@@ -938,8 +947,11 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
     required TextEditingController remarksController,
     required DateTime selectedDate,
     required ValueChanged<DateTime> onDateChanged,
+    required void Function(String mode, String? bankAccountId) onMethodChanged,
   }) async {
     DateTime date = selectedDate;
+    String mode = 'cash';
+    String? accountId;
     return showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -1012,6 +1024,18 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                   ),
                   maxLines: 2,
                 ),
+                const SizedBox(height: 16),
+                PaymentMethodField(
+                  mode: mode,
+                  bankAccountId: accountId,
+                  onChanged: (newMode, newAccountId) {
+                    setState(() {
+                      mode = newMode;
+                      accountId = newAccountId;
+                    });
+                    onMethodChanged(newMode, newAccountId);
+                  },
+                ),
               ],
             ),
           ),
@@ -1038,6 +1062,15 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(loc.pleaseEnterValidAmount),
+                      backgroundColor: Colors.orange,
+                    ),
+                  );
+                  return;
+                }
+                if (mode == 'bank' && accountId == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(loc.selectBankAccount),
                       backgroundColor: Colors.orange,
                     ),
                   );

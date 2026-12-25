@@ -10,6 +10,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
 import '../../../shared/widgets/modern_components.dart';
+import '../../../shared/widgets/payment_method_field.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/security/permission_service.dart';
@@ -550,6 +551,7 @@ class _SalarySheetState extends State<_SalarySheet> {
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _remarksController = TextEditingController();
   String _paymentMode = 'cash';
+  String? _bankAccountId;
   bool _isSubmitting = false;
 
   @override
@@ -588,6 +590,15 @@ class _SalarySheetState extends State<_SalarySheet> {
       );
       return;
     }
+    if (_paymentMode == 'bank' && _bankAccountId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(loc.selectBankAccount),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
 
     setState(() => _isSubmitting = true);
 
@@ -597,6 +608,7 @@ class _SalarySheetState extends State<_SalarySheet> {
             amount: amountText,
             date: _selectedDate,
             paymentMode: _paymentMode,
+            bankAccountId: _bankAccountId,
             remarks: _remarksController.text.trim().isEmpty
                 ? null
                 : _remarksController.text.trim(),
@@ -723,30 +735,13 @@ class _SalarySheetState extends State<_SalarySheet> {
                 ),
               ),
               const SizedBox(height: 12),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  loc.paymentMode,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: Text(loc.cash),
-                    selected: _paymentMode == 'cash',
-                    onSelected: (_) => setState(() => _paymentMode = 'cash'),
-                  ),
-                  ChoiceChip(
-                    label: Text(loc.bank),
-                    selected: _paymentMode == 'bank',
-                    onSelected: (_) => setState(() => _paymentMode = 'bank'),
-                  ),
-                ],
+              PaymentMethodField(
+                mode: _paymentMode,
+                bankAccountId: _bankAccountId,
+                onChanged: (mode, accountId) => setState(() {
+                  _paymentMode = mode;
+                  _bankAccountId = accountId;
+                }),
               ),
               const SizedBox(height: 12),
               TextField(

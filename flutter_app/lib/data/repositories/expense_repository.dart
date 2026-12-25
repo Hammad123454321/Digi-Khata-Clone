@@ -96,12 +96,14 @@ class ExpenseRepository {
     required DateTime date,
     required String paymentMode,
     String? description,
+    String? bankAccountId,
   }) async {
     final payload = <String, dynamic>{
       'category_id': categoryId,
       'amount': amount,
       'date': date.toIso8601String(),
       'payment_mode': paymentMode,
+      if (bankAccountId != null) 'bank_account_id': bankAccountId,
       if (description != null) 'description': description,
     };
     try {

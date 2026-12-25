@@ -443,6 +443,7 @@ class AppLocalizations {
       'confirm_pin': 'Confirm PIN',
       'pins_do_not_match': 'PINs do not match',
       'incorrect_pin': 'Incorrect PIN',
+      'add_bank_account_to_pay_by_bank': 'Add a bank account to pay by bank',
       'walk_in_customer': 'Walk-in customer',
       'customer_required_for_credit': 'Choose a customer for a credit sale',
       'pin_locked_wait': 'Too many wrong PINs. Try again in {seconds} seconds.',
@@ -1071,6 +1072,8 @@ class AppLocalizations {
       'confirm_pin': 'PIN کی تصدیق کریں',
       'pins_do_not_match': 'PIN آپس میں نہیں ملتے',
       'incorrect_pin': 'غلط PIN',
+      'add_bank_account_to_pay_by_bank':
+          'بینک سے ادائیگی کے لیے بینک اکاؤنٹ شامل کریں',
       'walk_in_customer': 'عام گاہک',
       'customer_required_for_credit': 'ادھار فروخت کے لیے گاہک منتخب کریں',
       'pin_locked_wait':
@@ -1721,6 +1724,7 @@ class AppLocalizations {
       'confirm_pin': 'تأكيد PIN',
       'pins_do_not_match': 'رمزا PIN غير متطابقين',
       'incorrect_pin': 'رمز PIN غير صحيح',
+      'add_bank_account_to_pay_by_bank': 'أضف حساباً بنكياً للدفع عبر البنك',
       'walk_in_customer': 'عميل عابر',
       'customer_required_for_credit': 'اختر عميلاً للبيع الآجل',
       'pin_locked_wait':
@@ -2338,6 +2342,8 @@ class AppLocalizations {
   String get confirmPin => translate('confirm_pin');
   String get pinsDoNotMatch => translate('pins_do_not_match');
   String get incorrectPin => translate('incorrect_pin');
+  String get addBankAccountToPayByBank =>
+      translate('add_bank_account_to_pay_by_bank');
   String get walkInCustomer => translate('walk_in_customer');
   String get customerRequiredForCredit =>
       translate('customer_required_for_credit');

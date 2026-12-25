@@ -125,6 +125,8 @@ class CustomerRepository {
     String? invoiceId,
     String? remarks,
     String? clientRequestId,
+    String paymentMode = 'cash',
+    String? bankAccountId,
   }) async {
     final normalizedRequestId = clientRequestId?.trim();
     final effectiveRequestId =
@@ -141,6 +143,8 @@ class CustomerRepository {
           'client_request_id': effectiveRequestId,
           if (invoiceId != null) 'invoice_id': invoiceId,
           if (remarks != null) 'remarks': remarks,
+          'payment_mode': paymentMode,
+          if (bankAccountId != null) 'bank_account_id': bankAccountId,
         },
       );
 
@@ -171,6 +175,10 @@ class CustomerRepository {
           referenceId: invoiceId,
           referenceType: invoiceId != null ? 'invoice' : null,
           remarks: remarks,
+          extra: {
+            'payment_mode': paymentMode,
+            if (bankAccountId != null) 'bank_account_id': bankAccountId,
+          },
         );
         return const Result.success(null);
       }
@@ -448,9 +456,8 @@ class CustomerRepository {
   /// True when the entry is the original receivable/invoice-creation record
   /// rather than a payment received against it.
   static bool _isReceivableEntry(Map<String, dynamic> txn) {
-    final type = (txn['transaction_type'] ?? txn['type'] ?? '')
-        .toString()
-        .toLowerCase();
+    final type =
+        (txn['transaction_type'] ?? txn['type'] ?? '').toString().toLowerCase();
     if (type.isEmpty) return false;
     const receivableMarkers = {
       'credit',
@@ -616,6 +623,7 @@ class CustomerRepository {
     String? referenceId,
     String? referenceType,
     String? remarks,
+    Map<String, dynamic> extra = const {},
   }) async {
     final now = DateTime.now();
     final normalizedClientId = (clientId != null && clientId.trim().isNotEmpty)
@@ -651,6 +659,7 @@ class CustomerRepository {
         if (referenceId != null) 'reference_id': referenceId,
         if (referenceType != null) 'reference_type': referenceType,
         if (remarks != null) 'remarks': remarks,
+        ...extra,
         'client_id': normalizedClientId,
         'updated_at': now.toIso8601String(),
       },
@@ -854,8 +863,7 @@ class CustomerRepository {
     for (final transaction in transactions) {
       final key = _transactionDedupeKey(transaction);
       final existing = bestByKey[key];
-      if (existing == null ||
-          _shouldPreferTransaction(transaction, existing)) {
+      if (existing == null || _shouldPreferTransaction(transaction, existing)) {
         bestByKey[key] = transaction;
       }
     }

@@ -6,6 +6,7 @@ import '../../../shared/mixins/locale_aware_form_mixin.dart';
 import '../../../shared/models/expense_model.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/payment_method_field.dart';
 import '../../../shared/utils/validators.dart' show ReactiveValidators;
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -117,8 +118,7 @@ class _ExpenseForm extends StatefulWidget {
   State<_ExpenseForm> createState() => _ExpenseFormState();
 }
 
-class _ExpenseFormState extends State<_ExpenseForm>
-    with LocaleAwareFormMixin {
+class _ExpenseFormState extends State<_ExpenseForm> with LocaleAwareFormMixin {
   late final FormGroup _form;
   bool _isSubmitting = false;
 
@@ -143,6 +143,7 @@ class _ExpenseFormState extends State<_ExpenseForm>
         value: widget.initialPaymentMode == 'bank' ? 'bank' : 'cash',
         validators: [Validators.required],
       ),
+      'bankAccountId': FormControl<String>(),
       'description': FormControl<String>(),
     });
 
@@ -161,6 +162,17 @@ class _ExpenseFormState extends State<_ExpenseForm>
       _form.markAllAsTouched();
       return;
     }
+    final paymentMode = _form.control('paymentMode').value as String;
+    final bankAccountId = _form.control('bankAccountId').value as String?;
+    if (paymentMode == 'bank' && bankAccountId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.selectBankAccount),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
 
     setState(() => _isSubmitting = true);
 
@@ -169,7 +181,8 @@ class _ExpenseFormState extends State<_ExpenseForm>
             categoryId: _form.control('categoryId').value as String,
             amount: _form.control('amount').value as String,
             date: _form.control('date').value as DateTime,
-            paymentMode: _form.control('paymentMode').value as String,
+            paymentMode: paymentMode,
+            bankAccountId: paymentMode == 'bank' ? bankAccountId : null,
             description: _form.control('description').value as String?,
           ),
         );
@@ -369,16 +382,15 @@ class _ExpenseFormState extends State<_ExpenseForm>
                 },
               ),
               const SizedBox(height: 16),
-              ReactiveDropdownField<String>(
-                formControlName: 'paymentMode',
-                decoration: InputDecoration(
-                  labelText: loc.paymentMode,
-                  prefixIcon: const Icon(Icons.payment),
+              ReactiveFormConsumer(
+                builder: (context, form, _) => PaymentMethodField(
+                  mode: form.control('paymentMode').value as String,
+                  bankAccountId: form.control('bankAccountId').value as String?,
+                  onChanged: (mode, accountId) {
+                    form.control('paymentMode').value = mode;
+                    form.control('bankAccountId').value = accountId;
+                  },
                 ),
-                items: [
-                  DropdownMenuItem(value: 'cash', child: Text(loc.cash)),
-                  DropdownMenuItem(value: 'bank', child: Text(loc.bank)),
-                ],
               ),
               const SizedBox(height: 16),
               ReactiveTextField(

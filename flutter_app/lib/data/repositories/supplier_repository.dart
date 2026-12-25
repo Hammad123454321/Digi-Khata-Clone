@@ -124,6 +124,8 @@ class SupplierRepository {
     required String amount,
     required DateTime date,
     String? remarks,
+    String paymentMode = 'cash',
+    String? bankAccountId,
   }) async {
     try {
       final response = await _apiClient.post(
@@ -132,6 +134,8 @@ class SupplierRepository {
           'amount': amount,
           'date': date.toIso8601String(),
           if (remarks != null) 'remarks': remarks,
+          'payment_mode': paymentMode,
+          if (bankAccountId != null) 'bank_account_id': bankAccountId,
         },
       );
 
@@ -155,6 +159,10 @@ class SupplierRepository {
           amount: amount,
           date: date,
           remarks: remarks,
+          extra: {
+            'payment_mode': paymentMode,
+            if (bankAccountId != null) 'bank_account_id': bankAccountId,
+          },
         );
         return const Result.success(null);
       }
@@ -358,6 +366,7 @@ class SupplierRepository {
     required DateTime date,
     List<Map<String, dynamic>>? items,
     String? remarks,
+    Map<String, dynamic> extra = const {},
   }) async {
     final now = DateTime.now();
     final clientId = const Uuid().v4();
@@ -388,6 +397,7 @@ class SupplierRepository {
         'date': date.toIso8601String(),
         if (items != null) 'items': items,
         if (remarks != null) 'remarks': remarks,
+        ...extra,
         'client_id': clientId,
         'updated_at': now.toIso8601String(),
       },

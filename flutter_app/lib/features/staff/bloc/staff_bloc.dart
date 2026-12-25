@@ -66,6 +66,7 @@ class StaffBloc extends Bloc<StaffEvent, StaffState> {
       amount: event.amount,
       date: event.date,
       paymentMode: event.paymentMode,
+      bankAccountId: event.bankAccountId,
       remarks: event.remarks,
     );
 

@@ -21,6 +21,7 @@ import '../../../data/repositories/reminder_repository.dart';
 import '../../../shared/models/customer_model.dart';
 import '../../../shared/models/invoice_model.dart';
 import '../../../shared/theme/app_theme.dart';
+import '../../../shared/widgets/payment_method_field.dart';
 import '../../../shared/utils/customer_statement_pdf_builder.dart';
 import '../../../shared/utils/invoice_pdf_builder.dart';
 import '../../../shared/utils/payment_receipt_pdf_builder.dart';
@@ -324,6 +325,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
         invoiceId: result['invoice_id']?.toString(),
         remarks: remarksController.text.isEmpty ? null : remarksController.text,
         clientRequestId: requestId,
+        paymentMode: result['payment_mode']?.toString() ?? 'cash',
+        bankAccountId: result['bank_account_id']?.toString(),
       )
           .whenComplete(() {
         if (mounted) {
@@ -3580,6 +3583,8 @@ class _PaymentDialog extends StatefulWidget {
 class _PaymentDialogState extends State<_PaymentDialog> {
   late DateTime _selectedDate;
   String? _selectedInvoiceId;
+  String _paymentMode = 'cash';
+  String? _bankAccountId;
   List<InvoiceModel> _unpaidInvoices = [];
   bool _isLoadingInvoices = false;
   final InvoiceRepository _invoiceRepository = getIt<InvoiceRepository>();
@@ -3795,6 +3800,18 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                 ),
                 maxLines: 2,
               ),
+              // The method is fixed once recorded; only new payments choose it.
+              if (widget.enableInvoiceSelection) ...[
+                const SizedBox(height: 16),
+                PaymentMethodField(
+                  mode: _paymentMode,
+                  bankAccountId: _bankAccountId,
+                  onChanged: (mode, accountId) => setState(() {
+                    _paymentMode = mode;
+                    _bankAccountId = accountId;
+                  }),
+                ),
+              ],
             ],
           ),
         ),
@@ -3826,8 +3843,19 @@ class _PaymentDialogState extends State<_PaymentDialog> {
               );
               return;
             }
+            if (_paymentMode == 'bank' && _bankAccountId == null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(loc.selectBankAccount),
+                  backgroundColor: Colors.orange,
+                ),
+              );
+              return;
+            }
             Navigator.of(context).pop({
               'invoice_id': _selectedInvoiceId,
+              'payment_mode': _paymentMode,
+              'bank_account_id': _bankAccountId,
             });
           },
           style: ElevatedButton.styleFrom(

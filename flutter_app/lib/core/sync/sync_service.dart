@@ -592,6 +592,7 @@ class SyncService {
       'date': payload['date'],
       'client_request_id': clientId ?? payload['client_request_id'],
       if (payload['remarks'] != null) 'remarks': payload['remarks'],
+      ...await _paymentMethodFields(payload),
     };
     if (referenceType == 'invoice' && payload['reference_id'] != null) {
       requestBody['invoice_id'] = payload['reference_id'];
@@ -1033,6 +1034,7 @@ class SyncService {
       'amount': payload['amount'],
       'date': payload['date'],
       if (payload['remarks'] != null) 'remarks': payload['remarks'],
+      if (transactionType == 'payment') ...await _paymentMethodFields(payload),
     };
 
     if (transactionType == 'purchase') {
@@ -1423,8 +1425,7 @@ class SyncService {
         'amount': payload['amount'],
         'date': payload['date'],
         if (payload['remarks'] != null) 'remarks': payload['remarks'],
-        if (payload['payment_mode'] != null)
-          'payment_mode': payload['payment_mode'],
+        ...await _paymentMethodFields(payload),
       },
     );
 
@@ -2798,6 +2799,11 @@ class SyncService {
     Map<String, dynamic> data,
   ) async {
     final payload = Map<String, dynamic>.from(data);
+    final bankAccountId = payload['bank_account_id']?.toString();
+    if (bankAccountId != null && bankAccountId.isNotEmpty) {
+      payload['bank_account_id'] =
+          await _resolveBankAccountServerId(bankAccountId);
+    }
     final categoryId = payload['category_id']?.toString();
     if (categoryId != null && categoryId.isNotEmpty) {
       final localCategory = await _appDatabase.findExpenseCategoryByAnyId(
@@ -2812,6 +2818,21 @@ class SyncService {
       }
     }
     return payload;
+  }
+
+  /// Payment method fields of a queued payment, with a locally created bank
+  /// account swapped for its server id.
+  Future<Map<String, dynamic>> _paymentMethodFields(
+    Map<String, dynamic> payload,
+  ) async {
+    final mode = payload['payment_mode']?.toString();
+    if (mode == null) return const {};
+    final bankAccountId = payload['bank_account_id']?.toString();
+    return {
+      'payment_mode': mode,
+      if (mode == 'bank' && bankAccountId != null && bankAccountId.isNotEmpty)
+        'bank_account_id': await _resolveBankAccountServerId(bankAccountId),
+    };
   }
 
   Future<String> _resolveBankAccountServerId(String accountId) async {
