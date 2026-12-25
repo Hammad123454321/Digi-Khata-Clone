@@ -7,6 +7,7 @@ import '../../core/utils/result.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/database/app_database.dart';
 import '../../core/sync/sync_queue.dart';
+import '../../core/utils/date_utils.dart';
 import '../../shared/models/expense_model.dart';
 
 /// Expense Repository
@@ -157,7 +158,7 @@ class ExpenseRepository {
         queryParams['start_date'] = startDate.toIso8601String();
       }
       if (endDate != null) {
-        queryParams['end_date'] = endDate.toIso8601String();
+        queryParams['end_date'] = AppDateUtils.formatEndOfDayForApi(endDate);
       }
       if (categoryId != null) {
         queryParams['category_id'] = categoryId;
@@ -199,7 +200,7 @@ class ExpenseRepository {
         '${ApiConstants.expenses}/summary',
         data: {
           'start_date': startDate.toIso8601String(),
-          'end_date': endDate.toIso8601String(),
+          'end_date': AppDateUtils.formatEndOfDayForApi(endDate),
         },
       );
 

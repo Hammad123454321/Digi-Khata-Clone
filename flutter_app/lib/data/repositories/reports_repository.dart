@@ -17,16 +17,10 @@ class ReportsRepository {
   final ApiClient _apiClient;
   final AppDatabase _appDatabase;
 
-  /// Ensure the end bound covers the whole calendar day so same-day records
-  /// (e.g. an invoice created earlier today) are never excluded by a midnight
-  /// boundary.
+  /// Inclusive end bound: the last instant of [end]'s calendar day. The API
+  /// filters with `<= end`, so a midnight bound would drop that whole day and
+  /// a time-of-day bound would drop anything recorded after the screen opened.
   DateTime _endOfDay(DateTime end) {
-    if (end.hour != 0 ||
-        end.minute != 0 ||
-        end.second != 0 ||
-        end.millisecond != 0) {
-      return end;
-    }
     return DateTime(end.year, end.month, end.day, 23, 59, 59, 999);
   }
 
@@ -67,9 +61,9 @@ class ReportsRepository {
         ApiConstants.reportsCashFlow,
         queryParameters: {
           'start_date': startDate.toIso8601String(),
-          'end_date': endDate.toIso8601String(),
+          'end_date': _endOfDay(endDate).toIso8601String(),
           'start_datetime': startDate.toIso8601String(),
-          'end_datetime': endDate.toIso8601String(),
+          'end_datetime': _endOfDay(endDate).toIso8601String(),
         },
       );
 
@@ -93,9 +87,9 @@ class ReportsRepository {
         ApiConstants.reportsExpenses,
         queryParameters: {
           'start_date': startDate.toIso8601String(),
-          'end_date': endDate.toIso8601String(),
+          'end_date': _endOfDay(endDate).toIso8601String(),
           'start_datetime': startDate.toIso8601String(),
-          'end_datetime': endDate.toIso8601String(),
+          'end_datetime': _endOfDay(endDate).toIso8601String(),
         },
       );
 
@@ -119,9 +113,9 @@ class ReportsRepository {
         ApiConstants.reportsStock,
         queryParameters: {
           'start_date': startDate.toIso8601String(),
-          'end_date': endDate.toIso8601String(),
+          'end_date': _endOfDay(endDate).toIso8601String(),
           'start_datetime': startDate.toIso8601String(),
-          'end_datetime': endDate.toIso8601String(),
+          'end_datetime': _endOfDay(endDate).toIso8601String(),
         },
       );
 
@@ -145,9 +139,9 @@ class ReportsRepository {
         ApiConstants.reportsProfitLoss,
         queryParameters: {
           'start_date': startDate.toIso8601String(),
-          'end_date': endDate.toIso8601String(),
+          'end_date': _endOfDay(endDate).toIso8601String(),
           'start_datetime': startDate.toIso8601String(),
-          'end_datetime': endDate.toIso8601String(),
+          'end_datetime': _endOfDay(endDate).toIso8601String(),
         },
       );
 
