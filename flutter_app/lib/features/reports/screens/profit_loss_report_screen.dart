@@ -121,9 +121,17 @@ class _ProfitLossReportScreenState extends State<ProfitLossReportScreen> {
             report['total_expenses']?.toString() ?? '0',
           ) ??
           0;
-      final grossProfit = totalRevenue - totalExpenses;
+      // The server's net profit deducts the cost of goods sold; revenue minus
+      // expenses would count stock purchases as profit. The offline report has
+      // no costs, so it can only fall back to that.
+      final netProfit =
+          double.tryParse(report['net_profit']?.toString() ?? '') ??
+              totalRevenue - totalExpenses;
+      final grossProfit = double.tryParse(
+        report['total_profit']?.toString() ?? '',
+      );
       final profitMargin = totalRevenue > 0
-          ? (grossProfit / totalRevenue * 100).toStringAsFixed(1)
+          ? (netProfit / totalRevenue * 100).toStringAsFixed(1)
           : '0.0';
 
       final revenueBreakdown = JsonUtils.asMap(report['revenue_breakdown']);
@@ -195,13 +203,22 @@ class _ProfitLossReportScreenState extends State<ProfitLossReportScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    CurrencyUtils.formatCurrency(grossProfit),
+                    CurrencyUtils.formatCurrency(netProfit),
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: grossProfit >= 0 ? AppTheme.successColor : AppTheme.errorColor,
+                      color: netProfit >= 0
+                          ? AppTheme.successColor
+                          : AppTheme.errorColor,
                     ),
                   ),
                   const SizedBox(height: 4),
+                  if (grossProfit != null)
+                    Text(
+                      '${loc.grossProfit}: ${CurrencyUtils.formatCurrency(grossProfit)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   Text(
                     loc.profitMarginLabel.replaceAll('{percent}', profitMargin),
                     style: theme.textTheme.bodySmall?.copyWith(
