@@ -11,6 +11,7 @@ from app.models.customer import Customer, CustomerTransaction, CustomerBalance
 from app.models.bank import BankAccount
 from app.services.money import move_money, resolve_bank_account, undo_money
 from app.core.logging import get_logger
+from app.core.phone import name_or_phone_filter
 
 logger = get_logger(__name__)
 
@@ -112,12 +113,7 @@ class CustomerService:
         if is_active is not None:
             query = query.find(Customer.is_active == is_active)
         if search:
-            # MongoDB regex for case-insensitive search
-            import re
-            search_regex = re.compile(re.escape(search), re.IGNORECASE)
-            # Name only: phone is stored encrypted, so a regex over it would
-            # match ciphertext (false positives) rather than the number.
-            query = query.find(Customer.name == search_regex)
+            query = query.find(name_or_phone_filter(Customer, search))
 
         customers = await query.sort("+name").skip(offset).limit(limit).to_list()
         # Note: balances for each customer are resolved at the API layer when needed,

@@ -7,7 +7,7 @@ from beanie import Indexed, PydanticObjectId
 from pymongo import IndexModel
 
 from app.models.base import BaseModel
-from app.core.security import encrypt_data, decrypt_data
+from app.core.security import encrypt_data, decrypt_data, phone_lookup_hash
 
 
 class Customer(BaseModel):
@@ -16,6 +16,7 @@ class Customer(BaseModel):
     business_id: Indexed(PydanticObjectId, )
     name: Indexed(str, )
     phone: Optional[str] = Field(default=None)  # Encrypted phone
+    phone_hash: Optional[str] = None  # Keyed hash of the number, for exact search
     email: Optional[str] = Field(default=None)  # Encrypted email
     address: Optional[str] = None
     is_active: bool = Field(default=True)
@@ -23,6 +24,7 @@ class Customer(BaseModel):
     class Settings:
         name = "customers"
         indexes = [
+            [("business_id", 1), ("phone_hash", 1)],
             [("business_id", 1)],
             [("name", 1)],
             [("business_id", 1), ("name", 1)],
@@ -33,6 +35,7 @@ class Customer(BaseModel):
         """Set encrypted phone."""
         if phone:
             self.phone = encrypt_data(phone)
+            self.phone_hash = phone_lookup_hash(phone)
     
     def get_phone(self) -> Optional[str]:
         """Get decrypted phone."""

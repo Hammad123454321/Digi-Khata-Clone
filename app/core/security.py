@@ -1,6 +1,9 @@
 """Security utilities for authentication and encryption."""
 import base64
 import binascii
+import hashlib
+import hmac
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -80,6 +83,33 @@ def decrypt_data(encrypted_data: str) -> str:
         return _get_fernet().decrypt(token).decode()
     except (InvalidToken, binascii.Error, ValueError):
         return encrypted_data
+
+
+def phone_lookup_hash(phone: Optional[str]) -> Optional[str]:
+    """Keyed hash of a phone number, for exact-match search on encrypted phones.
+
+    The number is reduced to its E.164 form first, so "0300 1234567" and
+    "+92 300 1234567" give the same hash. The key is derived from
+    ENCRYPTION_KEY, so the hash reveals nothing without it; it changes if
+    that key changes, like the encrypted value itself.
+    """
+    from app.core.exceptions import ValidationError
+    from app.core.phone import normalize_phone_number
+
+    if not phone or not phone.strip():
+        return None
+    try:
+        canonical = normalize_phone_number(phone)
+    except ValidationError:
+        canonical = re.sub(r"\D", "", phone)
+        if not canonical:
+            return None
+    key = hmac.new(
+        (settings.ENCRYPTION_KEY or settings.SECRET_KEY).encode(),
+        b"phone-lookup-v1",
+        hashlib.sha256,
+    ).digest()
+    return hmac.new(key, canonical.encode(), hashlib.sha256).hexdigest()
 
 
 def generate_encryption_key() -> str:

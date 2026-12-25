@@ -13,6 +13,7 @@ from app.models.business import Business
 from app.core.security import create_access_token
 from app.core.redis_client import close_redis, get_redis
 from app.core.migrations import (
+    backfill_phone_hashes,
     prepare_business_owner_phone,
     prepare_device_indexes,
     prepare_invoice_indexes,
@@ -38,6 +39,7 @@ async def init_test_database():
     await prepare_device_indexes(database)
     await prepare_invoice_indexes(database)
     await prepare_business_owner_phone(database)
+    await backfill_phone_hashes(database)
     await init_beanie(
         database=database,
         document_models=models_list,

@@ -124,3 +124,24 @@ async def prepare_business_owner_phone(database: AsyncIOMotorDatabase) -> None:
             "owner_user_id": {"$type": "objectId"},
         },
     )
+
+
+async def backfill_phone_hashes(database: AsyncIOMotorDatabase) -> None:
+    """Give contacts saved before phone search existed their phone hash."""
+    from app.core.security import decrypt_data, phone_lookup_hash
+
+    for collection in ("customers", "suppliers"):
+        if collection not in await database.list_collection_names():
+            continue
+        rows = database[collection]
+        filled = 0
+        async for row in rows.find(
+            {"phone": {"$nin": [None, ""]}, "phone_hash": None}, {"phone": 1}
+        ):
+            await rows.update_one(
+                {"_id": row["_id"]},
+                {"$set": {"phone_hash": phone_lookup_hash(decrypt_data(row["phone"])) or ""}},
+            )
+            filled += 1
+        if filled:
+            logger.info("phone_hash_backfilled", collection=collection, count=filled)

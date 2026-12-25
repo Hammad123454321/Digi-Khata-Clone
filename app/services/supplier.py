@@ -9,6 +9,7 @@ from app.core.exceptions import NotFoundError, BusinessLogicError, ValidationErr
 from app.core.validators import validate_positive_amount
 from app.models.supplier import Supplier, SupplierTransaction, SupplierBalance
 from app.core.logging import get_logger
+from app.core.phone import name_or_phone_filter
 from app.services.money import ensure_bank_funds, move_money, resolve_bank_account
 
 logger = get_logger(__name__)
@@ -133,11 +134,7 @@ class SupplierService:
         if is_active is not None:
             query = query.find(Supplier.is_active == is_active)
         if search:
-            import re
-            search_regex = re.compile(re.escape(search), re.IGNORECASE)
-            # Name only: phone is stored encrypted, so a regex over it would
-            # match ciphertext (false positives) rather than the number.
-            query = query.find(Supplier.name == search_regex)
+            query = query.find(name_or_phone_filter(Supplier, search))
 
         suppliers = await query.sort("+name").skip(offset).limit(limit).to_list()
 
