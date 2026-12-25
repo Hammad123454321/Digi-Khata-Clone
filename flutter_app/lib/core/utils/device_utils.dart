@@ -15,46 +15,30 @@ class DeviceUtils {
   static const String _deviceNameKey = 'device_name';
 
   /// Get unique device ID
+  ///
+  /// Android has no per-install identifier in device_info_plus (its `id` is
+  /// the OS build ID, shared by every phone on the same firmware), so Android,
+  /// web and desktop use a UUID kept in preferences.
   static Future<String> getDeviceId() async {
-    // Web platform
-    if (kIsWeb) {
-      final prefs = getIt<SharedPreferences>();
-      String? deviceId = prefs.getString(_deviceIdKey);
-      if (deviceId == null || deviceId.isEmpty) {
-        deviceId = 'web_${_uuid.v4()}';
-        await prefs.setString(_deviceIdKey, deviceId);
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        final iosInfo = await _deviceInfo.iosInfo;
+        final vendorId = iosInfo.identifierForVendor;
+        if (vendorId != null && vendorId.isNotEmpty) {
+          return vendorId;
+        }
+      } catch (_) {
+        // Fall through to the stored UUID.
       }
-      return deviceId;
     }
 
-    // Mobile/Desktop platforms
-    try {
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        final androidInfo = await _deviceInfo.androidInfo;
-        return androidInfo.id;
-      } else if (defaultTargetPlatform == TargetPlatform.iOS) {
-        final iosInfo = await _deviceInfo.iosInfo;
-        return iosInfo.identifierForVendor ?? _uuid.v4();
-      } else {
-        // For other platforms (Windows, macOS, Linux), use stored UUID
-        final prefs = getIt<SharedPreferences>();
-        String? deviceId = prefs.getString(_deviceIdKey);
-        if (deviceId == null || deviceId.isEmpty) {
-          deviceId = _uuid.v4();
-          await prefs.setString(_deviceIdKey, deviceId);
-        }
-        return deviceId;
-      }
-    } catch (e) {
-      // Fallback: generate and store UUID
-      final prefs = getIt<SharedPreferences>();
-      String? deviceId = prefs.getString(_deviceIdKey);
-      if (deviceId == null || deviceId.isEmpty) {
-        deviceId = _uuid.v4();
-        await prefs.setString(_deviceIdKey, deviceId);
-      }
-      return deviceId;
+    final prefs = getIt<SharedPreferences>();
+    var deviceId = prefs.getString(_deviceIdKey);
+    if (deviceId == null || deviceId.isEmpty) {
+      deviceId = kIsWeb ? 'web_${_uuid.v4()}' : _uuid.v4();
+      await prefs.setString(_deviceIdKey, deviceId);
     }
+    return deviceId;
   }
 
   /// Get device name
