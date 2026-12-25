@@ -9,6 +9,7 @@ from app.api.dependencies import (
     get_current_business,
     get_current_membership,
 )
+from app.core.exceptions import NotFoundError
 from app.models.user import User, UserMembership
 from app.models.business import Business
 from app.schemas.business import BusinessCreate, BusinessUpdate, BusinessResponse
@@ -16,6 +17,40 @@ from app.services.business import business_service
 from app.services.rbac import rbac_service
 
 router = APIRouter(prefix="/businesses", tags=["Businesses"])
+
+
+def _business_response(business: Business, access: dict) -> BusinessResponse:
+    """The API shape of ``business`` as the member with ``access`` sees it."""
+    return BusinessResponse(
+        id=str(business.id),
+        name=business.name,
+        phone=business.phone,
+        owner_name=business.owner_name,
+        email=business.get_email(),
+        address=business.address,
+        area=business.area,
+        city=business.city,
+        business_category=business.business_category,
+        is_active=business.is_active,
+        language_preference=business.language_preference,
+        max_devices=business.max_devices,
+        business_type=business.business_type,
+        custom_business_type=business.custom_business_type,
+        timezone=business.timezone,
+        legacy_role=access.get("legacy_role"),
+        role_id=access.get("role_id"),
+        role_name=access.get("role_name"),
+        permissions=access.get("permissions"),
+    )
+
+
+def _require_selected(business_id: str, current_business: Business) -> None:
+    """The path must name the business the request selected.
+
+    Otherwise a request for one shop would read or change another.
+    """
+    if business_id != str(current_business.id):
+        raise NotFoundError("Business not found")
 
 
 @router.post("", response_model=BusinessResponse, status_code=201)
@@ -40,27 +75,8 @@ async def create_business(
         custom_business_type=data.custom_business_type,
         timezone=data.timezone,
     )
-    # Convert ObjectId to string for response
-    return BusinessResponse(
-        id=str(business.id),
-        name=business.name,
-        phone=business.phone,
-        owner_name=business.owner_name,
-        email=business.email,
-        address=business.address,
-        area=business.area,
-        city=business.city,
-        business_category=business.business_category,
-        is_active=business.is_active,
-        language_preference=business.language_preference,
-        max_devices=business.max_devices,
-        business_type=business.business_type,
-        custom_business_type=business.custom_business_type,
-        timezone=business.timezone,
-        legacy_role="owner",
-        role_id=None,
-        role_name=None,
-        permissions={"*": "manage"},
+    return _business_response(
+        business, {"legacy_role": "owner", "permissions": {"*": "manage"}}
     )
 
 
@@ -89,29 +105,7 @@ async def list_businesses(
         if not business:
             continue
         access_payload = await rbac_service.build_business_access_payload(membership)
-        responses.append(
-            BusinessResponse(
-                id=str(business.id),
-                name=business.name,
-                phone=business.phone,
-                owner_name=business.owner_name,
-                email=business.email,
-                address=business.address,
-                area=business.area,
-                city=business.city,
-                business_category=business.business_category,
-                is_active=business.is_active,
-                language_preference=business.language_preference,
-                max_devices=business.max_devices,
-                business_type=business.business_type,
-                custom_business_type=business.custom_business_type,
-                timezone=business.timezone,
-                legacy_role=access_payload.get("legacy_role"),
-                role_id=access_payload.get("role_id"),
-                role_name=access_payload.get("role_name"),
-                permissions=access_payload.get("permissions"),
-            )
-        )
+        responses.append(_business_response(business, access_payload))
     return responses
 
 
@@ -122,29 +116,9 @@ async def get_business(
     membership: UserMembership = Depends(get_current_membership),
 ):
     """Get business details."""
+    _require_selected(business_id, current_business)
     access_payload = await rbac_service.build_business_access_payload(membership)
-    # Convert ObjectId to string for response
-    return BusinessResponse(
-        id=str(current_business.id),
-        name=current_business.name,
-        phone=current_business.phone,
-        owner_name=current_business.owner_name,
-        email=current_business.email,
-        address=current_business.address,
-        area=current_business.area,
-        city=current_business.city,
-        business_category=current_business.business_category,
-        is_active=current_business.is_active,
-        language_preference=current_business.language_preference,
-        max_devices=current_business.max_devices,
-        business_type=current_business.business_type,
-        custom_business_type=current_business.custom_business_type,
-        timezone=current_business.timezone,
-        legacy_role=access_payload.get("legacy_role"),
-        role_id=access_payload.get("role_id"),
-        role_name=access_payload.get("role_name"),
-        permissions=access_payload.get("permissions"),
-    )
+    return _business_response(current_business, access_payload)
 
 
 @router.patch("/{business_id}", response_model=BusinessResponse)
@@ -155,6 +129,7 @@ async def update_business(
     membership: UserMembership = Depends(get_current_membership),
 ):
     """Update business."""
+    _require_selected(business_id, current_business)
     access_payload = await rbac_service.build_business_access_payload(membership)
     business = await business_service.update_business(
         business_id=str(current_business.id),
@@ -169,28 +144,7 @@ async def update_business(
         max_devices=data.max_devices,
         timezone=data.timezone,
     )
-    # Convert ObjectId to string for response
-    return BusinessResponse(
-        id=str(business.id),
-        name=business.name,
-        phone=business.phone,
-        owner_name=business.owner_name,
-        email=business.email,
-        address=business.address,
-        area=business.area,
-        city=business.city,
-        business_category=business.business_category,
-        is_active=business.is_active,
-        language_preference=business.language_preference,
-        max_devices=business.max_devices,
-        business_type=business.business_type,
-        custom_business_type=business.custom_business_type,
-        timezone=business.timezone,
-        legacy_role=access_payload.get("legacy_role"),
-        role_id=access_payload.get("role_id"),
-        role_name=access_payload.get("role_name"),
-        permissions=access_payload.get("permissions"),
-    )
+    return _business_response(business, access_payload)
 
 
 @router.post("/{business_id}/set-default", response_model=dict)

@@ -52,9 +52,8 @@ class Business(BaseModel):
         ]
 
     def set_email(self, email: str) -> None:
-        """Set encrypted email."""
-        if email:
-            self.email = encrypt_data(email)
+        """Set encrypted email; an empty value removes it."""
+        self.email = encrypt_data(email) if email else None
     
     def get_email(self) -> Optional[str]:
         """Get decrypted email."""
