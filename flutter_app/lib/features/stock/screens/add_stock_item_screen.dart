@@ -6,14 +6,19 @@ import '../../../shared/theme/app_spacing.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/utils/validators.dart' show ReactiveValidators;
+import '../../../core/security/permission_service.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../bloc/stock_bloc.dart';
 import '../bloc/stock_event.dart';
 import '../bloc/stock_state.dart';
+import '../../../shared/models/stock_item_model.dart';
 
+/// Creates a stock item, or edits [item] when one is given.
 class AddStockItemScreen extends StatefulWidget {
-  const AddStockItemScreen({super.key});
+  const AddStockItemScreen({super.key, this.item});
+
+  final StockItemModel? item;
 
   @override
   State<AddStockItemScreen> createState() => _AddStockItemScreenState();
@@ -51,6 +56,70 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
 
   bool _isLoading = false;
 
+  static const _units = ['pcs', 'kg', 'liter', 'meter', 'box', 'pack'];
+
+  bool get _isEditing => widget.item != null;
+
+  /// Whether this member sees real purchase prices. The server masks them
+  /// as 0.00 otherwise, so an edit must not send that masked value back.
+  bool _canSeeCost = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final item = widget.item;
+    if (item != null) {
+      _form.control('name').value = item.name;
+      _form.control('purchasePrice').value = item.purchasePrice;
+      _form.control('salePrice').value = item.salePrice;
+      _form.control('unit').value =
+          _units.contains(item.unit) ? item.unit : 'pcs';
+      _form.control('minStockThreshold').value = item.minStockThreshold ?? '';
+      _form.control('description').value = item.description;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final canSeeCost = PermissionService.canAccess(
+      context,
+      resource: 'purchase_price',
+      action: 'view',
+    );
+    if (_isEditing && !canSeeCost && _canSeeCost) {
+      _form.control('purchasePrice')
+        ..clearValidators()
+        ..updateValueAndValidity();
+    }
+    _canSeeCost = canSeeCost;
+  }
+
+  /// The trimmed value of [name] when it differs from [initial], else null.
+  String? _changed(String name, String? initial) {
+    final value = (_form.control(name).value as String?)?.trim() ?? '';
+    return value == (initial?.trim() ?? '') ? null : value;
+  }
+
+  void _submitEdit(StockItemModel item) {
+    final threshold = _changed('minStockThreshold', item.minStockThreshold);
+    context.read<StockBloc>().add(
+          UpdateStockItemEvent(
+            itemId: item.id,
+            name: _changed('name', item.name),
+            purchasePrice: !_canSeeCost
+                ? null
+                : _changed('purchasePrice', item.purchasePrice),
+            salePrice: _changed('salePrice', item.salePrice),
+            unit: _changed('unit', item.unit),
+            description: _changed('description', item.description),
+            minStockThreshold:
+                threshold == null || threshold.isEmpty ? null : threshold,
+            clearMinStockThreshold: threshold != null && threshold.isEmpty,
+          ),
+        );
+  }
+
   /// Treat a blank numeric field as "0" for the API payload.
   String _normalizedNumber(String? value) {
     final trimmed = value?.trim() ?? '';
@@ -66,6 +135,11 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
     if (_isLoading) return;
     if (_form.valid) {
       setState(() => _isLoading = true);
+      final item = widget.item;
+      if (item != null) {
+        _submitEdit(item);
+        return;
+      }
       context.read<StockBloc>().add(
             CreateStockItemEvent(
               name: _form.control('name').value as String,
@@ -90,10 +164,13 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final loc = AppLocalizations.of(context)!;
+    final showCost = !_isEditing || _canSeeCost;
     relocalizeIfNeeded(loc, () {
       _form.control('purchasePrice').setValidators([
-        Validators.required,
-        ReactiveValidators.amount(loc.purchasePrice, loc),
+        if (showCost) ...[
+          Validators.required,
+          ReactiveValidators.amount(loc.purchasePrice, loc),
+        ],
       ]);
       _form.control('salePrice').setValidators([
         Validators.required,
@@ -115,7 +192,7 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
       appBar: AppBar(
         iconTheme: const IconThemeData(color: Colors.white),
         title: Text(
-          loc.addStockItem,
+          _isEditing ? loc.editStockItem : loc.addStockItem,
           style: theme.textTheme.titleLarge?.copyWith(
             color: Colors.white,
             fontWeight: FontWeight.w700,
@@ -129,11 +206,15 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
       ),
       body: BlocConsumer<StockBloc, StockState>(
         listener: (context, state) {
-          if (state is StockItemCreated) {
+          if (state is StockItemCreated || state is StockItemUpdated) {
             setState(() => _isLoading = false);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(loc.stockItemCreatedSuccessfully),
+                content: Text(
+                  state is StockItemUpdated
+                      ? loc.stockItemUpdated
+                      : loc.stockItemCreatedSuccessfully,
+                ),
                 backgroundColor: AppTheme.successColor,
               ),
             );
@@ -175,18 +256,20 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      Expanded(
-                        child: ReactiveTextField(
-                          formControlName: 'purchasePrice',
-                          decoration: InputDecoration(
-                            labelText: loc.purchasePrice,
-                            hintText: '0.00',
-                            prefixIcon: const Icon(Icons.shopping_cart),
+                      if (showCost) ...[
+                        Expanded(
+                          child: ReactiveTextField(
+                            formControlName: 'purchasePrice',
+                            decoration: InputDecoration(
+                              labelText: loc.purchasePrice,
+                              hintText: '0.00',
+                              prefixIcon: const Icon(Icons.shopping_cart),
+                            ),
+                            keyboardType: TextInputType.number,
                           ),
-                          keyboardType: TextInputType.number,
                         ),
-                      ),
-                      const SizedBox(width: 16),
+                        const SizedBox(width: 16),
+                      ],
                       Expanded(
                         child: ReactiveTextField(
                           formControlName: 'salePrice',
@@ -223,7 +306,9 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
                           ),
                           items: [
                             DropdownMenuItem(
-                                value: 'pcs', child: Text(loc.pieces)),
+                              value: _units[0],
+                              child: Text(loc.pieces),
+                            ),
                             DropdownMenuItem(
                                 value: 'kg', child: Text(loc.kilogram)),
                             DropdownMenuItem(
@@ -237,20 +322,33 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
                           ],
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: ReactiveTextField(
-                          formControlName: 'openingStock',
-                          decoration: InputDecoration(
-                            labelText: loc.openingStock,
-                            hintText: '0',
-                            prefixIcon: const Icon(Icons.inventory_2),
+                      // Quantity changes go through stock in and out so
+                      // they stay in the item's history.
+                      if (!_isEditing) ...[
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: ReactiveTextField(
+                            formControlName: 'openingStock',
+                            decoration: InputDecoration(
+                              labelText: loc.openingStock,
+                              hintText: '0',
+                              prefixIcon: const Icon(Icons.inventory_2),
+                            ),
+                            keyboardType: TextInputType.number,
                           ),
-                          keyboardType: TextInputType.number,
                         ),
-                      ),
+                      ],
                     ],
                   ),
+                  if (_isEditing) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      loc.stockQuantityEditHint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   ReactiveTextField(
                     formControlName: 'minStockThreshold',
@@ -275,7 +373,7 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
                   const SizedBox(height: 24),
                   AppButton(
                     onPressed: _isLoading ? null : _handleSubmit,
-                    label: loc.createItem,
+                    label: _isEditing ? loc.save : loc.createItem,
                     icon: Icons.check,
                     isLoading: _isLoading,
                   ),

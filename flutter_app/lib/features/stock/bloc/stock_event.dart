@@ -39,6 +39,41 @@ class CreateStockItemEvent extends StockEvent {
       ];
 }
 
+/// Saves changes to an item. Null fields are left as they are.
+class UpdateStockItemEvent extends StockEvent {
+  const UpdateStockItemEvent({
+    required this.itemId,
+    this.name,
+    this.purchasePrice,
+    this.salePrice,
+    this.unit,
+    this.description,
+    this.minStockThreshold,
+    this.clearMinStockThreshold = false,
+  });
+
+  final String itemId;
+  final String? name;
+  final String? purchasePrice;
+  final String? salePrice;
+  final String? unit;
+  final String? description;
+  final String? minStockThreshold;
+  final bool clearMinStockThreshold;
+
+  @override
+  List<Object?> get props => [
+        itemId,
+        name,
+        purchasePrice,
+        salePrice,
+        unit,
+        description,
+        minStockThreshold,
+        clearMinStockThreshold,
+      ];
+}
+
 class LoadStockItemsEvent extends StockEvent {
   const LoadStockItemsEvent({
     this.isActive,

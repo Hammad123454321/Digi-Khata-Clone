@@ -5,6 +5,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/routes/app_router.dart';
 import '../../../core/security/permission_service.dart';
 import '../../../data/repositories/reports_repository.dart';
+import '../../../data/repositories/stock_repository.dart';
 import '../../../shared/models/stock_alert_model.dart';
 import '../../../shared/models/stock_item_model.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -19,6 +20,7 @@ import '../../reports/screens/stock_report_screen.dart';
 import '../bloc/stock_bloc.dart';
 import '../bloc/stock_event.dart';
 import '../bloc/stock_state.dart';
+import 'add_stock_item_screen.dart';
 import 'stock_transaction_screen.dart';
 
 class StockScreen extends StatefulWidget {
@@ -87,6 +89,24 @@ class _StockScreenState extends State<StockScreen> {
         await Navigator.of(context).pushNamed(AppRouter.addStockItem);
     if (result == true && mounted) {
       context.read<StockBloc>()
+        ..add(const LoadStockItemsEvent(refresh: true))
+        ..add(const LoadStockAlertsEvent());
+    }
+  }
+
+  Future<void> _openEditItem(StockItemModel item) async {
+    final stockBloc = context.read<StockBloc>();
+    // Its own bloc, so saving does not reset the list behind it.
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (_) => StockBloc(stockRepository: getIt<StockRepository>()),
+          child: AddStockItemScreen(item: item),
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      stockBloc
         ..add(const LoadStockItemsEvent(refresh: true))
         ..add(const LoadStockAlertsEvent());
     }
@@ -601,6 +621,10 @@ class _StockScreenState extends State<StockScreen> {
                                           if (canEditStock)
                                             PopupMenuButton<String>(
                                               onSelected: (value) async {
+                                                if (value == 'edit') {
+                                                  await _openEditItem(item);
+                                                  return;
+                                                }
                                                 if (value == 'stock_in' ||
                                                     value == 'stock_out') {
                                                   final stockBloc =
@@ -642,6 +666,17 @@ class _StockScreenState extends State<StockScreen> {
                                                 }
                                               },
                                               itemBuilder: (context) => [
+                                                PopupMenuItem(
+                                                  value: 'edit',
+                                                  child: Row(
+                                                    children: [
+                                                      const Icon(Icons.edit,
+                                                          size: 20),
+                                                      const SizedBox(width: 8),
+                                                      Text(loc.edit),
+                                                    ],
+                                                  ),
+                                                ),
                                                 PopupMenuItem(
                                                   value: 'stock_in',
                                                   child: Row(

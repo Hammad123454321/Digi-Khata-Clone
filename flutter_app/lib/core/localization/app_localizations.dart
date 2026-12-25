@@ -238,6 +238,9 @@ class AppLocalizations {
       'stock_management': 'Stock Management',
       'add_stock_item': 'Add Stock Item',
       'stock_item_created_successfully': 'Stock item created successfully',
+      'edit_stock_item': 'Edit item',
+      'stock_item_updated': 'Item saved',
+      'stock_quantity_edit_hint': 'To change the quantity, use Stock In or Stock Out so the change stays in the history.',
       'item_name': 'Item Name',
       'enter_item_name': 'Enter item name',
       'sku_optional': 'SKU (Optional)',
@@ -902,6 +905,9 @@ class AppLocalizations {
       'stock_management': 'اسٹاک مینجمنٹ',
       'add_stock_item': 'اسٹاک آئٹم شامل کریں',
       'stock_item_created_successfully': 'اسٹاک آئٹم کامیابی سے بن گیا',
+      'edit_stock_item': 'آئٹم میں تبدیلی',
+      'stock_item_updated': 'آئٹم محفوظ ہو گیا',
+      'stock_quantity_edit_hint': 'مقدار بدلنے کے لیے اسٹاک اِن یا اسٹاک آؤٹ استعمال کریں تاکہ تبدیلی ریکارڈ میں رہے۔',
       'item_name': 'آئٹم کا نام',
       'enter_item_name': 'آئٹم کا نام درج کریں',
       'sku_optional': 'SKU (اختیاری)',
@@ -1586,6 +1592,9 @@ class AppLocalizations {
       'stock_management': 'إدارة المخزون',
       'add_stock_item': 'إضافة عنصر مخزون',
       'stock_item_created_successfully': 'تم إنشاء عنصر المخزون بنجاح',
+      'edit_stock_item': 'تعديل العنصر',
+      'stock_item_updated': 'تم حفظ العنصر',
+      'stock_quantity_edit_hint': 'لتغيير الكمية استخدم إدخال مخزون أو إخراج مخزون حتى يبقى التغيير في السجل.',
       'item_name': 'اسم العنصر',
       'enter_item_name': 'أدخل اسم العنصر',
       'sku_optional': 'SKU (اختياري)',
@@ -2171,6 +2180,9 @@ class AppLocalizations {
   String get addStockItem => translate('add_stock_item');
   String get stockItemCreatedSuccessfully =>
       translate('stock_item_created_successfully');
+  String get editStockItem => translate('edit_stock_item');
+  String get stockItemUpdated => translate('stock_item_updated');
+  String get stockQuantityEditHint => translate('stock_quantity_edit_hint');
   String get itemName => translate('item_name');
   String get enterItemName => translate('enter_item_name');
   String get skuOptional => translate('sku_optional');
