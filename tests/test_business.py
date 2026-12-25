@@ -11,15 +11,22 @@ async def test_create_business(client: AsyncClient, auth_headers, test_user):
         headers=auth_headers,
         json={
             "name": "New Business",
-            "phone": "+1234567892",
+            "phone": "+923001234599",
             "email": "test@example.com",
+            "business_type": "retail_shop",
         },
     )
     assert response.status_code == 201
     data = response.json()
     assert data["name"] == "New Business"
-    assert data["phone"] == "+1234567892"
+    assert data["phone"] == "+923001234599"
     assert "id" in data
+    from app.models.business import Business
+    from app.models.user import UserMembership
+    from beanie import PydanticObjectId
+    created_id = PydanticObjectId(data["id"])
+    await UserMembership.find(UserMembership.business_id == created_id).delete()
+    await Business.find(Business.id == created_id).delete()
 
 
 @pytest.mark.asyncio
@@ -44,7 +51,7 @@ async def test_get_business(client: AsyncClient, auth_headers, test_business):
     )
     assert response.status_code == 200
     data = response.json()
-    assert data["id"] == test_business.id
+    assert data["id"] == str(test_business.id)
     assert data["name"] == test_business.name
 
 

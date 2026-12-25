@@ -25,9 +25,9 @@ class _FakeRedis:
 
 
 class _FakeUser:
-    def __init__(self, user_id: str, phone: str):
+    def __init__(self, user_id: str, email: str):
         self.id = user_id
-        self.phone = phone
+        self.email = email
         self.is_active = True
 
 
@@ -49,7 +49,7 @@ async def test_refresh_access_token_validates_device_scoped_session(monkeypatch)
         return redis
 
     async def _get_active_user(_user_id: str):
-        return _FakeUser(user_id, "+923001112233")
+        return _FakeUser(user_id, "session_user@example.com")
 
     monkeypatch.setattr(auth_module, "get_redis", _get_redis)
     monkeypatch.setattr(
@@ -97,7 +97,7 @@ async def test_refresh_access_token_rejects_device_mismatch(monkeypatch):
         return redis
 
     async def _get_active_user(_user_id: str):
-        return _FakeUser(user_id, "+923001112233")
+        return _FakeUser(user_id, "session_user@example.com")
 
     monkeypatch.setattr(auth_module, "get_redis", _get_redis)
     monkeypatch.setattr(

@@ -11,6 +11,7 @@ from app.models import __all__ as models_list
 from app.models.user import User, UserMembership, UserRoleEnum
 from app.models.business import Business
 from app.core.security import create_access_token
+from app.core.redis_client import close_redis
 
 settings = get_settings()
 
@@ -35,6 +36,9 @@ async def init_test_database():
     )
     yield
     client.close()
+    # The Redis client is a module-level singleton bound to the event loop that
+    # created it; each test runs in a fresh loop, so drop it between tests.
+    await close_redis()
 
 
 @pytest.fixture

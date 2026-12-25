@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 from beanie import PydanticObjectId
 
+from app.models.invoice import InvoiceType
 from app.models.item import InventoryTransactionType, ItemUnit
 from app.services import reports as reports_module
 from app.services.reports import ReportsService
@@ -87,6 +88,11 @@ async def test_stock_report_uses_invoice_prices_and_has_consistent_movement_summ
     invoices = [
         SimpleNamespace(
             id=invoice_id,
+            invoice_number="INV-TEST-000001",
+            invoice_type=InvoiceType.CASH,
+            paid_amount=Decimal("0"),
+            total_amount=Decimal("0"),
+            date=datetime(2026, 4, 7, 9, 0, 0),
             customer_id=customer_id,
         ),
     ]
@@ -364,8 +370,24 @@ async def test_stock_report_date_filter_only_counts_sales_inside_selected_range(
         ),
     ]
     invoices = [
-        SimpleNamespace(id=old_invoice_id, customer_id=None),
-        SimpleNamespace(id=in_range_invoice_id, customer_id=None),
+        SimpleNamespace(
+            id=old_invoice_id,
+            invoice_number="INV-TEST-000001",
+            invoice_type=InvoiceType.CASH,
+            paid_amount=Decimal("0"),
+            total_amount=Decimal("0"),
+            date=datetime(2026, 4, 5, 9, 0, 0),
+            customer_id=None,
+        ),
+        SimpleNamespace(
+            id=in_range_invoice_id,
+            invoice_number="INV-TEST-000002",
+            invoice_type=InvoiceType.CASH,
+            paid_amount=Decimal("0"),
+            total_amount=Decimal("0"),
+            date=datetime(2026, 4, 15, 9, 0, 0),
+            customer_id=None,
+        ),
     ]
 
     monkeypatch.setattr(
@@ -459,6 +481,11 @@ async def test_stock_report_customer_breakdown_uses_unknown_customer_fallback(
     invoices = [
         SimpleNamespace(
             id=invoice_id,
+            invoice_number="INV-TEST-000003",
+            invoice_type=InvoiceType.CASH,
+            paid_amount=Decimal("0"),
+            total_amount=Decimal("0"),
+            date=datetime(2026, 4, 8, 10, 0, 0),
             customer_id=missing_customer_id,
         ),
     ]
