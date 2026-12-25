@@ -1190,8 +1190,14 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                                                     ),
                                                   ),
                                                 ],
+                                                // The server writes "Invoice
+                                                // <number>" as the remark of
+                                                // invoice entries; the title
+                                                // already says that.
                                                 if (remarks != null &&
                                                     remarks.isNotEmpty &&
+                                                    remarks !=
+                                                        'Invoice $invoiceNumber' &&
                                                     !_isPaymentEntry(
                                                         entry)) ...[
                                                   const SizedBox(height: 2),
