@@ -65,11 +65,11 @@ class SecretsValidator:
             return False
         
         try:
-            import base64
-            key_bytes = base64.b64decode(settings.ENCRYPTION_KEY)
-            # Fernet requires 32 bytes
-            return len(key_bytes) == 32
-        except Exception:
+            from cryptography.fernet import Fernet
+
+            Fernet(settings.ENCRYPTION_KEY.encode())
+            return True
+        except (ValueError, TypeError):
             return False
     
     @staticmethod

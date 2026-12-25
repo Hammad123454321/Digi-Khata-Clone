@@ -1,10 +1,11 @@
 """Security utilities for authentication and encryption."""
 import base64
+import binascii
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from jose import JWTError, jwt
@@ -23,22 +24,27 @@ _fernet_instance: Optional[Fernet] = None
 
 
 def _get_encryption_key() -> bytes:
-    """Get or generate encryption key for data at rest."""
+    """Return the Fernet key for data at rest.
+
+    ENCRYPTION_KEY is a Fernet key: the url-safe base64 encoding of 32 bytes,
+    passed to Fernet as is. Decoding it first made every encryption fail, so
+    "encrypted" fields were silently stored as plaintext.
+    """
     global _encryption_key
     if _encryption_key is not None:
         return _encryption_key
 
-    if settings.ENCRYPTION_KEY:
-        try:
-            # Decode base64 key
-            _encryption_key = base64.b64decode(settings.ENCRYPTION_KEY)
-            if len(_encryption_key) != 32:
-                raise ValueError("Encryption key must be 32 bytes")
-        except Exception:
-            # If key is invalid, generate a new one
-            _encryption_key = Fernet.generate_key()
-    else:
-        # Generate a new key if not provided
+    key = (settings.ENCRYPTION_KEY or "").encode()
+    try:
+        Fernet(key)
+        _encryption_key = key
+    except (ValueError, TypeError):
+        # A per-process key makes everything it encrypts unreadable after a
+        # restart, so it is only acceptable outside production.
+        if settings.is_production:
+            raise RuntimeError(
+                "ENCRYPTION_KEY must be a Fernet key (url-safe base64 of 32 bytes)"
+            )
         _encryption_key = Fernet.generate_key()
 
     return _encryption_key
@@ -48,8 +54,7 @@ def _get_fernet() -> Fernet:
     """Get Fernet instance for encryption/decryption."""
     global _fernet_instance
     if _fernet_instance is None:
-        key = _get_encryption_key()
-        _fernet_instance = Fernet(key)
+        _fernet_instance = Fernet(_get_encryption_key())
     return _fernet_instance
 
 
@@ -58,58 +63,44 @@ def encrypt_data(data: str) -> str:
     if not settings.ENCRYPTION_ENABLED:
         return data
 
-    try:
-        fernet = _get_fernet()
-        encrypted = fernet.encrypt(data.encode())
-        return base64.b64encode(encrypted).decode()
-    except Exception as e:
-        # Log error but don't fail - return original data
-        from app.core.logging import get_logger
-        logger = get_logger(__name__)
-        logger.error("encryption_error", error=str(e))
-        return data
+    encrypted = _get_fernet().encrypt(data.encode())
+    return base64.b64encode(encrypted).decode()
 
 
 def decrypt_data(encrypted_data: str) -> str:
-    """Decrypt sensitive data at rest."""
+    """Decrypt sensitive data at rest.
+
+    Values that are not tokens of this key are returned unchanged: rows
+    written while encryption was broken, or through sync push, hold
+    plaintext.
+    """
     if not settings.ENCRYPTION_ENABLED:
         return encrypted_data
 
     try:
-        fernet = _get_fernet()
-        decoded = base64.b64decode(encrypted_data.encode())
-        decrypted = fernet.decrypt(decoded)
-        return decrypted.decode()
-    except Exception as e:
-        # Log error but don't fail - return original data
-        from app.core.logging import get_logger
-        logger = get_logger(__name__)
-        logger.error("decryption_error", error=str(e))
+        token = base64.b64decode(encrypted_data.encode(), validate=True)
+        return _get_fernet().decrypt(token).decode()
+    except (InvalidToken, binascii.Error, ValueError):
         return encrypted_data
 
 
 def generate_encryption_key() -> str:
-    """Generate a new encryption key (base64 encoded)."""
-    key = Fernet.generate_key()
-    return base64.b64encode(key).decode()
+    """Generate a new value for ENCRYPTION_KEY."""
+    return Fernet.generate_key().decode()
 
 
 def rotate_encryption_key(new_key: Optional[str] = None) -> str:
     """Rotate encryption key. Returns the new key."""
     global _encryption_key, _fernet_instance
 
-    if new_key:
-        try:
-            _encryption_key = base64.b64decode(new_key)
-            if len(_encryption_key) != 32:
-                raise ValueError("Encryption key must be 32 bytes")
-        except Exception as e:
-            raise ValueError(f"Invalid encryption key: {e}")
-    else:
-        _encryption_key = Fernet.generate_key()
+    key = new_key.encode() if new_key else Fernet.generate_key()
+    try:
+        fernet = Fernet(key)
+    except (ValueError, TypeError) as e:
+        raise ValueError(f"Invalid encryption key: {e}")
 
-    _fernet_instance = Fernet(_encryption_key)
-    return base64.b64encode(_encryption_key).decode()
+    _encryption_key, _fernet_instance = key, fernet
+    return key.decode()
 
 
 def _bcrypt_safe(value: str) -> bytes:
