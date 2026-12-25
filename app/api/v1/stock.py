@@ -12,6 +12,7 @@ from app.models.user import User
 from app.models.business import Business
 from app.models.item import Item
 from beanie.operators import In
+from app.core.exceptions import AuthorizationError
 from app.core.permissions import can_access
 from app.schemas.stock import (
     ItemCreate,
@@ -121,6 +122,12 @@ async def update_item(
     permissions: dict = Depends(require_permission("stock", "edit")),
 ):
     """Update an item."""
+    can_view_purchase_price = can_access(
+        permissions, resource="purchase_price", action="view"
+    )
+    # A member who sees costs masked as zero must not overwrite the real one.
+    if data.purchase_price is not None and not can_view_purchase_price:
+        raise AuthorizationError("You do not have permission to change purchase prices")
     item = await stock_service.update_item(
         item_id=item_id,
         business_id=str(current_business.id),
@@ -131,14 +138,12 @@ async def update_item(
         description=data.description,
         is_active=data.is_active,
         min_stock_threshold=data.min_stock_threshold,
-    )
-    # Convert ObjectId to string for response
-    return _to_item_response(
-        item,
-        can_view_purchase_price=can_access(
-            permissions, resource="purchase_price", action="view"
+        clear_min_stock_threshold=(
+            "min_stock_threshold" in data.model_fields_set
+            and data.min_stock_threshold is None
         ),
     )
+    return _to_item_response(item, can_view_purchase_price=can_view_purchase_price)
 
 
 @router.post("/transactions", response_model=InventoryTransactionResponse, status_code=201)

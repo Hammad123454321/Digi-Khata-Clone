@@ -66,8 +66,13 @@ class StockService:
         description: Optional[str] = None,
         is_active: Optional[bool] = None,
         min_stock_threshold: Optional[Decimal] = None,
+        clear_min_stock_threshold: bool = False,
     ) -> Item:
-        """Update an item."""
+        """Update an item.
+
+        ``None`` leaves a field as it is. ``clear_min_stock_threshold`` removes
+        the item's own threshold so the default low-stock level applies again.
+        """
         try:
             item_obj_id = PydanticObjectId(item_id)
             business_obj_id = PydanticObjectId(business_id)
@@ -94,7 +99,9 @@ class StockService:
             item.description = description
         if is_active is not None:
             item.is_active = is_active
-        if min_stock_threshold is not None:
+        if clear_min_stock_threshold:
+            item.min_stock_threshold = None
+        elif min_stock_threshold is not None:
             item.min_stock_threshold = min_stock_threshold
 
         await item.save()
