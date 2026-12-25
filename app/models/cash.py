@@ -1,12 +1,12 @@
 """Cash management models."""
 from datetime import datetime, timezone
-from typing import Optional
+from typing import ClassVar, Optional
 import enum
 from decimal import Decimal
 from pydantic import Field
 from beanie import Indexed, PydanticObjectId
 
-from app.models.base import BaseModel
+from app.models.base import BaseModel, SyncTracked
 
 
 class CashTransactionType(str, enum.Enum):
@@ -16,8 +16,10 @@ class CashTransactionType(str, enum.Enum):
     CASH_OUT = "cash_out"
 
 
-class CashTransaction(BaseModel):
+class CashTransaction(SyncTracked, BaseModel):
     """Cash transaction model (ledger-style)."""
+
+    sync_entity: ClassVar[str] = "cash_transaction"
 
     business_id: Indexed(PydanticObjectId, )
     transaction_type: CashTransactionType

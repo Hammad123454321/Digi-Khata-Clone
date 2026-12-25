@@ -2029,16 +2029,9 @@ class SyncService {
       syncStatus: const Value('synced'),
     );
 
+    // The stock level is not moved here: every server stock change also
+    // sends the item with its current stock, which is the figure to trust.
     await _appDatabase.upsertInventoryTransactions([companion]);
-
-    await _applyLocalStockFromTransaction(
-      itemId: itemId,
-      transactionType: data['transaction_type']?.toString() ?? '',
-      quantity: _normalizeAmount(data['quantity']),
-      markSynced: true,
-      skipIfPending: true,
-    );
-
     return true;
   }
 
@@ -2973,11 +2966,9 @@ class SyncService {
     required String transactionType,
     required String quantity,
     required bool markSynced,
-    bool skipIfPending = false,
   }) async {
     final item = await _appDatabase.findStockItemByAnyId(itemId);
     if (item == null) return;
-    if (skipIfPending && item.isSynced == false) return;
 
     final current = _toDouble(item.currentStock);
     final qty = _toDouble(quantity);

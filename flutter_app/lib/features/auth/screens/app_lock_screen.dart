@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/security/app_lock_service.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../shared/widgets/sign_out_flow.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 
@@ -139,24 +140,12 @@ class _AppLockScreenState extends State<AppLockScreen> {
   /// email code. The PIN is cleared first: it outlives the session otherwise.
   Future<void> _onForgotPin() async {
     final loc = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(loc.forgotPin),
-        content: Text(loc.forgotPinMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(loc.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(loc.logout),
-          ),
-        ],
-      ),
+    final confirmed = await confirmSignOut(
+      context,
+      title: loc.forgotPin,
+      message: loc.forgotPinMessage,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     await _appLockService.clearPin();
     if (!mounted) return;
     context.read<AuthBloc>().add(const LogoutEvent());

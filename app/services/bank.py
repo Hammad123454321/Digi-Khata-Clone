@@ -163,7 +163,12 @@ class BankService:
             },
             session=current_session(),
         )
-        return result.matched_count == 1
+        if result.matched_count != 1:
+            return False
+        # A raw $inc skips the model's change tracking; tell other devices.
+        account = await BankAccount.get(account_obj_id)
+        await account._log_sync("update")
+        return True
 
     @staticmethod
     async def reverse_transaction(transaction: BankTransaction) -> None:

@@ -1,12 +1,12 @@
 """Expense models."""
 from datetime import datetime, timezone
-from typing import Optional
+from typing import ClassVar, Optional
 import enum
 from decimal import Decimal
 from pydantic import Field
 from beanie import Indexed, PydanticObjectId
 
-from app.models.base import BaseModel
+from app.models.base import BaseModel, SyncTracked
 
 
 class PaymentMode(str, enum.Enum):
@@ -16,8 +16,10 @@ class PaymentMode(str, enum.Enum):
     BANK = "bank"
 
 
-class ExpenseCategory(BaseModel):
+class ExpenseCategory(SyncTracked, BaseModel):
     """Expense category model."""
+
+    sync_entity: ClassVar[str] = "expense_category"
 
     business_id: Indexed(PydanticObjectId, )
     name: Indexed(str, )
@@ -34,8 +36,10 @@ class ExpenseCategory(BaseModel):
         ]
 
 
-class Expense(BaseModel):
+class Expense(SyncTracked, BaseModel):
     """Expense model."""
+
+    sync_entity: ClassVar[str] = "expense"
 
     business_id: Indexed(PydanticObjectId, )
     category_id: Optional[Indexed(PydanticObjectId, )] = None

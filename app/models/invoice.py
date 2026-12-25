@@ -1,13 +1,13 @@
 """Invoice models."""
 from datetime import datetime, timezone
-from typing import Optional
+from typing import ClassVar, Optional
 import enum
 from decimal import Decimal
 from pydantic import Field
 from beanie import Indexed, PydanticObjectId
 from pymongo import IndexModel
 
-from app.models.base import BaseModel
+from app.models.base import BaseModel, SyncTracked
 
 
 class InvoiceType(str, enum.Enum):
@@ -17,8 +17,10 @@ class InvoiceType(str, enum.Enum):
     CREDIT = "credit"
 
 
-class Invoice(BaseModel):
+class Invoice(SyncTracked, BaseModel):
     """Invoice model."""
+
+    sync_entity: ClassVar[str] = "invoice"
 
     business_id: Indexed(PydanticObjectId, )
     customer_id: Optional[Indexed(PydanticObjectId, )] = None

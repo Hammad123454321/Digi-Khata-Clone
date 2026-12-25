@@ -37,7 +37,7 @@ _ROUTE_RESOURCE_MAP = {
     # previously these segments were absent, so get_current_business ran no
     # can_access check and any active member could invoke them.
     "backups": "team",
-    "sync": "team",
+    # /sync is open to every member: the pull filters what each one may view.
     "archival": "team",
     "cleanup": "team",
     "businesses": "team",

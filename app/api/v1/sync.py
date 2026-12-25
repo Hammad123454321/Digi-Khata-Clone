@@ -1,10 +1,10 @@
 """Sync endpoints for multi-device synchronization."""
-from typing import Optional
+from typing import Dict, Optional
 from urllib.parse import unquote
 
 from fastapi import APIRouter, Depends, Header
 
-from app.api.dependencies import get_current_user, get_current_business
+from app.api.dependencies import get_current_business, get_current_permissions, get_current_user
 from app.models.user import User
 from app.models.business import Business
 from app.schemas.sync import (
@@ -50,11 +50,13 @@ async def pull_changes(
     request: SyncPullRequest,
     current_business: Business = Depends(get_current_business),
     x_device_id: str = Depends(get_sync_device_id),
+    permissions: Dict[str, str] = Depends(get_current_permissions),
 ):
-    """Pull changes from server since last sync."""
+    """Changes since the cursor, limited to what this member may view."""
     changes, next_cursor, has_more = await sync_service.pull_changes(
         business_id=str(current_business.id),
         device_id=x_device_id,
+        permissions=permissions,
         cursor=request.cursor,
         entity_types=request.entity_types,
         limit=request.limit,
@@ -75,11 +77,13 @@ async def pull_changes(
 async def get_sync_status(
     current_business: Business = Depends(get_current_business),
     x_device_id: str = Depends(get_sync_device_id),
+    permissions: Dict[str, str] = Depends(get_current_permissions),
 ):
     """Get sync status for current device."""
     status = await sync_service.get_sync_status(
         business_id=str(current_business.id),
         device_id=x_device_id,
+        permissions=permissions,
     )
 
     return SyncStatusResponse(**status)

@@ -1,17 +1,19 @@
 """Customer models."""
 from datetime import datetime, timezone
-from typing import Optional
+from typing import ClassVar, Optional
 from decimal import Decimal
 from pydantic import Field
 from beanie import Indexed, PydanticObjectId
 from pymongo import IndexModel
 
-from app.models.base import BaseModel
+from app.models.base import BaseModel, SyncTracked
 from app.core.security import encrypt_data, decrypt_data, phone_lookup_hash
 
 
-class Customer(BaseModel):
+class Customer(SyncTracked, BaseModel):
     """Customer model."""
+
+    sync_entity: ClassVar[str] = "customer"
 
     business_id: Indexed(PydanticObjectId, )
     name: Indexed(str, )
@@ -55,8 +57,10 @@ class Customer(BaseModel):
         return None
 
 
-class CustomerTransaction(BaseModel):
+class CustomerTransaction(SyncTracked, BaseModel):
     """Customer transaction model (ledger-style for credit tracking)."""
+
+    sync_entity: ClassVar[str] = "customer_transaction"
 
     business_id: Indexed(PydanticObjectId, )
     customer_id: Indexed(PydanticObjectId, )
@@ -87,8 +91,14 @@ class CustomerTransaction(BaseModel):
         ]
 
 
-class CustomerBalance(BaseModel):
+class CustomerBalance(SyncTracked, BaseModel):
     """Customer balance snapshot."""
+
+    sync_entity: ClassVar[str] = "customer"
+    sync_as_update: ClassVar[bool] = True
+
+    def sync_target(self):
+        return self.customer_id
 
     business_id: Indexed(PydanticObjectId, )
     customer_id: Indexed(PydanticObjectId, )

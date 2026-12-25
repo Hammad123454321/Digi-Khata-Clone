@@ -14,6 +14,7 @@ import '../../../core/utils/result.dart';
 import '../../../core/models/currency_model.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../data/repositories/backup_repository.dart';
+import '../../../shared/widgets/sign_out_flow.dart';
 import '../../../shared/utils/validators.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/modern_components.dart';
@@ -612,28 +613,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _confirmLogout() async {
     final loc = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(loc.logout),
-        content: Text(loc.logoutConfirmMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(loc.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.errorColor,
-            ),
-            child: Text(loc.logout),
-          ),
-        ],
-      ),
+    final confirmed = await confirmSignOut(
+      context,
+      title: loc.logout,
+      message: loc.logoutConfirmMessage,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       context.read<AuthBloc>().add(const LogoutEvent());
     }
   }

@@ -37,7 +37,7 @@ class AppLocalizations {
       'enter_login_pin': 'Enter Login PIN',
       'forgot_pin': 'Forgot PIN?',
       'forgot_pin_message':
-          'To reset your PIN, sign out and sign in again with the code sent to your email. Changes on this device that have not synced yet will be lost.',
+          'To reset your PIN, sign out and sign in again with the code sent to your email.',
       'use_biometric': 'Use Biometric',
       'dashboard': 'Dashboard',
       'cash_feature': 'Cash',
@@ -452,6 +452,10 @@ class AppLocalizations {
           'Cash in hand is {balance}. Paying {amount} in cash leaves {after}. Record it anyway?',
       'record_anyway': 'Record anyway',
       'net_sales': 'Net sales',
+      'syncing_before_sign_out': 'Saving your changes to the server...',
+      'unsynced_changes_will_be_lost':
+          '{count} changes on this device have not reached the server. Signing out deletes them.',
+      'sign_out_anyway': 'Sign out anyway',
       'stock_value_at_cost': 'Stock value at cost',
       'at_sale_price': 'At sale price',
       'expected_margin': 'Expected margin',
@@ -1097,6 +1101,11 @@ class AppLocalizations {
           'ہاتھ میں نقد {balance} ہے۔ {amount} نقد ادا کرنے کے بعد {after} رہ جائیں گے۔ پھر بھی درج کریں؟',
       'record_anyway': 'پھر بھی درج کریں',
       'net_sales': 'خالص فروخت',
+      'syncing_before_sign_out':
+          'آپ کی تبدیلیاں سرور پر محفوظ کی جا رہی ہیں...',
+      'unsynced_changes_will_be_lost':
+          'اس ڈیوائس کی {count} تبدیلیاں سرور تک نہیں پہنچیں۔ لاگ آؤٹ کرنے سے یہ مٹ جائیں گی۔',
+      'sign_out_anyway': 'پھر بھی لاگ آؤٹ کریں',
       'stock_value_at_cost': 'لاگت پر اسٹاک کی مالیت',
       'at_sale_price': 'قیمتِ فروخت پر',
       'expected_margin': 'متوقع منافع',
@@ -1109,7 +1118,7 @@ class AppLocalizations {
           'منافع کے لیے فروخت شدہ مال کی لاگت اور تنخواہیں درکار ہیں، جو آن لائن ہونے پر لوڈ ہوتی ہیں۔',
       'forgot_pin': 'PIN بھول گئے؟',
       'forgot_pin_message':
-          'PIN دوبارہ سیٹ کرنے کے لیے لاگ آؤٹ کریں اور اپنی ای میل پر بھیجے گئے کوڈ سے دوبارہ لاگ ان کریں۔ اس ڈیوائس کی وہ تبدیلیاں جو ابھی سنک نہیں ہوئیں ضائع ہو جائیں گی۔',
+          'PIN دوبارہ سیٹ کرنے کے لیے لاگ آؤٹ کریں اور اپنی ای میل پر بھیجے گئے کوڈ سے دوبارہ لاگ ان کریں۔',
       'set': 'سیٹ کریں',
       'verify': 'تصدیق کریں',
       'language_updated': 'زبان اپ ڈیٹ ہو گئی',
@@ -1369,7 +1378,7 @@ class AppLocalizations {
       'enter_login_pin': 'أدخل رمز PIN لتسجيل الدخول',
       'forgot_pin': 'نسيت رمز PIN؟',
       'forgot_pin_message':
-          'لإعادة تعيين رمز PIN، سجّل الخروج ثم سجّل الدخول مجددًا بالرمز المرسل إلى بريدك الإلكتروني. ستفقد التغييرات على هذا الجهاز التي لم تتم مزامنتها بعد.',
+          'لإعادة تعيين رمز PIN، سجّل الخروج ثم سجّل الدخول مجددًا بالرمز المرسل إلى بريدك الإلكتروني.',
       'use_biometric': 'استخدم القياسات الحيوية',
       'send_otp': 'إرسال رمز التحقق',
       'verify_otp': 'تأكيد رمز التحقق',
@@ -1762,6 +1771,10 @@ class AppLocalizations {
           'النقد المتوفر {balance}. دفع {amount} نقداً سيترك {after}. هل تريد التسجيل على أي حال؟',
       'record_anyway': 'سجّل على أي حال',
       'net_sales': 'صافي المبيعات',
+      'syncing_before_sign_out': 'جارٍ حفظ تغييراتك على الخادم...',
+      'unsynced_changes_will_be_lost':
+          '{count} من التغييرات على هذا الجهاز لم تصل إلى الخادم. تسجيل الخروج يحذفها.',
+      'sign_out_anyway': 'تسجيل الخروج على أي حال',
       'stock_value_at_cost': 'قيمة المخزون بسعر التكلفة',
       'at_sale_price': 'بسعر البيع',
       'expected_margin': 'الهامش المتوقع',
@@ -2394,6 +2407,10 @@ class AppLocalizations {
   String get cashWillGoNegative => translate('cash_will_go_negative');
   String get recordAnyway => translate('record_anyway');
   String get netSales => translate('net_sales');
+  String get syncingBeforeSignOut => translate('syncing_before_sign_out');
+  String get unsyncedChangesWillBeLost =>
+      translate('unsynced_changes_will_be_lost');
+  String get signOutAnyway => translate('sign_out_anyway');
   String get stockValueAtCost => translate('stock_value_at_cost');
   String get atSalePrice => translate('at_sale_price');
   String get expectedMargin => translate('expected_margin');

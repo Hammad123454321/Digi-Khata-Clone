@@ -1,16 +1,18 @@
 """Staff models."""
 from datetime import datetime, timezone
-from typing import Optional
+from typing import ClassVar, Optional
 from decimal import Decimal
 from pydantic import Field
 from beanie import Indexed, PydanticObjectId
 
-from app.models.base import BaseModel
+from app.models.base import BaseModel, SyncTracked
 from app.core.security import encrypt_data, decrypt_data
 
 
-class Staff(BaseModel):
+class Staff(SyncTracked, BaseModel):
     """Staff model."""
+
+    sync_entity: ClassVar[str] = "staff"
 
     business_id: Indexed(PydanticObjectId, )
     name: Indexed(str, )
@@ -52,8 +54,10 @@ class Staff(BaseModel):
         return None
 
 
-class StaffSalary(BaseModel):
+class StaffSalary(SyncTracked, BaseModel):
     """Staff salary record model."""
+
+    sync_entity: ClassVar[str] = "staff_salary"
 
     business_id: Indexed(PydanticObjectId, )
     staff_id: Indexed(PydanticObjectId, )

@@ -1,16 +1,18 @@
 """Supplier models."""
 from datetime import datetime, timezone
-from typing import Optional
+from typing import ClassVar, Optional
 from decimal import Decimal
 from pydantic import Field
 from beanie import Indexed, PydanticObjectId
 
-from app.models.base import BaseModel
+from app.models.base import BaseModel, SyncTracked
 from app.core.security import encrypt_data, decrypt_data, phone_lookup_hash
 
 
-class Supplier(BaseModel):
+class Supplier(SyncTracked, BaseModel):
     """Supplier model."""
+
+    sync_entity: ClassVar[str] = "supplier"
 
     business_id: Indexed(PydanticObjectId, )
     name: Indexed(str, )
@@ -54,8 +56,10 @@ class Supplier(BaseModel):
         return None
 
 
-class SupplierTransaction(BaseModel):
+class SupplierTransaction(SyncTracked, BaseModel):
     """Supplier transaction model (ledger-style for payable tracking)."""
+
+    sync_entity: ClassVar[str] = "supplier_transaction"
 
     business_id: Indexed(PydanticObjectId, )
     supplier_id: Indexed(PydanticObjectId, )
@@ -80,8 +84,14 @@ class SupplierTransaction(BaseModel):
         ]
 
 
-class SupplierBalance(BaseModel):
+class SupplierBalance(SyncTracked, BaseModel):
     """Supplier balance snapshot."""
+
+    sync_entity: ClassVar[str] = "supplier"
+    sync_as_update: ClassVar[bool] = True
+
+    def sync_target(self):
+        return self.supplier_id
 
     business_id: Indexed(PydanticObjectId, )
     supplier_id: Indexed(PydanticObjectId, )

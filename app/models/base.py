@@ -1,9 +1,9 @@
 """Base model classes for Beanie."""
 from datetime import datetime, timezone
 from decimal import Decimal
-from beanie import Document
+from beanie import Delete, Document, Insert, Replace, Save, SaveChanges, Update, after_event
 from pydantic import Field, ConfigDict, model_validator
-from typing import Optional, Any
+from typing import Any, ClassVar
 
 from app.core.transactions import current_session
 
@@ -108,3 +108,43 @@ class BaseModel(Document, TimestampMixin):
         use_cache = True
         cache_expiration_time = 3600
         validate_on_save = True
+
+
+class SyncTracked:
+    """Mix into a model whose changes other devices pull through /sync/pull.
+
+    Each write leaves a row in the change log naming the entity; the pull
+    sends the entity as it is at that moment, so the log holds no copy of
+    the data. A model whose rows belong to another entity (a customer's
+    balance) names that entity in sync_target and reports every change to it
+    as an update.
+    """
+
+    sync_entity: ClassVar[str]
+    sync_as_update: ClassVar[bool] = False
+
+    def sync_target(self):
+        return self.id
+
+    async def _log_sync(self, action: str) -> None:
+        from app.models.sync import SyncAction, SyncChangeLog
+
+        await SyncChangeLog(
+            business_id=self.business_id,
+            entity_type=self.sync_entity,
+            entity_id=self.sync_target(),
+            action=SyncAction.UPDATE if self.sync_as_update else SyncAction(action),
+            sync_timestamp=datetime.now(timezone.utc),
+        ).insert()
+
+    @after_event(Insert)
+    async def _sync_created(self) -> None:
+        await self._log_sync("create")
+
+    @after_event(Replace, Save, SaveChanges, Update)
+    async def _sync_updated(self) -> None:
+        await self._log_sync("update")
+
+    @after_event(Delete)
+    async def _sync_deleted(self) -> None:
+        await self._log_sync("delete")
