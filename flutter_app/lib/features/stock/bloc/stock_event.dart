@@ -15,6 +15,7 @@ class CreateStockItemEvent extends StockEvent {
     required this.salePrice,
     required this.unit,
     required this.openingStock,
+    this.minStockThreshold,
     this.description,
   });
 
@@ -23,6 +24,7 @@ class CreateStockItemEvent extends StockEvent {
   final String salePrice;
   final String unit;
   final String openingStock;
+  final String? minStockThreshold;
   final String? description;
 
   @override
@@ -32,6 +34,7 @@ class CreateStockItemEvent extends StockEvent {
         salePrice,
         unit,
         openingStock,
+        minStockThreshold,
         description,
       ];
 }

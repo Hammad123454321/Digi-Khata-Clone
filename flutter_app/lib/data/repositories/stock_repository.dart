@@ -32,6 +32,7 @@ class StockRepository {
     required String salePrice,
     required String unit,
     required String openingStock,
+    String? minStockThreshold,
     String? description,
   }) async {
     final payload = {
@@ -40,6 +41,7 @@ class StockRepository {
       'sale_price': salePrice,
       'unit': unit,
       'opening_stock': openingStock,
+      if (minStockThreshold != null) 'min_stock_threshold': minStockThreshold,
       if (description != null) 'description': description,
     };
     try {

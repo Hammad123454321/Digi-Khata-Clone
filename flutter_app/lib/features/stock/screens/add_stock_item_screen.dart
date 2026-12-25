@@ -41,6 +41,11 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
       value: '',
       validators: [ReactiveValidators.amountOptional()],
     ),
+    // Optional: the server raises a low-stock alert at or below it.
+    'minStockThreshold': FormControl<String>(
+      value: '',
+      validators: [ReactiveValidators.amountOptional()],
+    ),
     'description': FormControl<String>(),
   });
 
@@ -50,6 +55,11 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
   String _normalizedNumber(String? value) {
     final trimmed = value?.trim() ?? '';
     return trimmed.isEmpty ? '0' : trimmed;
+  }
+
+  String? _optionalNumber(String? value) {
+    final trimmed = value?.trim() ?? '';
+    return trimmed.isEmpty ? null : trimmed;
   }
 
   void _handleSubmit() {
@@ -64,6 +74,9 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
               unit: _form.control('unit').value as String,
               openingStock: _normalizedNumber(
                 _form.control('openingStock').value as String?,
+              ),
+              minStockThreshold: _optionalNumber(
+                _form.control('minStockThreshold').value as String?,
               ),
               description: _form.control('description').value as String?,
             ),
@@ -91,7 +104,11 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
       ]);
       _form.control('purchasePrice').updateValueAndValidity();
       _form.control('salePrice').updateValueAndValidity();
+      _form.control('minStockThreshold').setValidators([
+        ReactiveValidators.amountOptional(loc.minStockThresholdOptional, loc),
+      ]);
       _form.control('openingStock').updateValueAndValidity();
+      _form.control('minStockThreshold').updateValueAndValidity();
     });
 
     return Scaffold(
@@ -233,6 +250,16 @@ class _AddStockItemScreenState extends State<AddStockItemScreen>
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 16),
+                  ReactiveTextField(
+                    formControlName: 'minStockThreshold',
+                    decoration: InputDecoration(
+                      labelText: loc.minStockThresholdOptional,
+                      hintText: '0',
+                      prefixIcon: const Icon(Icons.notifications_active),
+                    ),
+                    keyboardType: TextInputType.number,
                   ),
                   const SizedBox(height: 16),
                   ReactiveTextField(

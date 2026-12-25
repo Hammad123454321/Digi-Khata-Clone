@@ -42,6 +42,7 @@ class StockBloc extends Bloc<StockEvent, StockState> {
       salePrice: event.salePrice,
       unit: event.unit,
       openingStock: event.openingStock,
+      minStockThreshold: event.minStockThreshold,
       description: event.description,
     );
 
