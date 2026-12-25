@@ -252,6 +252,8 @@ class RBACService:
                     is_active=True,
                 )
                 await membership.insert()
+            elif membership.role == UserRoleEnum.OWNER:
+                raise ConflictError("The business owner is already a member")
             else:
                 membership.custom_role_id = role.id
                 membership.is_active = True
@@ -392,6 +394,10 @@ class RBACService:
         )
         if membership is None:
             raise NotFoundError("Membership not found")
+        if membership.role == UserRoleEnum.OWNER:
+            # Any member with team-management rights could otherwise deactivate
+            # the owner and lock them out of their own business.
+            raise ConflictError("The business owner's access cannot be changed")
 
         membership.custom_role_id = role.id
         if is_active is not None:
