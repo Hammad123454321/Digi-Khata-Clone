@@ -117,26 +117,30 @@ class InvoiceService:
                 )
                 return existing_invoice
 
-        # Validate stock availability BEFORE creating invoice
+        # Validate stock availability BEFORE creating invoice. The same item may
+        # appear on several lines, so compare the summed quantity per item;
+        # checking line by line let the invoice insert and then fail midway.
         from app.services.stock import stock_service
+        required_by_item: Dict[str, Decimal] = {}
         for item_data in items:
             if item_data.get("item_id"):
-                item_id = item_data["item_id"]
-                quantity = item_data["quantity"]
-                
-                try:
-                    item = await stock_service.get_item(str(item_id), business_id)
-                    if item.current_stock < quantity:
-                        raise BusinessLogicError(
-                            f"Insufficient stock for item '{item.name}'. "
-                            f"Available: {item.current_stock}, Required: {quantity}"
-                        )
-                except NotFoundError:
-                    raise NotFoundError(f"Item with id {item_id} not found")
+                key = str(item_data["item_id"])
+                required_by_item[key] = required_by_item.get(key, Decimal("0")) + item_data["quantity"]
+        for item_id, quantity in required_by_item.items():
+            try:
+                item = await stock_service.get_item(item_id, business_id)
+            except NotFoundError:
+                raise NotFoundError(f"Item with id {item_id} not found")
+            if item.current_stock < quantity:
+                raise BusinessLogicError(
+                    f"Insufficient stock for item '{item.name}'. "
+                    f"Available: {item.current_stock}, Required: {quantity}"
+                )
 
         # Calculate subtotal
         subtotal = sum(item["quantity"] * item["unit_price"] for item in items)
         total_amount = subtotal + tax_amount - discount_amount
+        InvoiceService._validate_total(total_amount)
 
         user_obj_id = None
         if user_id:
@@ -270,6 +274,12 @@ class InvoiceService:
         return invoice
 
     @staticmethod
+    def _validate_total(total_amount: Decimal) -> None:
+        """Reject invoices whose discount exceeds subtotal plus tax."""
+        if total_amount < Decimal("0"):
+            raise BusinessLogicError("Discount cannot be greater than subtotal plus tax")
+
+    @staticmethod
     async def _validate_stock_for_invoice_update(
         business_obj_id: PydanticObjectId,
         existing_items: List[InvoiceItem],
@@ -339,6 +349,9 @@ class InvoiceService:
             if item.current_stock < Decimal("0"):
                 item.current_stock = Decimal("0")
             await item.save()
+            from app.services.stock import stock_service
+
+            await stock_service.refresh_low_stock_alert(item)
 
         if inventory_rows:
             await InventoryTransaction.find(
@@ -412,6 +425,7 @@ class InvoiceService:
             item["quantity"] * item["unit_price"] for item in next_items
         )
         next_total = next_subtotal + next_tax - next_discount
+        InvoiceService._validate_total(next_total)
 
         if invoice.invoice_type == InvoiceType.CREDIT and invoice.paid_amount > next_total:
             raise BusinessLogicError(

@@ -35,6 +35,7 @@ def _to_item_response(item: Item, *, can_view_purchase_price: bool) -> ItemRespo
         unit=item.unit.value,
         opening_stock=item.opening_stock,
         current_stock=item.current_stock,
+        min_stock_threshold=item.min_stock_threshold,
         is_active=item.is_active,
         description=item.description,
     )
@@ -55,6 +56,7 @@ async def create_item(
         unit=data.unit,
         opening_stock=data.opening_stock,
         description=data.description,
+        min_stock_threshold=data.min_stock_threshold,
     )
     # Convert ObjectId to string for response
     return _to_item_response(
@@ -128,6 +130,7 @@ async def update_item(
         unit=data.unit,
         description=data.description,
         is_active=data.is_active,
+        min_stock_threshold=data.min_stock_threshold,
     )
     # Convert ObjectId to string for response
     return _to_item_response(
