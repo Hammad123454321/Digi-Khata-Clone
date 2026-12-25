@@ -202,47 +202,24 @@ class AuthService:
             AuthService._build_session_payload(refresh_token, normalized_device_id),
         )
 
-        # Handle device registration if provided
-        # Note: Device registration requires at least one business.
-        # If user has no businesses, device registration is skipped.
-        # User should create a business first, then register device.
+        # Register the device with every business the user belongs to, so sync
+        # and device management work in each of them (not only the first).
+        # Users without a business yet get it registered on their first sync.
         device_info = None
         if normalized_device_id and businesses:
-            from app.models.device import Device
+            from app.services.device import device_service
 
-            # Use first business for device registration (user can add more businesses later)
-            business = businesses[0]
-
-            # Check if device already exists
-            device = await Device.find_one(
-                Device.device_id == normalized_device_id,
-                Device.business_id == business.id,
-            )
-
-            if device:
-                device.is_active = True
-                device.last_sync_at = datetime.now(timezone.utc)
-                await device.save()
-            else:
-                device = Device(
+            for business in businesses:
+                await device_service.register_device(
                     business_id=business.id,
                     user_id=user.id,
                     device_id=normalized_device_id,
-                    device_name=device_name or "Unknown Device",
-                    is_active=True,
-                    last_sync_at=datetime.now(timezone.utc),
+                    device_name=device_name,
                 )
-                await device.insert()
-
-            device_info = {"device_id": device.device_id, "business_id": str(business.id)}
-        elif normalized_device_id and not businesses:
-            # Log that device registration was skipped due to no businesses
-            logger.info(
-                "device_registration_skipped_no_business",
-                user_id=str(user.id),
-                device_id=normalized_device_id,
-                message="User has no businesses. Device registration skipped. Create a business first."
-            )
+            device_info = {
+                "device_id": normalized_device_id,
+                "business_id": str(businesses[0].id),
+            }
 
         logger.info("user_authenticated", user_id=str(user.id), email=email)
 

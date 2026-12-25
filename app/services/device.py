@@ -6,6 +6,8 @@ from beanie import PydanticObjectId
 from app.core.exceptions import NotFoundError, AuthenticationError, ValidationError
 from app.models.device import Device
 from app.core.security import generate_device_token
+from app.core.redis_client import get_redis
+from app.services.auth import AuthService
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -34,7 +36,6 @@ class DeviceService:
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)  # 10 minute expiry
 
         # Store token in Redis
-        from app.core.redis_client import get_redis
         redis = await get_redis()
         token_key = f"pairing_token:{token}"
         await redis.setex(
@@ -58,7 +59,6 @@ class DeviceService:
     ) -> Device:
         """Pair a device using QR code token."""
         # Verify token
-        from app.core.redis_client import get_redis
         redis = await get_redis()
         token_key = f"pairing_token:{pairing_token}"
         token_data = await redis.get(token_key)
@@ -119,6 +119,43 @@ class DeviceService:
         return device
 
     @staticmethod
+    async def register_device(
+        business_id: PydanticObjectId,
+        user_id: PydanticObjectId,
+        device_id: str,
+        device_name: Optional[str] = None,
+        reactivate: bool = True,
+    ) -> Optional[Device]:
+        """Ensure this device is registered for the business.
+
+        A revoked device is only brought back when ``reactivate`` is set (a fresh
+        OTP login). Returns None when the device exists but stays revoked.
+        """
+        now = datetime.now(timezone.utc)
+        device = await Device.find_one(
+            Device.device_id == device_id,
+            Device.business_id == business_id,
+        )
+        if device:
+            if not device.is_active and not reactivate:
+                return None
+            device.is_active = True
+            device.last_sync_at = now
+            await device.save()
+            return device
+
+        device = Device(
+            business_id=business_id,
+            user_id=user_id,
+            device_id=device_id,
+            device_name=device_name or "Unknown Device",
+            is_active=True,
+            last_sync_at=now,
+        )
+        await device.insert()
+        return device
+
+    @staticmethod
     async def list_devices(business_id: str) -> list[Device]:
         """List all devices for a business."""
         try:
@@ -154,8 +191,38 @@ class DeviceService:
 
         device.is_active = False
         await device.save()
+        sessions_revoked = await DeviceService._revoke_device_sessions(
+            str(device.user_id), device.device_id
+        )
 
-        logger.info("device_revoked", business_id=business_id, device_id=device_id)
+        logger.info(
+            "device_revoked",
+            business_id=business_id,
+            device_id=device_id,
+            sessions_revoked=sessions_revoked,
+        )
+
+    @staticmethod
+    async def _revoke_device_sessions(user_id: str, device_id: str) -> int:
+        """Delete the refresh sessions issued to this device so it is signed out.
+
+        Its current access token stays valid until it expires
+        (ACCESS_TOKEN_EXPIRE_MINUTES); after that refresh fails.
+        """
+        redis = await get_redis()
+        revoked = 0
+        cursor = 0
+        while True:
+            cursor, keys = await redis.scan(
+                cursor=cursor, match=f"refresh_session:{user_id}:*", count=100
+            )
+            for key in keys:
+                payload = AuthService._parse_session_payload(await redis.get(key))
+                if payload.get("device_id") == device_id:
+                    revoked += await redis.delete(key)
+            if not cursor or cursor in ("0", b"0"):
+                break
+        return revoked
 
 
 # Singleton instance

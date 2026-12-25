@@ -67,6 +67,7 @@ async def list_devices(
 
 
 @router.post("/{device_id}/revoke", status_code=200)
+@router.delete("/{device_id}", status_code=200)
 async def revoke_device(
     device_id: str,
     current_business: Business = Depends(get_current_business),

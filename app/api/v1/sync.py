@@ -13,16 +13,38 @@ from app.schemas.sync import (
     SyncStatusResponse,
     SyncChangeResponse,
 )
+from app.services.device import device_service
 from app.services.sync import sync_service
 
 router = APIRouter(prefix="/sync", tags=["Sync"])
+
+
+async def get_sync_device_id(
+    current_user: User = Depends(get_current_user),
+    current_business: Business = Depends(get_current_business),
+    x_device_id: str = Header(..., description="Device ID"),
+) -> str:
+    """Register a member's device on its first sync with this business.
+
+    Login only registers devices for businesses that already exist, so a
+    business created (or joined) after login had no device record and every
+    sync call failed until the user signed in again. A revoked device stays
+    revoked here.
+    """
+    await device_service.register_device(
+        business_id=current_business.id,
+        user_id=current_user.id,
+        device_id=x_device_id,
+        reactivate=False,
+    )
+    return x_device_id
 
 
 @router.post("/pull", response_model=SyncPullResponse)
 async def pull_changes(
     request: SyncPullRequest,
     current_business: Business = Depends(get_current_business),
-    x_device_id: str = Header(..., description="Device ID"),
+    x_device_id: str = Depends(get_sync_device_id),
 ):
     """Pull changes from server since last sync."""
     changes, next_cursor, has_more = await sync_service.pull_changes(
@@ -48,7 +70,7 @@ async def pull_changes(
 async def push_changes(
     request: SyncPushRequest,
     current_business: Business = Depends(get_current_business),
-    x_device_id: str = Header(..., description="Device ID"),
+    x_device_id: str = Depends(get_sync_device_id),
 ):
     """Push local changes to server."""
     accepted, conflicts, rejected = await sync_service.push_changes(
@@ -73,7 +95,7 @@ async def push_changes(
 @router.get("/status", response_model=SyncStatusResponse)
 async def get_sync_status(
     current_business: Business = Depends(get_current_business),
-    x_device_id: str = Header(..., description="Device ID"),
+    x_device_id: str = Depends(get_sync_device_id),
 ):
     """Get sync status for current device."""
     status = await sync_service.get_sync_status(
