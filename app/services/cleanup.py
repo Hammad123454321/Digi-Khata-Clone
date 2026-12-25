@@ -19,14 +19,23 @@ class CleanupService:
     """Service for automated cleanup and archival of old data."""
 
     @staticmethod
+    def _validate_retention(retention_days: int) -> None:
+        # Zero or negative retention moves the cutoff to now or the future and
+        # would delete every record.
+        if retention_days < 1:
+            raise BusinessLogicError("Retention must be at least 1 day")
+
+    @staticmethod
     async def cleanup_audit_logs(
         retention_days: Optional[int] = None,
+        business_id: Optional[PydanticObjectId] = None,
     ) -> dict:
         """
         Clean up old audit logs based on retention policy.
         
         Args:
             retention_days: Number of days to retain (defaults to AUDIT_LOG_RETENTION_DAYS)
+            business_id: Limit the cleanup to one business (None = all, scheduler only)
             
         Returns:
             dict with cleanup statistics
@@ -42,17 +51,21 @@ class CleanupService:
         if retention_days > settings.AUDIT_LOG_MAX_RETENTION_DAYS:
             retention_days = settings.AUDIT_LOG_MAX_RETENTION_DAYS
 
+        CleanupService._validate_retention(retention_days)
         cutoff_date = datetime.now(timezone.utc) - timedelta(days=retention_days)
+        filters = [AuditLog.timestamp < cutoff_date]
+        if business_id is not None:
+            filters.append(AuditLog.business_id == business_id)
 
         # Count records to be deleted
-        count = await AuditLog.find(AuditLog.timestamp < cutoff_date).count()
+        count = await AuditLog.find(*filters).count()
 
         if count == 0:
             logger.info("audit_cleanup_no_records", retention_days=retention_days)
             return {"cleaned": 0, "retention_days": retention_days}
 
         # Delete old audit logs
-        await AuditLog.find(AuditLog.timestamp < cutoff_date).delete()
+        await AuditLog.find(*filters).delete()
 
         logger.info(
             "audit_cleanup_completed",
@@ -70,12 +83,14 @@ class CleanupService:
     @staticmethod
     async def cleanup_expired_backups(
         retention_days: Optional[int] = None,
+        business_id: Optional[PydanticObjectId] = None,
     ) -> dict:
         """
         Clean up expired backups based on retention policy.
         
         Args:
             retention_days: Number of days to retain (defaults to BACKUP_RETENTION_DAYS)
+            business_id: Limit the cleanup to one business (None = all, scheduler only)
             
         Returns:
             dict with cleanup statistics
@@ -83,23 +98,22 @@ class CleanupService:
         if retention_days is None:
             retention_days = settings.BACKUP_RETENTION_DAYS
 
+        CleanupService._validate_retention(retention_days)
         cutoff_date = datetime.now(timezone.utc) - timedelta(days=retention_days)
-
-        # Count records to be deleted
-        count = await Backup.find(
+        filters = [
             Backup.backup_date < cutoff_date,
             Backup.status == "completed",  # Only delete completed backups
-        ).count()
+        ]
+        if business_id is not None:
+            filters.append(Backup.business_id == business_id)
+
+        # Get backups to delete (for file cleanup)
+        backups = await Backup.find(*filters).to_list()
+        count = len(backups)
 
         if count == 0:
             logger.info("backup_cleanup_no_records", retention_days=retention_days)
             return {"cleaned": 0, "retention_days": retention_days}
-
-        # Get backups to delete (for S3 cleanup)
-        backups = await Backup.find(
-            Backup.backup_date < cutoff_date,
-            Backup.status == "completed",
-        ).to_list()
 
         deleted_files = 0
         for backup in backups:
@@ -118,10 +132,7 @@ class CleanupService:
                     )
 
         # Delete expired backup records
-        await Backup.find(
-            Backup.backup_date < cutoff_date,
-            Backup.status == "completed",
-        ).delete()
+        await Backup.find(*filters).delete()
 
         logger.info(
             "backup_cleanup_completed",
@@ -140,6 +151,7 @@ class CleanupService:
     @staticmethod
     async def cleanup_old_sync_logs(
         retention_days: int = 30,
+        business_id: Optional[PydanticObjectId] = None,
     ) -> dict:
         """
         Clean up old sync change logs (keep recent ones for conflict resolution).
@@ -153,18 +165,19 @@ class CleanupService:
         from app.models.sync import SyncChangeLog
 
         cutoff_date = datetime.now(timezone.utc) - timedelta(days=retention_days)
+        filters = [SyncChangeLog.sync_timestamp < cutoff_date]
+        if business_id is not None:
+            filters.append(SyncChangeLog.business_id == business_id)
 
         # Count records to be deleted
-        count = await SyncChangeLog.find(
-            SyncChangeLog.sync_timestamp < cutoff_date
-        ).count()
+        count = await SyncChangeLog.find(*filters).count()
 
         if count == 0:
             logger.info("sync_log_cleanup_no_records", retention_days=retention_days)
             return {"cleaned": 0, "retention_days": retention_days}
 
         # Delete old sync logs
-        await SyncChangeLog.find(SyncChangeLog.sync_timestamp < cutoff_date).delete()
+        await SyncChangeLog.find(*filters).delete()
 
         logger.info(
             "sync_log_cleanup_completed",
@@ -183,6 +196,7 @@ class CleanupService:
     async def run_all_cleanups(
         audit_retention_days: Optional[int] = None,
         backup_retention_days: Optional[int] = None,
+        business_id: Optional[PydanticObjectId] = None,
     ) -> dict:
         """
         Run all cleanup tasks.
@@ -199,7 +213,7 @@ class CleanupService:
 
         try:
             results["audit_logs"] = await CleanupService.cleanup_audit_logs(
-                retention_days=audit_retention_days
+                retention_days=audit_retention_days, business_id=business_id
             )
         except Exception as e:
             logger.error("audit_cleanup_error", error=str(e))
@@ -207,14 +221,16 @@ class CleanupService:
 
         try:
             results["backups"] = await CleanupService.cleanup_expired_backups(
-                retention_days=backup_retention_days
+                retention_days=backup_retention_days, business_id=business_id
             )
         except Exception as e:
             logger.error("backup_cleanup_error", error=str(e))
             results["backups"] = {"error": str(e)}
 
         try:
-            results["sync_logs"] = await CleanupService.cleanup_old_sync_logs()
+            results["sync_logs"] = await CleanupService.cleanup_old_sync_logs(
+                business_id=business_id
+            )
         except Exception as e:
             logger.error("sync_log_cleanup_error", error=str(e))
             results["sync_logs"] = {"error": str(e)}

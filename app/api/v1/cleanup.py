@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.api.dependencies import get_current_user, get_current_business, require_role
 from app.models.user import User
@@ -19,8 +19,8 @@ logger = get_logger(__name__)
 
 @router.post("/audit-logs")
 async def cleanup_audit_logs(
-    retention_days: Optional[int] = None,
-    current_user: User = Depends(get_current_user),
+    retention_days: Optional[int] = Query(None, ge=1),
+    current_business: Business = Depends(get_current_business),
     _membership: UserMembership = Depends(require_role("owner")),
 ):
     """
@@ -36,15 +36,15 @@ async def cleanup_audit_logs(
         )
 
     result = await cleanup_service.cleanup_audit_logs(
-        retention_days=retention_days
+        retention_days=retention_days, business_id=current_business.id
     )
     return result
 
 
 @router.post("/backups")
 async def cleanup_backups(
-    retention_days: Optional[int] = None,
-    current_user: User = Depends(get_current_user),
+    retention_days: Optional[int] = Query(None, ge=1),
+    current_business: Business = Depends(get_current_business),
     _membership: UserMembership = Depends(require_role("owner")),
 ):
     """
@@ -54,16 +54,16 @@ async def cleanup_backups(
         retention_days: Number of days to retain (defaults to configured value)
     """
     result = await cleanup_service.cleanup_expired_backups(
-        retention_days=retention_days
+        retention_days=retention_days, business_id=current_business.id
     )
     return result
 
 
 @router.post("/all")
 async def cleanup_all(
-    audit_retention_days: Optional[int] = None,
-    backup_retention_days: Optional[int] = None,
-    current_user: User = Depends(get_current_user),
+    audit_retention_days: Optional[int] = Query(None, ge=1),
+    backup_retention_days: Optional[int] = Query(None, ge=1),
+    current_business: Business = Depends(get_current_business),
     _membership: UserMembership = Depends(require_role("owner")),
 ):
     """
@@ -85,6 +85,7 @@ async def cleanup_all(
     result = await cleanup_service.run_all_cleanups(
         audit_retention_days=audit_retention_days,
         backup_retention_days=backup_retention_days,
+        business_id=current_business.id,
     )
     return result
 
