@@ -1,4 +1,5 @@
 """Admin service for platform analytics, user & business management, and access revocation."""
+import hmac
 from datetime import datetime, timezone, timedelta
 import re
 from typing import Optional, Dict, Any, List
@@ -52,7 +53,9 @@ class AdminService:
             raise AuthenticationError("Invalid admin credentials")
 
         is_valid = False
-        if settings.ADMIN_PASSWORD_PLAIN and password == settings.ADMIN_PASSWORD_PLAIN:
+        if settings.ADMIN_PASSWORD_PLAIN and hmac.compare_digest(
+            password.encode(), settings.ADMIN_PASSWORD_PLAIN.encode()
+        ):
             is_valid = True
         elif settings.ADMIN_PASSWORD_HASH:
             is_valid = verify_password(password, settings.ADMIN_PASSWORD_HASH)

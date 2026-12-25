@@ -116,8 +116,8 @@ class Settings(BaseSettings):
 
     # Admin Panel Settings
     ADMIN_USERNAME: str = Field(default="admin")
-    # Default bcrypt hash corresponds to: Admin@DigiKhata2026!
-    ADMIN_PASSWORD_HASH: str = Field(default="$2b$12$HuSoAuZmS0iLwtr.S0hQYen5Wt.ftzg40iLqhqsVT/fRN/TN1xNpO")
+    # Set ADMIN_PASSWORD_HASH (bcrypt) in production; there is no default.
+    ADMIN_PASSWORD_HASH: str = Field(default="")
     ADMIN_PASSWORD_PLAIN: str = Field(default="")
     ADMIN_JWT_SECRET: str = Field(default="")
 

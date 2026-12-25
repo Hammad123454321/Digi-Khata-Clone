@@ -8,6 +8,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 
 from app.main import app
 from app.core.config import get_settings
+from app.core.security import get_password_hash
 from app.core.database import init_db
 from app.models import __all__ as models_list
 from app.models.user import User, UserMembership, UserRoleEnum
@@ -20,6 +21,16 @@ from app.models.admin import RevokedEmail, AdminAuditLog
 from app.services.admin import admin_service
 
 settings = get_settings()
+
+TEST_ADMIN_PASSWORD = "Test-Admin-Pass-2026"
+_TEST_ADMIN_HASH = get_password_hash(TEST_ADMIN_PASSWORD)
+
+
+@pytest.fixture(autouse=True)
+def admin_credentials(monkeypatch):
+    """Admin login reads a configured hash; there is no built-in password."""
+    monkeypatch.setattr(settings, "ADMIN_PASSWORD_HASH", _TEST_ADMIN_HASH)
+    monkeypatch.setattr(settings, "ADMIN_PASSWORD_PLAIN", "")
 
 
 @pytest.fixture(autouse=True)
@@ -57,7 +68,7 @@ async def admin_token():
     """Fixture providing valid admin access token."""
     res = await admin_service.authenticate_admin(
         username=settings.ADMIN_USERNAME,
-        password="Admin@DigiKhata2026!",
+        password=TEST_ADMIN_PASSWORD,
     )
     return res["access_token"]
 
@@ -71,7 +82,7 @@ async def test_admin_login_success(async_client: AsyncClient):
     """Test admin login with valid credentials."""
     response = await async_client.post(
         "/api/v1/admin/auth/login",
-        json={"username": "admin", "password": "Admin@DigiKhata2026!"},
+        json={"username": "admin", "password": TEST_ADMIN_PASSWORD},
     )
     assert response.status_code == 200
     data = response.json()
@@ -96,7 +107,7 @@ async def test_admin_login_invalid_username(async_client: AsyncClient):
     """Test admin login with unknown username."""
     response = await async_client.post(
         "/api/v1/admin/auth/login",
-        json={"username": "unknown_user", "password": "Admin@DigiKhata2026!"},
+        json={"username": "unknown_user", "password": TEST_ADMIN_PASSWORD},
     )
     assert response.status_code == 401
 

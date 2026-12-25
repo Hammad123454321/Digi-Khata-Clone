@@ -11,6 +11,7 @@ from app.schemas.admin import (
 )
 from app.services.admin import admin_service
 from app.api.admin_deps import get_current_admin
+from app.core.rate_limit import ip_rate_limit
 
 router = APIRouter(prefix="/admin", tags=["Admin Portal"])
 
@@ -19,7 +20,11 @@ router = APIRouter(prefix="/admin", tags=["Admin Portal"])
 # Auth Endpoints
 # ---------------------------------------------------------------------------
 
-@router.post("/auth/login", response_model=AdminLoginResponse)
+@router.post(
+    "/auth/login",
+    response_model=AdminLoginResponse,
+    dependencies=[Depends(ip_rate_limit("admin_login", 20))],
+)
 async def admin_login(data: AdminLoginRequest, request: Request):
     """Authenticate administrator and receive Admin JWT."""
     forwarded = request.headers.get("X-Forwarded-For")

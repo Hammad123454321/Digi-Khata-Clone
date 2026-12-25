@@ -6,6 +6,11 @@ from app.core.logging import get_logger
 settings = get_settings()
 logger = get_logger(__name__)
 
+# Credentials that shipped in this repository; anyone can look them up.
+PUBLISHED_ADMIN_PASSWORDS = {"Admin@DigiKhata2026!"}
+PUBLISHED_ADMIN_HASHES = {"$2b$12$HuSoAuZmS0iLwtr.S0hQYen5Wt.ftzg40iLqhqsVT/fRN/TN1xNpO"}
+PUBLISHED_ENCRYPTION_KEYS = {"gFd4H4+oJo6Y04/O/LtCILVF3lIF1eIQoRxaWuST+sg="}
+
 
 class SecretsValidator:
     """Validate required secrets and configuration."""
@@ -31,6 +36,14 @@ class SecretsValidator:
 
             if not settings.SMTP_USERNAME or not settings.SMTP_PASSWORD:
                 missing.append("SMTP_USERNAME/SMTP_PASSWORD")
+
+            admin_plain = settings.ADMIN_PASSWORD_PLAIN
+            admin_hash = settings.ADMIN_PASSWORD_HASH
+            if admin_plain in PUBLISHED_ADMIN_PASSWORDS or (
+                not admin_plain and (not admin_hash or admin_hash in PUBLISHED_ADMIN_HASHES)
+            ):
+                # The admin console must not open with a password from the repo.
+                missing.append("ADMIN_PASSWORD_HASH (your own bcrypt hash)")
             
             if settings.SENTRY_DSN:
                 # Sentry is optional but if enabled, should be configured
@@ -111,6 +124,14 @@ class SecretsValidator:
             
             if settings.CORS_ORIGINS == ["*"]:
                 report["warnings"].append("CORS allows all origins - security risk")
+
+            if settings.ADMIN_PASSWORD_PLAIN:
+                report["warnings"].append(
+                    "ADMIN_PASSWORD_PLAIN is set; prefer ADMIN_PASSWORD_HASH in production"
+                )
+            if settings.ENCRYPTION_KEY in PUBLISHED_ENCRYPTION_KEYS:
+                # Not fatal: existing data may be encrypted with it. Rotate the key.
+                report["warnings"].append("ENCRYPTION_KEY is the public example key; rotate it")
         
         return report
 
