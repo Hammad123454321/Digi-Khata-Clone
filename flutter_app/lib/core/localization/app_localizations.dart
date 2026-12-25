@@ -138,6 +138,7 @@ class AppLocalizations {
       'pending': 'Pending',
       'failed': 'Failed',
       'offline': 'Offline',
+      'online': 'Online',
       'sync_status': 'Sync Status',
       'sync_now': 'Sync Now',
       'retry_failed': 'Retry Failed',
@@ -802,6 +803,7 @@ class AppLocalizations {
       'sync_now': 'Sync Now',
       'retry_failed': 'Retry Failed',
       'offline': 'آف لائن',
+      'online': 'آن لائن',
       'offline_data_may_be_incomplete': '?? ???? ???? ???? ???? ?? ?????',
       'online_required': '??????? ????? ????? ???',
       'management': 'انتظام',
@@ -1455,6 +1457,7 @@ class AppLocalizations {
       'sync_now': 'Sync Now',
       'retry_failed': 'Retry Failed',
       'offline': 'غير متصل',
+      'online': 'متصل',
       'offline_data_may_be_incomplete':
           '?? ???? ?????? ??? ??????? ??? ??????.',
       'online_required': '????? ??????? ?????????.',
@@ -2226,6 +2229,7 @@ class AppLocalizations {
   String get pending => translate('pending');
   String get failed => translate('failed');
   String get offline => translate('offline');
+  String get online => translate('online');
   String get syncStatus => translate('sync_status');
   String get syncNow => translate('sync_now');
   String get retryFailed => translate('retry_failed');

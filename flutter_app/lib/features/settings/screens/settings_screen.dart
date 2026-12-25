@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/storage/local_storage_service.dart';
@@ -81,6 +82,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _syncOnline = syncHealth['is_online'] as bool? ?? false;
       _isLoading = false;
     });
+  }
+
+  String _formatLastSync(AppLocalizations loc) {
+    final lastSync =
+        _lastSyncAt == null ? null : DateTime.tryParse(_lastSyncAt!);
+    if (lastSync == null) return '-';
+    return DateFormat.yMMMd(loc.locale.languageCode)
+        .add_jm()
+        .format(lastSync.toLocal());
   }
 
   Future<void> _syncNow() async {
@@ -942,8 +952,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             color: AppTheme.errorColor,
                           ),
                           _SyncPill(
-                            label: _syncOnline ? loc.synced : loc.offline,
-                            value: _syncOnline ? 'online' : 'offline',
+                            label: loc.status,
+                            value: _syncOnline ? loc.online : loc.offline,
                             color: _syncOnline
                                 ? AppTheme.successColor
                                 : theme.colorScheme.outline,
@@ -952,7 +962,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        '${loc.lastSync}: ${_lastSyncAt ?? '-'}',
+                        '${loc.lastSync}: ${_formatLastSync(loc)}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
