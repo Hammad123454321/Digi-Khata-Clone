@@ -50,14 +50,14 @@ class _MainShellState extends State<MainShell> {
       if (canViewInvoices)
         _ShellTab(
           child: const InvoicesScreen(),
-          label: 'Sale',
+          label: loc.sale,
           activeIcon: Icons.store,
           inactiveIcon: Icons.store_outlined,
         ),
       if (canViewReports)
         _ShellTab(
           child: const ReportsScreen(),
-          label: 'Money',
+          label: loc.money,
           activeIcon: Icons.account_balance_wallet,
           inactiveIcon: Icons.account_balance_wallet_outlined,
         ),
