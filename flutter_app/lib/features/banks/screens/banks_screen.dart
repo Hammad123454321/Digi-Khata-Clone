@@ -384,7 +384,8 @@ class _BanksScreenState extends State<BanksScreen> {
                       ),
                     )
                   : ListView.builder(
-                      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                      padding:
+                          const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
                       itemCount: filteredAccounts.length,
                       itemBuilder: (context, index) {
                         final account = filteredAccounts[index];
@@ -576,6 +577,8 @@ class _TransferSheetState extends State<_TransferSheet> {
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _remarksController = TextEditingController();
   bool _isSubmitting = false;
+  // Shown inside the sheet: a snackbar would sit behind the modal.
+  String? _error;
 
   @override
   void initState() {
@@ -595,16 +598,14 @@ class _TransferSheetState extends State<_TransferSheet> {
     final amountText = _amountController.text.trim();
     final amount = double.tryParse(amountText);
     if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(loc.pleaseEnterValidAmount),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      setState(() => _error = loc.pleaseEnterValidAmount);
       return;
     }
 
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _error = null;
+    });
 
     context.read<BankBloc>().add(
           CashBankTransferEvent(
@@ -630,13 +631,10 @@ class _TransferSheetState extends State<_TransferSheet> {
           setState(() => _isSubmitting = false);
           Navigator.of(context).pop(true);
         } else if (state is BankError) {
-          setState(() => _isSubmitting = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: theme.colorScheme.error,
-            ),
-          );
+          setState(() {
+            _isSubmitting = false;
+            _error = state.message;
+          });
         }
       },
       child: SafeArea(
@@ -768,6 +766,14 @@ class _TransferSheetState extends State<_TransferSheet> {
                 ),
                 maxLines: 2,
               ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: theme.colorScheme.error),
+                ),
+              ],
               const SizedBox(height: 16),
               AppButton(
                 onPressed: _isSubmitting ? null : _submit,
