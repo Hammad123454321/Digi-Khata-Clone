@@ -1280,11 +1280,16 @@ class _AmountCell extends StatelessWidget {
                 )
               : null,
         ),
-        child: Text(
-          amount,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            amount,
+            maxLines: 1,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),

@@ -574,7 +574,8 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
             : Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
                     child: AppCard(
                       padding: const EdgeInsets.all(16),
                       child: Row(
@@ -649,7 +650,8 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -727,7 +729,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 3,
+                          flex: 2,
                           child: Text(
                             loc.entries,
                             style: theme.textTheme.bodySmall?.copyWith(
@@ -788,8 +790,8 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                                 ),
                               )
                             : ListView.builder(
-                                padding:
-                                    const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                                padding: const EdgeInsetsDirectional.fromSTEB(
+                                    16, 8, 16, 16),
                                 itemCount: _filteredEntries.length,
                                 itemBuilder: (context, index) {
                                   final entry = _filteredEntries[index];
@@ -806,7 +808,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                                     child: Row(
                                       children: [
                                         Expanded(
-                                          flex: 3,
+                                          flex: 2,
                                           child: Padding(
                                             padding: const EdgeInsets.all(12),
                                             child: Column(
@@ -1070,7 +1072,7 @@ class _AmountCell extends StatelessWidget {
     final theme = Theme.of(context);
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         alignment: AlignmentDirectional.centerEnd,
         decoration: BoxDecoration(
           color: highlight ? color.withValues(alpha: 0.12) : Colors.transparent,
@@ -1081,11 +1083,16 @@ class _AmountCell extends StatelessWidget {
                 )
               : null,
         ),
-        child: Text(
-          amount,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            amount,
+            maxLines: 1,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),

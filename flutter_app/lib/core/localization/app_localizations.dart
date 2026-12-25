@@ -581,6 +581,8 @@ class AppLocalizations {
       'unknown': 'Unknown',
       'customer_credit': 'Customer Credit',
       'supplier_payment': 'Supplier Payment',
+      'customer_payment': 'Customer Payment',
+      'salary': 'Salary',
       'due_date': 'Due Date',
       'summary': 'Summary',
       'stock_gone': 'Stock Gone',
@@ -618,19 +620,13 @@ class AppLocalizations {
       'failed_to_send_otp': 'Unable to send OTP. Please try again.',
       'failed_to_verify_otp':
           'Unable to verify OTP. Please check the code and try again.',
-      'failed_to_refresh_token':
-          'Session expired. Please sign in again.',
+      'failed_to_refresh_token': 'Session expired. Please sign in again.',
       'failed_to_set_pin': 'Unable to set PIN. Please try again.',
-      'failed_to_verify_pin':
-          'Unable to verify PIN. Please try again.',
-      'failed_to_create_invoice':
-          'Unable to create invoice. Please try again.',
-      'failed_to_load_invoices':
-          'Unable to load invoices. Please try again.',
-      'failed_to_download_pdf':
-          'Unable to download PDF. Please try again.',
-      'unexpected_error_occurred':
-          'Something went wrong. Please try again.',
+      'failed_to_verify_pin': 'Unable to verify PIN. Please try again.',
+      'failed_to_create_invoice': 'Unable to create invoice. Please try again.',
+      'failed_to_load_invoices': 'Unable to load invoices. Please try again.',
+      'failed_to_download_pdf': 'Unable to download PDF. Please try again.',
+      'unexpected_error_occurred': 'Something went wrong. Please try again.',
       'invalid_phone_number': 'Please enter a valid phone number.',
       'invalid_otp_code':
           'Invalid or expired code. Please check and try again.',
@@ -1221,6 +1217,8 @@ class AppLocalizations {
       'unknown': 'نامعلوم',
       'customer_credit': 'گاہک کریڈٹ',
       'supplier_payment': 'سپلائر ادائیگی',
+      'customer_payment': 'کسٹمر ادائیگی',
+      'salary': 'تنخواہ',
       'due_date': 'آخری تاریخ',
       'summary': 'خلاصہ',
       'stock_gone': 'فروخت شدہ اسٹاک',
@@ -1270,8 +1268,7 @@ class AppLocalizations {
           'انوائسز لوڈ نہیں ہو سکیں۔ براہ کرم دوبارہ کوشش کریں۔',
       'failed_to_download_pdf':
           'پی ڈی ایف ڈاؤن لوڈ نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔',
-      'unexpected_error_occurred':
-          'کچھ غلط ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔',
+      'unexpected_error_occurred': 'کچھ غلط ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔',
       'invalid_phone_number': 'براہ کرم درست فون نمبر درج کریں۔',
       'invalid_otp_code':
           'کوڈ غلط یا میعاد ختم ہو چکی ہے۔ براہ کرم دوبارہ کوشش کریں۔',
@@ -1869,6 +1866,8 @@ class AppLocalizations {
       'unknown': 'غير معروف',
       'customer_credit': 'ائتمان العميل',
       'supplier_payment': 'دفعة المورد',
+      'customer_payment': 'دفعة العميل',
+      'salary': 'الراتب',
       'due_date': 'تاريخ الاستحقاق',
       'summary': 'ملخص',
       'stock_gone': 'المخزون المباع',
@@ -1896,31 +1895,24 @@ class AppLocalizations {
       'last_3_months': 'آخر 3 أشهر',
       'report_shared_successfully': 'تمت مشاركة التقرير بنجاح.',
       'report_ready_to_share': 'التقرير جاهز للمشاركة.',
-      'unable_to_share_report':
-          'تعذر مشاركة التقرير. يرجى المحاولة مرة أخرى.',
+      'unable_to_share_report': 'تعذر مشاركة التقرير. يرجى المحاولة مرة أخرى.',
       'unable_to_generate_report_pdf':
           'تعذر إنشاء التقرير. يرجى المحاولة مرة أخرى.',
-      'unable_to_load_pdf_friendly':
-          'تعذر تحميل PDF. يرجى المحاولة لاحقاً.',
+      'unable_to_load_pdf_friendly': 'تعذر تحميل PDF. يرجى المحاولة لاحقاً.',
       'page_x_of_y': 'صفحة {current} من {total}',
       'generated_by': 'تم الإنشاء بواسطة',
-      'failed_to_send_otp':
-          'تعذر إرسال رمز التحقق. يرجى المحاولة مرة أخرى.',
+      'failed_to_send_otp': 'تعذر إرسال رمز التحقق. يرجى المحاولة مرة أخرى.',
       'failed_to_verify_otp':
           'تعذر التحقق من الرمز. يرجى التحقق من الرمز والمحاولة مرة أخرى.',
       'failed_to_refresh_token':
           'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى.',
       'failed_to_set_pin': 'تعذر تعيين PIN. يرجى المحاولة مرة أخرى.',
-      'failed_to_verify_pin':
-          'تعذر التحقق من PIN. يرجى المحاولة مرة أخرى.',
+      'failed_to_verify_pin': 'تعذر التحقق من PIN. يرجى المحاولة مرة أخرى.',
       'failed_to_create_invoice':
           'تعذر إنشاء الفاتورة. يرجى المحاولة مرة أخرى.',
-      'failed_to_load_invoices':
-          'تعذر تحميل الفواتير. يرجى المحاولة مرة أخرى.',
-      'failed_to_download_pdf':
-          'تعذر تنزيل PDF. يرجى المحاولة مرة أخرى.',
-      'unexpected_error_occurred':
-          'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
+      'failed_to_load_invoices': 'تعذر تحميل الفواتير. يرجى المحاولة مرة أخرى.',
+      'failed_to_download_pdf': 'تعذر تنزيل PDF. يرجى المحاولة مرة أخرى.',
+      'unexpected_error_occurred': 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
       'invalid_phone_number': 'يرجى إدخال رقم هاتف صالح.',
       'invalid_otp_code':
           'الرمز غير صالح أو منتهي الصلاحية. يرجى المحاولة مرة أخرى.',
@@ -2602,7 +2594,8 @@ class AppLocalizations {
   String get unableToShareReport => translate('unable_to_share_report');
   String get unableToGenerateReportPdf =>
       translate('unable_to_generate_report_pdf');
-  String get unableToLoadPdfFriendly => translate('unable_to_load_pdf_friendly');
+  String get unableToLoadPdfFriendly =>
+      translate('unable_to_load_pdf_friendly');
   String pageXOfY(int current, int total) => translate('page_x_of_y')
       .replaceFirst('{current}', '$current')
       .replaceFirst('{total}', '$total');

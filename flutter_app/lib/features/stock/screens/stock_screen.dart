@@ -442,13 +442,12 @@ class _StockScreenState extends State<StockScreen> {
             ),
           ),
         ),
-        
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 4),
           child: Row(
             children: [
               Expanded(
-                flex: 3,
+                flex: 2,
                 child: Text(
                   loc.items,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -498,15 +497,14 @@ class _StockScreenState extends State<StockScreen> {
                     )
                   : ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
-                      itemCount:
-                          filteredItems.length + (isLoadingMore ? 1 : 0),
+                      padding:
+                          const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                      itemCount: filteredItems.length + (isLoadingMore ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (index >= filteredItems.length) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 16),
-                            child:
-                                Center(child: CircularProgressIndicator()),
+                            child: Center(child: CircularProgressIndicator()),
                           );
                         }
                         final item = filteredItems[index];
@@ -530,7 +528,7 @@ class _StockScreenState extends State<StockScreen> {
                           child: Row(
                             children: [
                               Expanded(
-                                flex: 3,
+                                flex: 2,
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),
                                   child: Column(
@@ -573,8 +571,9 @@ class _StockScreenState extends State<StockScreen> {
                                             ),
                                           if (isLowStock)
                                             Container(
-                                              margin: const EdgeInsetsDirectional.only(
-                                                  start: 6),
+                                              margin:
+                                                  const EdgeInsetsDirectional
+                                                      .only(start: 6),
                                               padding:
                                                   const EdgeInsets.symmetric(
                                                 horizontal: 8,
@@ -605,7 +604,8 @@ class _StockScreenState extends State<StockScreen> {
                                                   final stockBloc =
                                                       context.read<StockBloc>();
                                                   final result =
-                                                      await Navigator.of(context)
+                                                      await Navigator.of(
+                                                              context)
                                                           .push(
                                                     MaterialPageRoute(
                                                       builder: (_) =>
@@ -614,10 +614,11 @@ class _StockScreenState extends State<StockScreen> {
                                                         child:
                                                             StockTransactionScreen(
                                                           item: item,
-                                                          transactionType: value ==
-                                                                  'stock_in'
-                                                              ? 'in'
-                                                              : 'out',
+                                                          transactionType:
+                                                              value ==
+                                                                      'stock_in'
+                                                                  ? 'in'
+                                                                  : 'out',
                                                         ),
                                                       ),
                                                     ),
@@ -760,7 +761,7 @@ class _StockAmountCell extends StatelessWidget {
     final theme = Theme.of(context);
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         alignment: AlignmentDirectional.centerEnd,
         decoration: BoxDecoration(
           color: highlight ? color.withValues(alpha: 0.12) : Colors.transparent,
@@ -771,11 +772,16 @@ class _StockAmountCell extends StatelessWidget {
                 )
               : null,
         ),
-        child: Text(
-          amount,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            amount,
+            maxLines: 1,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),

@@ -268,8 +268,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
             );
           }
 
-          final isLoadingMore =
-              state is InvoicesLoaded && state.isLoadingMore;
+          final isLoadingMore = state is InvoicesLoaded && state.isLoadingMore;
           return LoadingOverlay(
             isLoading: isLoading,
             child: _buildInvoicesContent(theme, isLoadingMore: isLoadingMore),
@@ -489,7 +488,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           child: Row(
             children: [
               Expanded(
-                flex: 3,
+                flex: 2,
                 child: Text(
                   loc.entries,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -539,15 +538,15 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                     )
                   : ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                      padding:
+                          const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
                       itemCount:
                           filteredInvoices.length + (isLoadingMore ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (index >= filteredInvoices.length) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 16),
-                            child:
-                                Center(child: CircularProgressIndicator()),
+                            child: Center(child: CircularProgressIndicator()),
                           );
                         }
                         final invoice = filteredInvoices[index];
@@ -585,7 +584,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                           child: Row(
                             children: [
                               Expanded(
-                                flex: 3,
+                                flex: 2,
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),
                                   child: Column(
@@ -643,8 +642,8 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                                       const SizedBox(height: 2),
                                       Text(
                                         '${loc.balance}: ${CurrencyUtils.formatCurrency(outstandingAmount)}',
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
                                           color: isCash
                                               ? AppTheme.successColor
                                               : AppTheme.errorColor,
@@ -697,8 +696,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               customerId: customerId,
               invoiceId: displayInvoice.id,
             );
-      final runningBalance =
-          double.tryParse(customer?.balance ?? '') ?? 0;
+      final runningBalance = double.tryParse(customer?.balance ?? '') ?? 0;
       final bytes = await InvoicePdfBuilder.build(
         loc: loc,
         invoice: displayInvoice,
@@ -996,7 +994,7 @@ class _InvoiceAmountCell extends StatelessWidget {
     return SizedBox(
       width: 92,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         alignment: AlignmentDirectional.centerEnd,
         decoration: BoxDecoration(
           color: highlight ? color.withValues(alpha: 0.12) : Colors.transparent,
@@ -1007,11 +1005,16 @@ class _InvoiceAmountCell extends StatelessWidget {
                 )
               : null,
         ),
-        child: Text(
-          amount,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            amount,
+            maxLines: 1,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),
