@@ -101,5 +101,6 @@ async def record_salary(
         payment_mode=data.payment_mode,
         remarks=data.remarks,
         user_id=str(current_user.id),
+        bank_account_id=data.bank_account_id,
     )
     return salary

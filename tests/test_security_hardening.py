@@ -29,7 +29,6 @@ async def clean_redis_state(test_user):
             f"pin_fail:{test_user.id}",
             f"pin_lock:{test_user.id}",
         ]
-        keys += [key async for key in redis.scan_iter("rate_limit:auth_*")]
         await redis.delete(*keys)
 
     await wipe()

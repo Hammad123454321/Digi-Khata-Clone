@@ -62,6 +62,8 @@ class SupplierTransaction(BaseModel):
     reference_id: Optional[PydanticObjectId] = None  # Reference to purchase, payment, etc.
     reference_type: Optional[str] = None  # purchase, payment, manual, etc.
     remarks: Optional[str] = None
+    payment_mode: str = Field(default="cash")  # cash or bank, for payments
+    bank_account_id: Optional[PydanticObjectId] = None  # set when paid through a bank
     created_by_user_id: Optional[PydanticObjectId] = None
 
     class Settings:

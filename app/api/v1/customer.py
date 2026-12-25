@@ -144,6 +144,8 @@ async def record_payment(
         client_request_id=data.client_request_id,
         remarks=data.remarks,
         user_id=str(current_user.id),
+        payment_mode=data.payment_mode,
+        bank_account_id=data.bank_account_id,
     )
     # Convert ObjectIds to strings for response
     return CustomerTransactionResponse(
@@ -154,6 +156,8 @@ async def record_payment(
         reference_id=str(transaction.reference_id) if transaction.reference_id else None,
         reference_type=transaction.reference_type,
         client_request_id=transaction.client_request_id,
+        payment_mode=transaction.payment_mode,
+        bank_account_id=str(transaction.bank_account_id) if transaction.bank_account_id else None,
         remarks=transaction.remarks,
         created_at=transaction.created_at,
     )
@@ -218,6 +222,8 @@ async def list_customer_transactions(
             reference_id=str(t.reference_id) if t.reference_id else None,
             reference_type=t.reference_type,
             client_request_id=t.client_request_id,
+            payment_mode=t.payment_mode,
+            bank_account_id=str(t.bank_account_id) if t.bank_account_id else None,
             invoice_number=(
                 invoice_map[str(t.reference_id)].invoice_number
                 if t.reference_id and str(t.reference_id) in invoice_map
@@ -281,6 +287,8 @@ async def update_payment(
         reference_id=str(transaction.reference_id) if transaction.reference_id else None,
         reference_type=transaction.reference_type,
         client_request_id=transaction.client_request_id,
+        payment_mode=transaction.payment_mode,
+        bank_account_id=str(transaction.bank_account_id) if transaction.bank_account_id else None,
         remarks=transaction.remarks,
         created_at=transaction.created_at,
     )

@@ -152,6 +152,8 @@ async def record_payment(
         date=data.date,
         remarks=data.remarks,
         user_id=str(current_user.id),
+        payment_mode=data.payment_mode,
+        bank_account_id=data.bank_account_id,
     )
     return transaction
 

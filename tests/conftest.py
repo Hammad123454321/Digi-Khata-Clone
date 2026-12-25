@@ -11,7 +11,7 @@ from app.models import __all__ as models_list
 from app.models.user import User, UserMembership, UserRoleEnum
 from app.models.business import Business
 from app.core.security import create_access_token
-from app.core.redis_client import close_redis
+from app.core.redis_client import close_redis, get_redis
 from app.core.migrations import prepare_device_indexes, prepare_invoice_indexes
 
 settings = get_settings()
@@ -37,6 +37,11 @@ async def init_test_database():
         database=database,
         document_models=models_list,
     )
+    # Per-IP limits would otherwise carry over between tests and runs.
+    redis = await get_redis()
+    stale = [key async for key in redis.scan_iter("rate_limit:*")]
+    if stale:
+        await redis.delete(*stale)
     yield
     client.close()
     # The Redis client is a module-level singleton bound to the event loop that

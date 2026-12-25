@@ -3,11 +3,11 @@ from datetime import datetime, timezone
 from typing import Optional
 from decimal import Decimal
 from beanie import PydanticObjectId
+from bson.decimal128 import Decimal128
 
 from app.core.exceptions import NotFoundError, BusinessLogicError, ValidationError
 from app.core.validators import validate_positive_amount
 from app.models.bank import BankAccount, BankTransaction, BankTransactionType, CashBankTransfer
-from app.models.cash import CashTransaction, CashTransactionType
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -63,6 +63,8 @@ class BankService:
         reference_number: Optional[str] = None,
         remarks: Optional[str] = None,
         user_id: Optional[str] = None,
+        reference_id: Optional[str] = None,
+        reference_type: Optional[str] = None,
     ) -> BankTransaction:
         """Create a bank transaction."""
         validate_positive_amount(amount, "transaction amount")
@@ -94,17 +96,22 @@ class BankService:
             except (ValueError, TypeError):
                 pass
 
-        # Compute and validate the resulting balance BEFORE persisting anything,
-        # so a rejected withdrawal never leaves an orphan ledger row that would
-        # make bank statements disagree with current_balance.
-        if transaction_type == "deposit":
-            new_balance = account.current_balance + amount
-        elif transaction_type == "withdrawal":
-            if account.current_balance < amount:
+        ref_obj_id = None
+        if reference_id:
+            try:
+                ref_obj_id = PydanticObjectId(reference_id)
+            except (ValueError, TypeError):
+                pass
+
+        # Move the balance first, in one atomic update. A withdrawal only
+        # matches while the balance covers it, so two simultaneous withdrawals
+        # can no longer both pass a stale read-then-write check.
+        if transaction_type in ("deposit", "withdrawal"):
+            delta = amount if transaction_type == "deposit" else -amount
+            if not await BankService._adjust_balance(
+                account_obj_id, delta, require_funds=transaction_type == "withdrawal"
+            ):
                 raise BusinessLogicError("Insufficient balance")
-            new_balance = account.current_balance - amount
-        else:
-            new_balance = account.current_balance
 
         transaction = BankTransaction(
             business_id=business_obj_id,
@@ -114,12 +121,16 @@ class BankService:
             date=date,
             reference_number=reference_number,
             remarks=remarks,
+            reference_id=ref_obj_id,
+            reference_type=reference_type,
             created_by_user_id=user_obj_id,
         )
-        await transaction.insert()
-
-        account.current_balance = new_balance
-        await account.save()
+        try:
+            await transaction.insert()
+        except Exception:
+            if transaction_type in ("deposit", "withdrawal"):
+                await BankService._adjust_balance(account_obj_id, -delta, require_funds=False)
+            raise
 
         logger.info(
             "bank_transaction_created",
@@ -130,6 +141,38 @@ class BankService:
         )
 
         return transaction
+
+    @staticmethod
+    async def _adjust_balance(
+        account_obj_id: PydanticObjectId, delta: Decimal, *, require_funds: bool
+    ) -> bool:
+        """Add ``delta`` to the account balance atomically; False if funds are short."""
+        query = {"_id": account_obj_id}
+        if require_funds:
+            query["current_balance"] = {"$gte": Decimal128(-delta)}
+        result = await BankAccount.get_motor_collection().update_one(
+            query,
+            {
+                "$inc": {"current_balance": Decimal128(delta)},
+                "$set": {"updated_at": datetime.now(timezone.utc)},
+            },
+        )
+        return result.matched_count == 1
+
+    @staticmethod
+    async def reverse_transaction(transaction: BankTransaction) -> None:
+        """Delete a deposit or withdrawal and undo its effect on the balance."""
+        if transaction.transaction_type == BankTransactionType.DEPOSIT:
+            delta = -transaction.amount
+        elif transaction.transaction_type == BankTransactionType.WITHDRAWAL:
+            delta = transaction.amount
+        else:
+            delta = Decimal("0")
+        await transaction.delete()
+        if delta:
+            await BankService._adjust_balance(
+                transaction.bank_account_id, delta, require_funds=False
+            )
 
     @staticmethod
     async def create_transfer(

@@ -1,5 +1,5 @@
 """Invoice service."""
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional, List, Dict
 from decimal import Decimal
 from beanie import PydanticObjectId
@@ -9,7 +9,7 @@ from app.core.exceptions import NotFoundError, BusinessLogicError, ValidationErr
 from app.models.invoice import Invoice, InvoiceItem, InvoiceType
 from app.models.item import Item
 from app.models.customer import Customer, CustomerTransaction
-from app.models.cash import CashTransaction, CashTransactionType
+from app.models.cash import CashTransaction
 from app.models.item import InventoryTransaction, InventoryTransactionType
 from app.core.counters import next_sequence
 from app.core.logging import get_logger
@@ -425,10 +425,19 @@ class InvoiceService:
         next_total = next_subtotal + next_tax - next_discount
         InvoiceService._validate_total(next_total)
 
-        if invoice.invoice_type == InvoiceType.CREDIT and invoice.paid_amount > next_total:
-            raise BusinessLogicError(
-                "Updated total cannot be lower than already received payment"
-            )
+        if invoice.invoice_type == InvoiceType.CREDIT:
+            # Only payments made against this invoice bind it; general payments
+            # are re-spread over the customer's invoices after the update.
+            pinned = await CustomerTransaction.find(
+                CustomerTransaction.business_id == business_obj_id,
+                CustomerTransaction.reference_type == "invoice",
+                CustomerTransaction.reference_id == invoice.id,
+                CustomerTransaction.transaction_type == "payment",
+            ).to_list()
+            if sum((p.amount for p in pinned), Decimal("0.00")) > next_total:
+                raise BusinessLogicError(
+                    "Updated total cannot be lower than already received payment"
+                )
 
         invoice.date = next_date
         invoice.subtotal = next_subtotal
@@ -616,14 +625,16 @@ class InvoiceService:
                 CustomerTransaction.transaction_type == "credit",
             ).delete()
 
+        await invoice.delete()
+
+        if invoice.invoice_type == InvoiceType.CREDIT and invoice.customer_id:
             from app.services.customer import customer_service
 
+            # After the delete, so general payments move to the next invoices.
             await customer_service._update_customer_balance(
                 business_id,
                 str(invoice.customer_id),
             )
-
-        await invoice.delete()
 
         logger.info(
             "invoice_deleted",

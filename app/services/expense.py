@@ -1,15 +1,15 @@
 """Expense service."""
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional
 from decimal import Decimal
 from beanie import PydanticObjectId
 from beanie.operators import In
 
-from app.core.exceptions import NotFoundError, BusinessLogicError, ValidationError
+from app.core.exceptions import NotFoundError, ValidationError
 from app.core.validators import validate_positive_amount
 from app.models.expense import ExpenseCategory, Expense, PaymentMode
-from app.models.cash import CashTransaction, CashTransactionType
 from app.core.logging import get_logger
+from app.services.money import ensure_bank_funds, move_money, resolve_bank_account
 
 logger = get_logger(__name__)
 
@@ -74,6 +74,7 @@ class ExpenseService:
         category_id: Optional[str] = None,
         description: Optional[str] = None,
         user_id: Optional[str] = None,
+        bank_account_id: Optional[str] = None,
     ) -> Expense:
         """Create an expense."""
         try:
@@ -99,6 +100,8 @@ class ExpenseService:
 
         # Validate amount
         validate_positive_amount(amount, "expense amount")
+        bank_account = await resolve_bank_account(business_obj_id, payment_mode, bank_account_id)
+        ensure_bank_funds(bank_account, amount)
         
         user_obj_id = None
         if user_id:
@@ -113,53 +116,24 @@ class ExpenseService:
             amount=amount,
             date=date,
             payment_mode=PaymentMode(payment_mode),
+            bank_account_id=bank_account.id if bank_account else None,
             description=description,
             created_by_user_id=user_obj_id,
         )
         await expense.insert()
 
-        # Create cash transaction if payment mode is cash
-        if payment_mode == "cash":
-            from app.services.cash import cash_service
-            await cash_service.create_transaction(
-                business_id=business_id,
-                transaction_type="cash_out",
-                amount=amount,
-                date=date,
-                source="expense",
-                remarks=description or f"Expense: {category_id}",
-                reference_id=str(expense.id),
-                reference_type="expense",
-                user_id=user_id,
-            )
-        elif payment_mode == "bank":
-            # Create bank transaction for bank expenses
-            from app.models.bank import BankAccount
-            from app.services.bank import bank_service
-            
-            # Get first active bank account for the business
-            bank_account = await BankAccount.find_one(
-                BankAccount.business_id == business_obj_id,
-                BankAccount.is_active == True,
-            )
-            
-            if bank_account:
-                await bank_service.create_transaction(
-                    business_id=business_id,
-                    bank_account_id=str(bank_account.id),
-                    transaction_type="withdrawal",
-                    amount=amount,
-                    date=date,
-                    remarks=description or f"Expense: {category_id}",
-                    user_id=user_id,
-                )
-            else:
-                logger.warning(
-                    "expense_bank_no_account",
-                    business_id=business_id,
-                    expense_id=str(expense.id),
-                    message="Bank expense created but no active bank account found",
-                )
+        await move_money(
+            business_id=business_id,
+            account=bank_account,
+            money_in=False,
+            amount=amount,
+            date=date,
+            source="expense",
+            remarks=description or "Expense",
+            reference_id=str(expense.id),
+            reference_type="expense",
+            user_id=user_id,
+        )
 
         logger.info("expense_created", business_id=business_id, expense_id=str(expense.id), amount=str(amount))
         return expense

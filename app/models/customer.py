@@ -64,6 +64,8 @@ class CustomerTransaction(BaseModel):
     reference_type: Optional[str] = None  # invoice, payment, manual, etc.
     client_request_id: Optional[str] = None  # Idempotency key from client for create-payment retries
     remarks: Optional[str] = None
+    payment_mode: str = Field(default="cash")  # cash or bank, for payments
+    bank_account_id: Optional[PydanticObjectId] = None  # set when paid through a bank
     created_by_user_id: Optional[PydanticObjectId] = None
 
     class Settings:

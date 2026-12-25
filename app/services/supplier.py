@@ -9,6 +9,7 @@ from app.core.exceptions import NotFoundError, BusinessLogicError, ValidationErr
 from app.core.validators import validate_positive_amount
 from app.models.supplier import Supplier, SupplierTransaction, SupplierBalance
 from app.core.logging import get_logger
+from app.services.money import ensure_bank_funds, move_money, resolve_bank_account
 
 logger = get_logger(__name__)
 
@@ -160,6 +161,8 @@ class SupplierService:
         date: datetime,
         remarks: Optional[str] = None,
         user_id: Optional[str] = None,
+        payment_mode: str = "cash",
+        bank_account_id: Optional[str] = None,
     ) -> SupplierTransaction:
         """Record supplier payment."""
         validate_positive_amount(amount, "payment amount")
@@ -177,6 +180,8 @@ class SupplierService:
             )
 
         supplier = await SupplierService.get_supplier(supplier_id, business_id)
+        bank_account = await resolve_bank_account(business_obj_id, payment_mode, bank_account_id)
+        ensure_bank_funds(bank_account, amount)
 
         user_obj_id = None
         if user_id:
@@ -189,6 +194,8 @@ class SupplierService:
             business_id=business_obj_id,
             supplier_id=supplier_obj_id,
             transaction_type="payment",
+            payment_mode=payment_mode,
+            bank_account_id=bank_account.id if bank_account else None,
             amount=amount,
             date=date,
             remarks=remarks,
@@ -196,11 +203,10 @@ class SupplierService:
         )
         await transaction.insert()
 
-        # Create cash transaction
-        from app.services.cash import cash_service
-        await cash_service.create_transaction(
+        await move_money(
             business_id=business_id,
-            transaction_type="cash_out",
+            account=bank_account,
+            money_in=False,
             amount=amount,
             date=date,
             source="supplier_payment",

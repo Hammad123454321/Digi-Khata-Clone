@@ -42,6 +42,7 @@ class Expense(BaseModel):
     amount: Decimal
     date: Indexed(datetime, )
     payment_mode: PaymentMode
+    bank_account_id: Optional[PydanticObjectId] = None  # set when paid through a bank
     description: Optional[str] = None
     reference_id: Optional[PydanticObjectId] = None  # Reference to bank transaction, etc.
     reference_type: Optional[str] = None

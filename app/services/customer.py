@@ -8,7 +8,8 @@ from pymongo.errors import DuplicateKeyError
 from app.core.exceptions import NotFoundError, BusinessLogicError, ValidationError
 from app.core.validators import validate_positive_amount
 from app.models.customer import Customer, CustomerTransaction, CustomerBalance
-from app.models.cash import CashTransaction, CashTransactionType
+from app.models.bank import BankAccount
+from app.services.money import move_money, resolve_bank_account, undo_money
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -133,6 +134,8 @@ class CustomerService:
         client_request_id: Optional[str] = None,
         remarks: Optional[str] = None,
         user_id: Optional[str] = None,
+        payment_mode: str = "cash",
+        bank_account_id: Optional[str] = None,
     ) -> CustomerTransaction:
         """Record customer payment (optionally linked to invoice)."""
         # Validate amount
@@ -211,6 +214,8 @@ class CustomerService:
                     f"Remaining: {invoice.total_amount - invoice.paid_amount}"
                 )
             
+        bank_account = await resolve_bank_account(business_obj_id, payment_mode, bank_account_id)
+
         # Create payment transaction
         user_obj_id = None
         if user_id:
@@ -222,6 +227,8 @@ class CustomerService:
         transaction = CustomerTransaction(
             business_id=business_obj_id,
             customer_id=customer_obj_id,
+            payment_mode=payment_mode,
+            bank_account_id=bank_account.id if bank_account else None,
             transaction_type="payment",
             amount=amount,
             date=date,
@@ -257,15 +264,14 @@ class CustomerService:
             invoice.paid_amount = new_paid_amount
             await invoice.save()
 
-        # Create cash transaction
-        from app.services.cash import cash_service
         payment_remarks = f"Payment from {customer.name}"
         if invoice:
             payment_remarks += f" (Invoice {invoice.invoice_number})"
-        
-        await cash_service.create_transaction(
+
+        await move_money(
             business_id=business_id,
-            transaction_type="cash_in",
+            account=bank_account,
+            money_in=True,
             amount=amount,
             date=date,
             source="customer_payment",
@@ -367,32 +373,28 @@ class CustomerService:
         transaction.remarks = normalized_remarks
         await transaction.save()
 
-        # Keep linked cash transaction in sync, and recompute the daily balance
-        # for both the old and the new date so an edited amount/date propagates
-        # through the cash chain (previously the leg was mutated but the snapshot
-        # was never re-derived).
-        cash_transactions = await CashTransaction.find(
-            CashTransaction.business_id == business_obj_id,
-            CashTransaction.reference_type == "customer_payment",
-            CashTransaction.reference_id == transaction.id,
-        ).to_list()
-        affected_cash_dates = {cash_txn.date.date() for cash_txn in cash_transactions}
-        for cash_txn in cash_transactions:
-            cash_txn.amount = new_amount
-            cash_txn.date = new_date
-            cash_txn.remarks = (
-                normalized_remarks
-                if normalized_remarks is not None
-                else cash_txn.remarks
-            )
-            await cash_txn.save()
-
-        if cash_transactions:
-            from app.services.cash import cash_service
-
-            affected_cash_dates.add(new_date.date())
-            for affected_date in sorted(affected_cash_dates):
-                await cash_service._update_daily_balance(business_id, affected_date)
+        # Re-record the cash or bank leg with the new amount and date; undoing
+        # it first puts the drawer or account balance back.
+        bank_account = None
+        if transaction.bank_account_id:
+            bank_account = await BankAccount.get(transaction.bank_account_id)
+        await undo_money(
+            business_id=business_id,
+            reference_id=transaction.id,
+            reference_type="customer_payment",
+        )
+        await move_money(
+            business_id=business_id,
+            account=bank_account,
+            money_in=True,
+            amount=new_amount,
+            date=new_date,
+            source="customer_payment",
+            remarks=normalized_remarks or "Customer payment",
+            reference_id=str(transaction.id),
+            reference_type="customer_payment",
+            user_id=str(transaction.created_by_user_id) if transaction.created_by_user_id else None,
+        )
 
         await CustomerService._update_customer_balance(business_id, customer_id)
 
@@ -433,26 +435,11 @@ class CustomerService:
                 )
                 await invoice.save()
 
-        # Capture cash-leg dates before deletion so we can recompute the daily
-        # balance snapshot (otherwise the cached balance overstates cash-in).
-        cash_legs = await CashTransaction.find(
-            CashTransaction.business_id == business_obj_id,
-            CashTransaction.reference_type == "customer_payment",
-            CashTransaction.reference_id == transaction.id,
-        ).to_list()
-        affected_cash_dates = {leg.date.date() for leg in cash_legs}
-
-        await CashTransaction.find(
-            CashTransaction.business_id == business_obj_id,
-            CashTransaction.reference_type == "customer_payment",
-            CashTransaction.reference_id == transaction.id,
-        ).delete()
-
-        if affected_cash_dates:
-            from app.services.cash import cash_service
-
-            for affected_date in affected_cash_dates:
-                await cash_service._update_daily_balance(business_id, affected_date)
+        await undo_money(
+            business_id=business_id,
+            reference_id=transaction.id,
+            reference_type="customer_payment",
+        )
 
         await transaction.delete()
         await CustomerService._update_customer_balance(business_id, customer_id)
@@ -522,6 +509,57 @@ class CustomerService:
                 last_transaction_date=last_transaction_date,
             )
             await customer_balance.insert()
+
+        await CustomerService._allocate_payments(
+            business_obj_id, customer_obj_id, payment_transactions
+        )
+
+    @staticmethod
+    async def _allocate_payments(
+        business_obj_id: PydanticObjectId,
+        customer_obj_id: PydanticObjectId,
+        payments: list[CustomerTransaction],
+    ) -> None:
+        """Set each credit invoice's paid amount from the customer's payments.
+
+        A payment made against an invoice counts for that invoice. A general
+        payment settles the oldest unpaid invoices first; whatever is left
+        stays on the customer as an advance and settles the next invoices.
+        Recomputed from scratch on every change, so editing or deleting any
+        payment or invoice leaves the allocation consistent.
+        """
+        from app.models.invoice import Invoice, InvoiceType
+
+        invoices = await Invoice.find(
+            Invoice.business_id == business_obj_id,
+            Invoice.customer_id == customer_obj_id,
+            Invoice.invoice_type == InvoiceType.CREDIT,
+        ).to_list()
+        invoices.sort(key=lambda inv: (inv.date, inv.created_at, str(inv.id)))
+
+        paid = {inv.id: Decimal("0.00") for inv in invoices}
+        general = []
+        for payment in payments:
+            if payment.reference_type == "invoice" and payment.reference_id in paid:
+                paid[payment.reference_id] += payment.amount
+            else:
+                general.append(payment)
+
+        pool = sum((p.amount for p in general), Decimal("0.00"))
+        for inv in invoices:
+            if pool <= 0:
+                break
+            outstanding = inv.total_amount - paid[inv.id]
+            if outstanding > 0:
+                applied = min(outstanding, pool)
+                paid[inv.id] += applied
+                pool -= applied
+
+        for inv in invoices:
+            new_paid = min(paid[inv.id], inv.total_amount)
+            if inv.paid_amount != new_paid:
+                inv.paid_amount = new_paid
+                await inv.save()
 
     @staticmethod
     async def list_transactions(

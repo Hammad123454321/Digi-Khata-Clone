@@ -45,6 +45,8 @@ class CustomerPaymentCreate(BaseModel):
     amount: Decimal = Field(..., gt=0, description="Payment amount must be positive")
     date: datetime
     invoice_id: Optional[str] = Field(None, description="Optional invoice ID to link payment to specific invoice")
+    payment_mode: str = Field("cash", pattern="^(cash|bank)$")
+    bank_account_id: Optional[str] = Field(None, description="Required when payment_mode is bank")
     client_request_id: Optional[str] = Field(
         None,
         min_length=8,
@@ -76,6 +78,8 @@ class CustomerTransactionResponse(BaseModel):
     reference_id: Optional[str]
     reference_type: Optional[str]
     client_request_id: Optional[str] = None
+    payment_mode: Optional[str] = None
+    bank_account_id: Optional[str] = None
     invoice_number: Optional[str] = None
     invoice_date: Optional[datetime] = None
     invoice_total: Optional[Decimal] = None

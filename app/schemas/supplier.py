@@ -52,6 +52,8 @@ class SupplierPaymentCreate(BaseModel):
     amount: Decimal = Field(..., gt=0, description="Payment amount must be positive")
     date: datetime
     remarks: Optional[str] = None
+    payment_mode: str = Field("cash", pattern="^(cash|bank)$")
+    bank_account_id: Optional[str] = Field(None, description="Required when payment_mode is bank")
 
 
 class SupplierPurchaseItem(BaseModel):
