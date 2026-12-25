@@ -17,6 +17,7 @@ class BusinessModel extends Equatable {
     this.isActive,
     this.languagePreference,
     this.maxDevices,
+    this.timezone,
     this.role,
     this.legacyRole,
     this.roleId,
@@ -40,6 +41,9 @@ class BusinessModel extends Equatable {
   final bool? isActive;
   final String? languagePreference;
   final int? maxDevices;
+
+  /// IANA time zone the business keeps its day in, such as Asia/Karachi.
+  final String? timezone;
   final String? role;
   final String? legacyRole;
   final String? roleId;
@@ -64,6 +68,7 @@ class BusinessModel extends Equatable {
       isActive: json['is_active'] as bool?,
       languagePreference: json['language_preference'] as String?,
       maxDevices: json['max_devices'] as int?,
+      timezone: json['timezone'] as String?,
       role: json['role'] as String?,
       legacyRole: json['legacy_role'] as String?,
       roleId: json['role_id'] as String?,
@@ -97,6 +102,7 @@ class BusinessModel extends Equatable {
       if (isActive != null) 'is_active': isActive,
       if (languagePreference != null) 'language_preference': languagePreference,
       if (maxDevices != null) 'max_devices': maxDevices,
+      if (timezone != null) 'timezone': timezone,
       if (role != null) 'role': role,
       if (legacyRole != null) 'legacy_role': legacyRole,
       if (roleId != null) 'role_id': roleId,
@@ -123,6 +129,7 @@ class BusinessModel extends Equatable {
         isActive,
         languagePreference,
         maxDevices,
+        timezone,
         role,
         legacyRole,
         roleId,

@@ -239,6 +239,15 @@ class AppLocalizations {
       'add_stock_item': 'Add Stock Item',
       'stock_item_created_successfully': 'Stock item created successfully',
       'edit_stock_item': 'Edit item',
+      'profile_and_business': 'Profile and business',
+      'your_name': 'Your name',
+      'name_saved': 'Name saved',
+      'not_set': 'Not set',
+      'business_details': 'Business details',
+      'business_details_saved': 'Business details saved',
+      'business_phone_fixed': 'The business phone number cannot be changed.',
+      'time_zone': 'Time zone',
+      'time_zone_help': 'Decides when the business day starts and ends in reports.',
       'stock_item_updated': 'Item saved',
       'stock_quantity_edit_hint': 'To change the quantity, use Stock In or Stock Out so the change stays in the history.',
       'item_name': 'Item Name',
@@ -906,6 +915,15 @@ class AppLocalizations {
       'add_stock_item': 'اسٹاک آئٹم شامل کریں',
       'stock_item_created_successfully': 'اسٹاک آئٹم کامیابی سے بن گیا',
       'edit_stock_item': 'آئٹم میں تبدیلی',
+      'profile_and_business': 'پروفائل اور کاروبار',
+      'your_name': 'آپ کا نام',
+      'name_saved': 'نام محفوظ ہو گیا',
+      'not_set': 'درج نہیں',
+      'business_details': 'کاروبار کی تفصیلات',
+      'business_details_saved': 'کاروبار کی تفصیلات محفوظ ہو گئیں',
+      'business_phone_fixed': 'کاروبار کا فون نمبر تبدیل نہیں کیا جا سکتا۔',
+      'time_zone': 'ٹائم زون',
+      'time_zone_help': 'رپورٹس میں کاروباری دن کب شروع اور ختم ہوتا ہے، یہ اسی سے طے ہوتا ہے۔',
       'stock_item_updated': 'آئٹم محفوظ ہو گیا',
       'stock_quantity_edit_hint': 'مقدار بدلنے کے لیے اسٹاک اِن یا اسٹاک آؤٹ استعمال کریں تاکہ تبدیلی ریکارڈ میں رہے۔',
       'item_name': 'آئٹم کا نام',
@@ -1593,6 +1611,15 @@ class AppLocalizations {
       'add_stock_item': 'إضافة عنصر مخزون',
       'stock_item_created_successfully': 'تم إنشاء عنصر المخزون بنجاح',
       'edit_stock_item': 'تعديل العنصر',
+      'profile_and_business': 'الملف الشخصي والنشاط التجاري',
+      'your_name': 'اسمك',
+      'name_saved': 'تم حفظ الاسم',
+      'not_set': 'غير محدد',
+      'business_details': 'تفاصيل النشاط التجاري',
+      'business_details_saved': 'تم حفظ تفاصيل النشاط التجاري',
+      'business_phone_fixed': 'لا يمكن تغيير رقم هاتف النشاط التجاري.',
+      'time_zone': 'المنطقة الزمنية',
+      'time_zone_help': 'تحدد بداية يوم العمل ونهايته في التقارير.',
       'stock_item_updated': 'تم حفظ العنصر',
       'stock_quantity_edit_hint': 'لتغيير الكمية استخدم إدخال مخزون أو إخراج مخزون حتى يبقى التغيير في السجل.',
       'item_name': 'اسم العنصر',
@@ -2181,6 +2208,15 @@ class AppLocalizations {
   String get stockItemCreatedSuccessfully =>
       translate('stock_item_created_successfully');
   String get editStockItem => translate('edit_stock_item');
+  String get profileAndBusiness => translate('profile_and_business');
+  String get yourName => translate('your_name');
+  String get nameSaved => translate('name_saved');
+  String get notSet => translate('not_set');
+  String get businessDetails => translate('business_details');
+  String get businessDetailsSaved => translate('business_details_saved');
+  String get businessPhoneFixed => translate('business_phone_fixed');
+  String get timeZone => translate('time_zone');
+  String get timeZoneHelp => translate('time_zone_help');
   String get stockItemUpdated => translate('stock_item_updated');
   String get stockQuantityEditHint => translate('stock_quantity_edit_hint');
   String get itemName => translate('item_name');

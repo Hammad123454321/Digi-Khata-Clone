@@ -131,6 +131,22 @@ class AuthRepository {
     }
   }
 
+  /// Changes the signed-in user's name. Businesses they own show it as
+  /// the owner name too.
+  Future<Result<String>> updateName(String name) async {
+    try {
+      final response = await _apiClient.patch(
+        ApiConstants.updateMyName,
+        data: {'name': name.trim()},
+      );
+      final saved = (response.data as Map<String, dynamic>)['name'] as String;
+      await _localStorage.saveUserName(saved);
+      return Result.success(saved);
+    } on AppException catch (e) {
+      return Result.failure(_mapExceptionToFailure(e));
+    }
+  }
+
   /// Set PIN
   Future<Result<void>> setPin(String pin) async {
     try {

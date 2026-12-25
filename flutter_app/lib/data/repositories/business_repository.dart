@@ -156,23 +156,20 @@ class BusinessRepository {
   Future<Result<BusinessModel>> updateBusiness({
     required String businessId,
     String? name,
-    String? ownerName,
-    String? phone,
     String? email,
     String? address,
     String? area,
     String? city,
     String? businessCategory,
-    String? businessType,
-    String? customBusinessType,
     String? languagePreference,
     int? maxDevices,
+    String? timezone,
   }) async {
     try {
+      // Only fields the server accepts on update; the phone is fixed once
+      // the business exists, and the owner name follows the owner's profile.
       final data = <String, dynamic>{};
       if (name != null) data['name'] = name;
-      if (ownerName != null) data['owner_name'] = ownerName;
-      if (phone != null) data['phone'] = phone;
       if (email != null) data['email'] = email;
       if (address != null) data['address'] = address;
       if (area != null) data['area'] = area;
@@ -180,16 +177,11 @@ class BusinessRepository {
       if (businessCategory != null) {
         data['business_category'] = businessCategory;
       }
-      if (businessType != null) {
-        data['business_type'] = businessType;
-      }
-      if (customBusinessType != null) {
-        data['custom_business_type'] = customBusinessType;
-      }
       if (languagePreference != null) {
         data['language_preference'] = languagePreference;
       }
       if (maxDevices != null) data['max_devices'] = maxDevices;
+      if (timezone != null) data['timezone'] = timezone;
 
       final response = await _apiClient.patch(
         '${ApiConstants.businesses}/$businessId',

@@ -34,6 +34,7 @@ class ApiConstants {
   static const String logout = '/auth/logout';
   static const String setPin = '/auth/set-pin';
   static const String verifyPin = '/auth/verify-pin';
+  static const String updateMyName = '/auth/me/name';
 
   // Businesses
   static const String businesses = '/businesses';

@@ -13,13 +13,20 @@ import '../../../core/localization/locale_bloc.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/models/currency_model.dart';
 import '../../../core/utils/currency_utils.dart';
+import '../../../core/security/permission_service.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/backup_repository.dart';
+import '../../business/bloc/business_bloc.dart';
+import '../../business/bloc/business_event.dart';
+import '../../business/bloc/business_state.dart';
+import '../../../shared/models/business_model.dart';
 import '../../../shared/widgets/sign_out_flow.dart';
 import '../../../shared/utils/validators.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/modern_components.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../core/localization/app_localizations.dart';
+import 'business_details_screen.dart';
 import 'legal_screen.dart';
 import '../../auth/bloc/auth_bloc.dart';
 import '../../auth/bloc/auth_event.dart';
@@ -579,6 +586,116 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _editName(AppLocalizations loc) async {
+    final controller =
+        TextEditingController(text: _localStorage.getUserName() ?? '');
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(loc.yourName),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 255,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(labelText: loc.name),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(loc.cancel),
+          ),
+          TextButton(
+            onPressed: () {
+              final value = controller.text.trim();
+              if (value.isNotEmpty) Navigator.of(dialogContext).pop(value);
+            },
+            child: Text(loc.save),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name == _localStorage.getUserName() || !mounted) {
+      return;
+    }
+
+    final result = await getIt<AuthRepository>().updateName(name);
+    if (!mounted) return;
+    final saved = result.isSuccess;
+    if (saved) {
+      setState(() {});
+      // Businesses this user owns show the new owner name.
+      context.read<BusinessBloc>().add(const LoadBusinesses());
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved
+              ? loc.nameSaved
+              : (result.failureOrNull?.message ?? loc.somethingWentWrong),
+        ),
+        backgroundColor: saved ? AppTheme.successColor : AppTheme.errorColor,
+      ),
+    );
+  }
+
+  Future<void> _editBusiness(BusinessModel business) async {
+    final saved = await Navigator.of(context).push<BusinessModel>(
+      MaterialPageRoute(
+        builder: (_) => BusinessDetailsScreen(business: business),
+      ),
+    );
+    if (saved != null && mounted) {
+      context.read<BusinessBloc>().add(const LoadBusinesses());
+    }
+  }
+
+  Widget _buildProfileSection(ThemeData theme, AppLocalizations loc) {
+    final userName = _localStorage.getUserName();
+    final canEditBusiness = PermissionService.canAccess(
+      context,
+      resource: 'team',
+      action: 'edit',
+    );
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            loc.profileAndBusiness,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ModernListTile(
+            icon: Icons.person_outline,
+            title: loc.yourName,
+            subtitle:
+                (userName == null || userName.isEmpty) ? loc.notSet : userName,
+            onTap: () => _editName(loc),
+          ),
+          if (canEditBusiness)
+            BlocBuilder<BusinessBloc, BusinessState>(
+              builder: (context, state) {
+                final business =
+                    state is BusinessLoaded ? state.currentBusiness : null;
+                if (business == null) return const SizedBox.shrink();
+                return ModernListTile(
+                  icon: Icons.storefront_outlined,
+                  title: loc.businessDetails,
+                  subtitle: business.name,
+                  onTap: () => _editBusiness(business),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
   void _scrollTo(GlobalKey key) {
     final target = key.currentContext;
     if (target == null) return;
@@ -772,6 +889,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
+          _buildProfileSection(theme, loc),
           Padding(
             key: _securityKey,
             padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 0),
