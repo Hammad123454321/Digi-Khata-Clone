@@ -11,6 +11,7 @@ import '../../../data/repositories/supplier_repository.dart';
 import '../../../shared/models/supplier_model.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/cash_shortfall_dialog.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
 import '../../../shared/widgets/modern_components.dart';
@@ -1045,7 +1046,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
               child: Text(AppLocalizations.of(context)!.cancel),
             ),
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 final loc = AppLocalizations.of(context)!;
                 final amountText = amountController.text.trim();
                 if (amountText.isEmpty) {
@@ -1074,6 +1075,11 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                       backgroundColor: Colors.orange,
                     ),
                   );
+                  return;
+                }
+                if (mode == 'cash' &&
+                    (!await confirmCashPayout(context, amount) ||
+                        !context.mounted)) {
                   return;
                 }
                 Navigator.of(context).pop(true);

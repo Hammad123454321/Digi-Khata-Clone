@@ -6,6 +6,7 @@ import '../../../core/utils/currency_utils.dart';
 import '../../../shared/models/bank_account_model.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/cash_shortfall_dialog.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
@@ -604,6 +605,10 @@ class _TransferSheetState extends State<_TransferSheet> {
     final amount = double.tryParse(amountText);
     if (amount == null || amount <= 0) {
       setState(() => _error = loc.pleaseEnterValidAmount);
+      return;
+    }
+    if (_transferType == 'cash_to_bank' &&
+        (!await confirmCashPayout(context, amount) || !mounted)) {
       return;
     }
 

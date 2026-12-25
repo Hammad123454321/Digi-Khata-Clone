@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../../../shared/widgets/cash_shortfall_dialog.dart';
 import '../../../shared/utils/validators.dart' show AppValidators;
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -141,6 +142,10 @@ class _CashTransactionFormState extends State<_CashTransactionForm> {
 
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
+      if (_selectedType == 'cash_out') {
+        final amount = double.tryParse(_amountController.text.trim()) ?? 0;
+        if (!await confirmCashPayout(context, amount) || !mounted) return;
+      }
       setState(() => _isLoading = true);
 
       context.read<CashBloc>().add(

@@ -447,6 +447,10 @@ class AppLocalizations {
       'walk_in_customer': 'Walk-in customer',
       'customer_required_for_credit': 'Choose a customer for a credit sale',
       'pin_locked_wait': 'Too many wrong PINs. Try again in {seconds} seconds.',
+      'not_enough_cash': 'Not enough cash in hand',
+      'cash_will_go_negative':
+          'Cash in hand is {balance}. Paying {amount} in cash leaves {after}. Record it anyway?',
+      'record_anyway': 'Record anyway',
       'set': 'Set',
       'verify': 'Verify',
       'language_updated': 'Language updated',
@@ -1078,6 +1082,10 @@ class AppLocalizations {
       'customer_required_for_credit': 'ادھار فروخت کے لیے گاہک منتخب کریں',
       'pin_locked_wait':
           'بہت زیادہ غلط PIN۔ {seconds} سیکنڈ بعد دوبارہ کوشش کریں۔',
+      'not_enough_cash': 'ہاتھ میں نقد رقم کافی نہیں',
+      'cash_will_go_negative':
+          'ہاتھ میں نقد {balance} ہے۔ {amount} نقد ادا کرنے کے بعد {after} رہ جائیں گے۔ پھر بھی درج کریں؟',
+      'record_anyway': 'پھر بھی درج کریں',
       'forgot_pin': 'PIN بھول گئے؟',
       'forgot_pin_message':
           'PIN دوبارہ سیٹ کرنے کے لیے لاگ آؤٹ کریں اور اپنی ای میل پر بھیجے گئے کوڈ سے دوبارہ لاگ ان کریں۔ اس ڈیوائس کی وہ تبدیلیاں جو ابھی سنک نہیں ہوئیں ضائع ہو جائیں گی۔',
@@ -1729,6 +1737,10 @@ class AppLocalizations {
       'customer_required_for_credit': 'اختر عميلاً للبيع الآجل',
       'pin_locked_wait':
           'أرقام PIN خاطئة كثيرة. حاول مرة أخرى بعد {seconds} ثانية.',
+      'not_enough_cash': 'النقد المتوفر غير كافٍ',
+      'cash_will_go_negative':
+          'النقد المتوفر {balance}. دفع {amount} نقداً سيترك {after}. هل تريد التسجيل على أي حال؟',
+      'record_anyway': 'سجّل على أي حال',
       'set': 'تعيين',
       'verify': 'تحقق',
       'language_updated': 'تم تحديث اللغة',
@@ -2348,6 +2360,9 @@ class AppLocalizations {
   String get customerRequiredForCredit =>
       translate('customer_required_for_credit');
   String get pinLockedWait => translate('pin_locked_wait');
+  String get notEnoughCash => translate('not_enough_cash');
+  String get cashWillGoNegative => translate('cash_will_go_negative');
+  String get recordAnyway => translate('record_anyway');
   String get enterPin => translate('enter_pin');
   String get pinHint => translate('pin_hint');
   String get set => translate('set');

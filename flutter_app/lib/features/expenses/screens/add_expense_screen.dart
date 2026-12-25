@@ -6,6 +6,7 @@ import '../../../shared/mixins/locale_aware_form_mixin.dart';
 import '../../../shared/models/expense_model.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/cash_shortfall_dialog.dart';
 import '../../../shared/widgets/payment_method_field.dart';
 import '../../../shared/utils/validators.dart' show ReactiveValidators;
 import '../../../core/utils/currency_utils.dart';
@@ -172,6 +173,11 @@ class _ExpenseFormState extends State<_ExpenseForm> with LocaleAwareFormMixin {
         ),
       );
       return;
+    }
+    if (paymentMode == 'cash') {
+      final amount =
+          double.tryParse(_form.control('amount').value as String) ?? 0;
+      if (!await confirmCashPayout(context, amount) || !mounted) return;
     }
 
     setState(() => _isSubmitting = true);

@@ -6,6 +6,7 @@ import '../../../core/routes/app_router.dart';
 import '../../../shared/models/staff_model.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/cash_shortfall_dialog.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
@@ -597,6 +598,10 @@ class _SalarySheetState extends State<_SalarySheet> {
           backgroundColor: Colors.orange,
         ),
       );
+      return;
+    }
+    if (_paymentMode == 'cash' &&
+        (!await confirmCashPayout(context, amount) || !mounted)) {
       return;
     }
 
