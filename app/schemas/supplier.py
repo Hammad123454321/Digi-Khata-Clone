@@ -14,6 +14,15 @@ class SupplierCreate(BaseModel):
     address: Optional[str] = None
 
 
+class SupplierUpdate(BaseModel):
+    """Supplier update schema: only the fields sent change."""
+
+    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    phone: Optional[str] = Field(None, max_length=20)
+    email: Optional[str] = Field(None, max_length=255)
+    address: Optional[str] = None
+
+
 class SupplierResponse(BaseModel):
     """Supplier response schema."""
 

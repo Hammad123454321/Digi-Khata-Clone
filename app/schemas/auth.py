@@ -62,3 +62,9 @@ class TokenResponse(BaseModel):
     language_preference: str = "en"
     default_business_id: Optional[str] = None
 
+
+
+class NameUpdate(BaseModel):
+    """The signed-in user's own name."""
+
+    name: str = Field(..., min_length=1, max_length=255)

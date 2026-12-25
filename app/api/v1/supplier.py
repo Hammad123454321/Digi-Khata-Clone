@@ -9,12 +9,14 @@ from app.models.business import Business
 from app.models.supplier import SupplierBalance
 from app.schemas.supplier import (
     SupplierCreate,
+    SupplierUpdate,
     SupplierResponse,
     SupplierPaymentCreate,
     SupplierPurchaseCreate,
     SupplierTransactionResponse,
 )
 from app.services.supplier import supplier_service
+from app.services.parties import archive_party, party_balance, restore_party, update_party
 from datetime import datetime
 
 router = APIRouter(prefix="/suppliers", tags=["Suppliers"])
@@ -101,6 +103,51 @@ async def get_supplier(
         is_active=supplier.is_active,
         balance=supplier_balance,
     )
+
+
+def _supplier_response(supplier, balance) -> SupplierResponse:
+    return SupplierResponse(
+        id=str(supplier.id),
+        name=supplier.name,
+        phone=supplier.get_phone(),
+        email=supplier.get_email(),
+        address=supplier.address,
+        is_active=supplier.is_active,
+        balance=balance,
+    )
+
+
+@router.patch("/{supplier_id}", response_model=SupplierResponse)
+async def update_supplier(
+    supplier_id: str,
+    data: SupplierUpdate,
+    current_business: Business = Depends(get_current_business),
+):
+    """Edit a supplier's details. Past purchases keep what they recorded."""
+    supplier = await supplier_service.get_supplier(supplier_id, str(current_business.id))
+    await update_party(supplier, data.model_dump(exclude_unset=True))
+    return _supplier_response(supplier, await party_balance(supplier))
+
+
+@router.delete("/{supplier_id}", status_code=204)
+async def delete_supplier(
+    supplier_id: str,
+    current_business: Business = Depends(get_current_business),
+):
+    """Archive a supplier whose balance is zero; it can be restored."""
+    supplier = await supplier_service.get_supplier(supplier_id, str(current_business.id))
+    await archive_party(supplier)
+
+
+@router.post("/{supplier_id}/restore", response_model=SupplierResponse)
+async def restore_supplier(
+    supplier_id: str,
+    current_business: Business = Depends(get_current_business),
+):
+    """Bring an archived supplier back."""
+    supplier = await supplier_service.get_supplier(supplier_id, str(current_business.id))
+    await restore_party(supplier)
+    return _supplier_response(supplier, await party_balance(supplier))
 
 
 @router.get("/{supplier_id}/transactions", response_model=List[SupplierTransactionResponse])

@@ -19,6 +19,7 @@ from app.schemas.customer import (
     CustomerTransactionResponse,
 )
 from app.services.customer import customer_service
+from app.services.parties import archive_party, party_balance, restore_party, update_party
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
@@ -118,13 +119,49 @@ async def get_customer(
     )
 
 
+def _customer_response(customer, balance) -> CustomerResponse:
+    return CustomerResponse(
+        id=str(customer.id),
+        name=customer.name,
+        phone=customer.get_phone(),
+        email=customer.get_email(),
+        address=customer.address,
+        is_active=customer.is_active,
+        balance=balance,
+    )
+
+
+@router.patch("/{customer_id}", response_model=CustomerResponse)
+async def update_customer(
+    customer_id: str,
+    data: CustomerUpdate,
+    current_business: Business = Depends(get_current_business),
+):
+    """Edit a customer's details. Past invoices keep what they recorded."""
+    customer = await customer_service.get_customer(customer_id, str(current_business.id))
+    await update_party(customer, data.model_dump(exclude_unset=True))
+    return _customer_response(customer, await party_balance(customer))
+
+
 @router.delete("/{customer_id}", status_code=204)
 async def delete_customer(
     customer_id: str,
     current_business: Business = Depends(get_current_business),
 ):
-    """Deactivate (soft delete) customer."""
-    await customer_service.deactivate_customer(customer_id, str(current_business.id))
+    """Archive a customer whose balance is zero; it can be restored."""
+    customer = await customer_service.get_customer(customer_id, str(current_business.id))
+    await archive_party(customer)
+
+
+@router.post("/{customer_id}/restore", response_model=CustomerResponse)
+async def restore_customer(
+    customer_id: str,
+    current_business: Business = Depends(get_current_business),
+):
+    """Bring an archived customer back."""
+    customer = await customer_service.get_customer(customer_id, str(current_business.id))
+    await restore_party(customer)
+    return _customer_response(customer, await party_balance(customer))
 
 
 @router.post("/{customer_id}/payments", response_model=CustomerTransactionResponse, status_code=201)

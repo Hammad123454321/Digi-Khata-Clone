@@ -82,3 +82,22 @@ async def test_business_time_zone_defaults_to_karachi_and_can_change(client, tes
 
     response = await client.patch(f"/api/v1/businesses/{business_id}", json={"timezone": "Mars/Base"}, headers=headers)
     assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_owner_name_lands_on_the_user_and_can_be_changed(client, other_user):
+    other_user.name = None
+    await other_user.save()
+    response = await client.post(
+        "/api/v1/businesses",
+        json={"name": "Shop", "phone": PHONE, "owner_name": "Hamid Khan", "business_type": "retail_shop"},
+        headers=_headers(other_user),
+    )
+    assert response.status_code == 201, response.text
+    assert (await User.get(other_user.id)).name == "Hamid Khan"
+
+    response = await client.patch("/api/v1/auth/me/name", json={"name": "Hamid Ali"}, headers=_headers(other_user))
+    assert response.status_code == 200, response.text
+    assert (await User.get(other_user.id)).name == "Hamid Ali"
+    business = await Business.find_one(Business.owner_user_id == other_user.id)
+    assert business.owner_name == "Hamid Ali"

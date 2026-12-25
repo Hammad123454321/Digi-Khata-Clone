@@ -21,7 +21,6 @@ class CustomerUpdate(BaseModel):
     phone: Optional[str] = Field(None, max_length=20)
     email: Optional[str] = Field(None, max_length=255)
     address: Optional[str] = None
-    is_active: Optional[bool] = None
 
 
 class CustomerResponse(BaseModel):

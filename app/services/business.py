@@ -83,6 +83,13 @@ class BusinessService:
             is_active=True,
         ).insert()
 
+        # The owner's name belongs to the person: keep it on their user record.
+        if owner_name and owner_name.strip():
+            user = await User.get(user_obj_id)
+            if user and not (user.name or "").strip():
+                user.name = owner_name.strip()
+                await user.save()
+
         logger.info("business_created", business_id=str(business.id), user_id=user_id)
 
         return business
