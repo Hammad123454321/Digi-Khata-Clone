@@ -62,6 +62,10 @@ class InvoiceItem(BaseModel):
     quantity: Decimal
     unit_price: Decimal
     total_price: Decimal
+    # Purchase price of the item when it was sold, so later price changes
+    # do not rewrite the profit of past sales. None on items sold before
+    # the snapshot existed and on free-text lines.
+    unit_cost: Optional[Decimal] = None
 
     class Settings:
         name = "invoice_items"

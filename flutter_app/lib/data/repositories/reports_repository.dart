@@ -899,13 +899,28 @@ class ReportsRepository {
       limit: 1000000,
     );
 
+    // Same basis as the server: sales after discount, tax excluded.
     double revenue = 0;
-    final revenueBreakdown = <String, double>{};
+    final revenueBreakdown = <String, double>{
+      'gross_sales': 0,
+      'total_discount': 0,
+      'tax_collected': 0,
+      'cash_sales': 0,
+      'credit_sales': 0,
+    };
     for (final invoice in invoices) {
-      final amount = _parseAmount(invoice.totalAmount);
-      revenue += amount;
-      final key = invoice.invoiceType;
-      revenueBreakdown[key] = (revenueBreakdown[key] ?? 0) + amount;
+      final total = _parseAmount(invoice.totalAmount);
+      final discount = _parseAmount(invoice.discountAmount);
+      revenue += _parseAmount(invoice.subtotal) - discount;
+      revenueBreakdown['gross_sales'] =
+          revenueBreakdown['gross_sales']! + total;
+      revenueBreakdown['total_discount'] =
+          revenueBreakdown['total_discount']! + discount;
+      revenueBreakdown['tax_collected'] =
+          revenueBreakdown['tax_collected']! + _parseAmount(invoice.taxAmount);
+      final key =
+          invoice.invoiceType == 'credit' ? 'credit_sales' : 'cash_sales';
+      revenueBreakdown[key] = revenueBreakdown[key]! + total;
     }
 
     double totalExpenses = 0;

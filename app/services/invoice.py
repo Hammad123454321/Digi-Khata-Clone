@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Optional, List, Dict
 from decimal import Decimal
 from beanie import PydanticObjectId
+from beanie.operators import In
 from pymongo.errors import DuplicateKeyError
 
 from app.core.exceptions import NotFoundError, BusinessLogicError, ValidationError
@@ -200,6 +201,8 @@ class InvoiceService:
         if invoice is None or invoice_number is None:
             raise BusinessLogicError("Unable to create invoice at the moment. Please retry.")
 
+        unit_costs = await InvoiceService._current_unit_costs(business_obj_id, items)
+
         # Create invoice items and update stock
         for item_data in items:
             item_obj_id = None
@@ -216,6 +219,7 @@ class InvoiceService:
                 quantity=item_data["quantity"],
                 unit_price=item_data["unit_price"],
                 total_price=item_data["quantity"] * item_data["unit_price"],
+                unit_cost=unit_costs.get(item_obj_id),
             )
             await invoice_item.insert()
 
@@ -270,6 +274,25 @@ class InvoiceService:
         logger.info("invoice_created", business_id=business_id, invoice_id=str(invoice.id), invoice_number=invoice_number)
 
         return invoice
+
+    @staticmethod
+    async def _current_unit_costs(
+        business_obj_id: PydanticObjectId,
+        items: List[Dict],
+    ) -> Dict[PydanticObjectId, Decimal]:
+        """Purchase price of each stock item on the invoice, as it is now."""
+        item_ids = {
+            PydanticObjectId(str(item_data["item_id"]))
+            for item_data in items
+            if item_data.get("item_id")
+        }
+        if not item_ids:
+            return {}
+        stock_items = await Item.find(
+            Item.business_id == business_obj_id,
+            In(Item.id, list(item_ids)),
+        ).to_list()
+        return {item.id: item.purchase_price for item in stock_items}
 
     @staticmethod
     def _validate_total(total_amount: Decimal) -> None:
@@ -455,6 +478,17 @@ class InvoiceService:
         )
         await InvoiceItem.find(InvoiceItem.invoice_id == invoice.id).delete()
 
+        # Lines already on the invoice keep the cost they were sold at; only
+        # newly added stock items take today's purchase price.
+        unit_costs = await InvoiceService._current_unit_costs(business_obj_id, next_items)
+        unit_costs.update(
+            {
+                row.item_id: row.unit_cost
+                for row in current_items
+                if row.item_id is not None and row.unit_cost is not None
+            }
+        )
+
         for item_data in next_items:
             item_obj_id = None
             if item_data.get("item_id"):
@@ -467,6 +501,7 @@ class InvoiceService:
                 quantity=item_data["quantity"],
                 unit_price=item_data["unit_price"],
                 total_price=item_data["quantity"] * item_data["unit_price"],
+                unit_cost=unit_costs.get(item_obj_id),
             )
             await invoice_item.insert()
 

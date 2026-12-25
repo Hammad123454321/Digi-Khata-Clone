@@ -8,6 +8,7 @@ from beanie.operators import In
 
 from app.models.invoice import Invoice, InvoiceType, InvoiceItem
 from app.models.expense import Expense
+from app.models.staff import StaffSalary
 from app.models.cash import CashTransaction, CashTransactionType
 from app.models.customer import Customer
 from app.models.item import Item, InventoryTransaction, InventoryTransactionType, LowStockAlert
@@ -89,20 +90,24 @@ class ReportsService:
                 logger.error("sales_report_item_lookup_error", business_id=business_id, error=str(e), exc_info=True)
                 # Continue with empty items_map if there's an error
         
-        # Calculate profit using the pre-loaded items
-        total_profit = Decimal("0.00")
-        for invoice_id, items in invoice_items_map.items():
+        # Revenue is what was sold after discount; tax is collected for the
+        # government and is not income.
+        total_discount = sum(inv.discount_amount for inv in invoices) or Decimal("0.00")
+        tax_collected = sum(inv.tax_amount for inv in invoices) or Decimal("0.00")
+        net_sales = sum(inv.subtotal - inv.discount_amount for inv in invoices) or Decimal("0.00")
+
+        # Cost of goods sold uses the cost recorded on the line when it was
+        # sold. Lines sold before that snapshot existed fall back to the
+        # item's current purchase price; free-text lines carry no cost.
+        cost_of_goods = Decimal("0.00")
+        for items in invoice_items_map.values():
             for item in items:
-                if item.item_id and item.item_id in items_map:
-                    try:
-                        item_obj = items_map[item.item_id]
-                        # Handle None purchase_price (shouldn't happen but safety check)
-                        purchase_price = item_obj.purchase_price if item_obj.purchase_price is not None else Decimal("0.00")
-                        profit_per_unit = item.unit_price - purchase_price
-                        total_profit += profit_per_unit * item.quantity
-                    except Exception as e:
-                        logger.warning("sales_report_profit_calc_error", item_id=str(item.item_id), error=str(e))
-                        # Continue with next item if calculation fails
+                unit_cost = item.unit_cost
+                if unit_cost is None and item.item_id in items_map:
+                    unit_cost = items_map[item.item_id].purchase_price
+                if unit_cost is not None:
+                    cost_of_goods += unit_cost * item.quantity
+        total_profit = net_sales - cost_of_goods
 
         # Group invoices by date for breakdowns
         from collections import defaultdict
@@ -206,6 +211,10 @@ class ReportsService:
             "total_sales": str(total_sales),
             "cash_sales": str(cash_sales),
             "credit_sales": str(credit_sales),
+            "net_sales": str(net_sales),
+            "total_discount": str(total_discount),
+            "tax_collected": str(tax_collected),
+            "cost_of_goods": str(cost_of_goods),
             "total_profit": str(total_profit),
             "total_invoices": len(invoices),
             "invoice_count": len(invoices),  # Keep for backward compatibility
@@ -1064,54 +1073,44 @@ class ReportsService:
         start_date: datetime,
         end_date: datetime,
     ) -> dict:
-        """Get profit & loss summary."""
-        try:
-            # Get sales
-            sales_report = await ReportsService.get_sales_report(business_id, start_date, end_date)
-        except Exception as e:
-            logger.error("profit_loss_sales_error", business_id=business_id, error=str(e), exc_info=True)
-            sales_report = {
-                "total_sales": "0.00",
-                "total_profit": "0.00",
-                "cash_sales": "0.00",
-                "credit_sales": "0.00",
-            }
+        """Profit and loss for a period.
 
-        try:
-            # Get expenses
-            expense_report = await ReportsService.get_expense_report(business_id, start_date, end_date)
-        except Exception as e:
-            logger.error("profit_loss_expense_error", business_id=business_id, error=str(e), exc_info=True)
-            expense_report = {
-                "total_expenses": "0.00",
-                "cash_expenses": "0.00",
-                "bank_expenses": "0.00",
-                "by_category": {},
-            }
+        Revenue is sales after discount, without tax. Gross profit is revenue
+        less the cost of the goods sold. Net profit takes off expenses and
+        staff salaries. A failure in any part raises: a statement with a
+        silently zeroed section would be wrong, not partial.
+        """
+        sales_report = await ReportsService.get_sales_report(business_id, start_date, end_date)
+        expense_report = await ReportsService.get_expense_report(business_id, start_date, end_date)
 
-        total_revenue = Decimal(str(sales_report.get("total_sales", "0.00")))
-        total_profit = Decimal(str(sales_report.get("total_profit", "0.00")))
+        salaries = await StaffSalary.find(
+            StaffSalary.business_id == PydanticObjectId(business_id),
+            StaffSalary.date >= start_date,
+            StaffSalary.date <= end_date,
+        ).to_list()
+        total_salaries = sum(s.amount for s in salaries) or Decimal("0.00")
+
+        revenue = Decimal(sales_report["net_sales"])
+        cost_of_goods = Decimal(sales_report["cost_of_goods"])
+        gross_profit = revenue - cost_of_goods
         total_expenses = Decimal(str(expense_report.get("total_expenses", "0.00")))
-        net_profit = total_profit - total_expenses
-        
-        # Revenue breakdown
+        net_profit = gross_profit - total_expenses - total_salaries
+
         revenue_breakdown = {
-            "total_sales": str(total_revenue),
+            "gross_sales": str(sales_report["total_sales"]),
+            "total_discount": str(sales_report["total_discount"]),
+            "tax_collected": str(sales_report["tax_collected"]),
+            "net_sales": str(revenue),
             "cash_sales": str(sales_report.get("cash_sales", "0.00")),
             "credit_sales": str(sales_report.get("credit_sales", "0.00")),
         }
-        
-        # Expense breakdown
+
         expense_breakdown = {
             "total_expenses": str(total_expenses),
             "cash_expenses": str(expense_report.get("cash_expenses", "0.00")),
             "bank_expenses": str(expense_report.get("bank_expenses", "0.00")),
+            "salaries": str(total_salaries),
         }
-        
-        # Add category breakdown if available
-        if "by_category" in expense_report:
-            for category, amount in expense_report["by_category"].items():
-                expense_breakdown[f"category_{category}"] = str(amount)
 
         reference_rows = []
         reference_rows.extend(sales_report.get("reference_rows", []))
@@ -1125,12 +1124,20 @@ class ReportsService:
         return {
             "start_date": start_date.isoformat(),
             "end_date": end_date.isoformat(),
-            "total_revenue": str(total_revenue),
-            "total_profit": str(total_profit),
+            "total_revenue": str(revenue),
+            "cost_of_goods": str(cost_of_goods),
+            "gross_profit": str(gross_profit),
+            # Kept for older app versions, which read gross profit here.
+            "total_profit": str(gross_profit),
             "total_expenses": str(total_expenses),
+            "total_salaries": str(total_salaries),
             "net_profit": str(net_profit),
             "revenue_breakdown": revenue_breakdown,
             "expense_breakdown": expense_breakdown,
+            "expenses_by_category": {
+                name: str(amount)
+                for name, amount in expense_report.get("by_category", {}).items()
+            },
             "reference_rows": reference_rows,
         }
 

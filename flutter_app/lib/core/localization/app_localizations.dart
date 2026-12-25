@@ -451,6 +451,14 @@ class AppLocalizations {
       'cash_will_go_negative':
           'Cash in hand is {balance}. Paying {amount} in cash leaves {after}. Record it anyway?',
       'record_anyway': 'Record anyway',
+      'net_sales': 'Net sales',
+      'staff_salaries': 'Staff salaries',
+      'cash_sales': 'Cash sales',
+      'credit_sales': 'Credit sales',
+      'discounts_given': 'Discounts given',
+      'tax_collected_not_income': 'Tax collected (not income)',
+      'profit_needs_connection':
+          'Profit needs the cost of goods sold and salaries, which load when you are online.',
       'set': 'Set',
       'verify': 'Verify',
       'language_updated': 'Language updated',
@@ -1086,6 +1094,14 @@ class AppLocalizations {
       'cash_will_go_negative':
           'ہاتھ میں نقد {balance} ہے۔ {amount} نقد ادا کرنے کے بعد {after} رہ جائیں گے۔ پھر بھی درج کریں؟',
       'record_anyway': 'پھر بھی درج کریں',
+      'net_sales': 'خالص فروخت',
+      'staff_salaries': 'عملے کی تنخواہیں',
+      'cash_sales': 'نقد فروخت',
+      'credit_sales': 'ادھار فروخت',
+      'discounts_given': 'دی گئی رعایت',
+      'tax_collected_not_income': 'وصول شدہ ٹیکس (آمدنی نہیں)',
+      'profit_needs_connection':
+          'منافع کے لیے فروخت شدہ مال کی لاگت اور تنخواہیں درکار ہیں، جو آن لائن ہونے پر لوڈ ہوتی ہیں۔',
       'forgot_pin': 'PIN بھول گئے؟',
       'forgot_pin_message':
           'PIN دوبارہ سیٹ کرنے کے لیے لاگ آؤٹ کریں اور اپنی ای میل پر بھیجے گئے کوڈ سے دوبارہ لاگ ان کریں۔ اس ڈیوائس کی وہ تبدیلیاں جو ابھی سنک نہیں ہوئیں ضائع ہو جائیں گی۔',
@@ -1741,6 +1757,14 @@ class AppLocalizations {
       'cash_will_go_negative':
           'النقد المتوفر {balance}. دفع {amount} نقداً سيترك {after}. هل تريد التسجيل على أي حال؟',
       'record_anyway': 'سجّل على أي حال',
+      'net_sales': 'صافي المبيعات',
+      'staff_salaries': 'رواتب الموظفين',
+      'cash_sales': 'المبيعات النقدية',
+      'credit_sales': 'المبيعات الآجلة',
+      'discounts_given': 'الخصومات الممنوحة',
+      'tax_collected_not_income': 'الضريبة المحصلة (ليست دخلاً)',
+      'profit_needs_connection':
+          'يحتاج الربح إلى تكلفة البضاعة المباعة والرواتب، وتُحمّل عند الاتصال بالإنترنت.',
       'set': 'تعيين',
       'verify': 'تحقق',
       'language_updated': 'تم تحديث اللغة',
@@ -2363,6 +2387,13 @@ class AppLocalizations {
   String get notEnoughCash => translate('not_enough_cash');
   String get cashWillGoNegative => translate('cash_will_go_negative');
   String get recordAnyway => translate('record_anyway');
+  String get netSales => translate('net_sales');
+  String get staffSalaries => translate('staff_salaries');
+  String get cashSales => translate('cash_sales');
+  String get creditSales => translate('credit_sales');
+  String get discountsGiven => translate('discounts_given');
+  String get taxCollectedNotIncome => translate('tax_collected_not_income');
+  String get profitNeedsConnection => translate('profit_needs_connection');
   String get enterPin => translate('enter_pin');
   String get pinHint => translate('pin_hint');
   String get set => translate('set');
