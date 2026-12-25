@@ -35,21 +35,13 @@ async def init_db() -> None:
     max_retries = 5
     retry_delay = 2
     
-    # Extract database name from URL or use default
-    database_name = settings.MONGODB_DATABASE
-    if "/" in settings.MONGODB_URL:
-        # URL format: mongodb://user:pass@host:port/database
-        url_parts = settings.MONGODB_URL.split("/")
-        if len(url_parts) > 1 and url_parts[-1]:
-            # Check if last part is database name (not query params)
-            db_part = url_parts[-1].split("?")[0]
-            if db_part:
-                database_name = db_part
-    
+    # Database named in the URL path wins; otherwise use MONGODB_DATABASE.
+    database = client.get_default_database(default=settings.MONGODB_DATABASE)
+    database_name = database.name
+
     for attempt in range(1, max_retries + 1):
         try:
             await client.admin.command("ping")
-            database = client[database_name]
             
             await init_beanie(
                 database=database,
