@@ -438,7 +438,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
     return value
         .toStringAsFixed(2)
         .replaceAll(RegExp(r'0+$'), '')
-        .replaceAll(RegExp(r'\\.$'), '');
+        .replaceAll(RegExp(r'\.$'), '');
   }
 
   void _changeItemQuantity({
@@ -859,8 +859,8 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
                                         inputFormatters: [
                                           FilteringTextInputFormatter.allow(
                                             RegExp(isWholeUnit
-                                                ? r'\\d+'
-                                                : r'\\d*\\.?\\d*'),
+                                                ? r'\d+'
+                                                : r'\d*\.?\d*'),
                                           ),
                                         ],
                                         decoration: const InputDecoration(
@@ -907,7 +907,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
                                   ),
                                   inputFormatters: [
                                     FilteringTextInputFormatter.allow(
-                                      RegExp(r'\\d*\\.?\\d*'),
+                                      RegExp(r'\d*\.?\d*'),
                                     ),
                                   ],
                                   decoration: InputDecoration(
