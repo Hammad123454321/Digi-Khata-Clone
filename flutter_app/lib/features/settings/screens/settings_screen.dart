@@ -466,8 +466,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (completedBackups.isEmpty) {
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('No completed backups found.'),
+              SnackBar(
+                content: Text(loc.noBackupsFound),
               ),
             );
             return;
@@ -481,10 +481,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           final shouldRestore = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
-              title: const Text('Restore backup'),
-              content: const Text(
-                'This will replace local business data with selected backup. Continue?',
-              ),
+              title: Text(loc.restoreBackup),
+              content: Text(loc.restoreBackupConfirm),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -492,7 +490,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 ElevatedButton(
                   onPressed: () => Navigator.of(dialogContext).pop(true),
-                  child: const Text('Restore'),
+                  child: Text(loc.restore),
                 ),
               ],
             ),
@@ -540,6 +538,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       isScrollControlled: true,
       builder: (sheetContext) {
         final theme = Theme.of(sheetContext);
+        final loc = AppLocalizations.of(sheetContext)!;
         return SafeArea(
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
@@ -548,7 +547,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Select backup',
+                  loc.selectBackup,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -1087,8 +1086,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 ModernListTile(
                   icon: Icons.restore,
-                  title: 'Restore Backup',
-                  subtitle: 'Restore business data from a saved backup',
+                  title: loc.restoreBackup,
+                  subtitle: loc.restoreBackupSubtitle,
                   onTap: _isBackupBusy ? null : _restoreBackup,
                 ),
               ],

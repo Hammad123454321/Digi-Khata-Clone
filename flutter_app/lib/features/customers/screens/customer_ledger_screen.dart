@@ -230,28 +230,23 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
   }
 
   Future<void> _openEntry(_LedgerEntry entry) async {
-    final invoiceId = _invoiceIdForEntry(entry);
-    if (invoiceId != null) {
-      final updated = await _openEntryDetailScreen(entry, invoiceId);
-      if (updated == true && mounted) {
-        await _loadTransactions();
-        if (mounted) {
-          context
-              .read<CustomerBloc>()
-              .add(const LoadCustomersEvent(refresh: true, isActive: true));
-        }
-      }
+    // A payment that settled an invoice still opens as a payment; only sale
+    // entries open the invoice with its items.
+    final invoiceId = _isPaymentEntry(entry) ? null : _invoiceIdForEntry(entry);
+    final bool? updated;
+    if (_isPaymentEntry(entry)) {
+      updated = await _openPaymentEntryDetailScreen(entry);
+    } else if (invoiceId != null) {
+      updated = await _openEntryDetailScreen(entry, invoiceId);
+    } else {
       return;
     }
-    if (_isPaymentEntry(entry)) {
-      final updated = await _openPaymentEntryDetailScreen(entry);
-      if (updated == true && mounted) {
-        await _loadTransactions();
-        if (mounted) {
-          context
-              .read<CustomerBloc>()
-              .add(const LoadCustomersEvent(refresh: true, isActive: true));
-        }
+    if (updated == true && mounted) {
+      await _loadTransactions();
+      if (mounted) {
+        context
+            .read<CustomerBloc>()
+            .add(const LoadCustomersEvent(refresh: true, isActive: true));
       }
     }
   }
@@ -2048,6 +2043,7 @@ class _CustomerPaymentEntryDetailScreenState
         selectedDate: selectedDate,
         selectedInvoiceId: selectedInvoiceId,
         enableInvoiceSelection: false,
+        title: AppLocalizations.of(context)!.editPayment,
         onDateChanged: (date) => selectedDate = date,
         onInvoiceChanged: (invoiceId) => selectedInvoiceId = invoiceId,
       ),
@@ -3618,8 +3614,11 @@ class _PaymentDialog extends StatefulWidget {
     required this.onDateChanged,
     required this.onInvoiceChanged,
     this.enableInvoiceSelection = true,
+    this.title,
   });
 
+  /// Defaults to Record Payment.
+  final String? title;
   final String customerId;
   final TextEditingController amountController;
   final TextEditingController remarksController;
@@ -3706,7 +3705,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
       contentPadding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 8),
       actionsPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 12),
       title: Text(
-        loc.recordPayment,
+        widget.title ?? loc.recordPayment,
         style: theme.textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w700,
         ),

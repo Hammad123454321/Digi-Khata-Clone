@@ -46,7 +46,6 @@ class AddBankAccountSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
     return SafeArea(
       child: Padding(
         padding: EdgeInsetsDirectional.only(
@@ -58,15 +57,6 @@ class AddBankAccountSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
@@ -244,8 +234,11 @@ class _BankAccountFormState extends State<_BankAccountForm> {
                 textInputAction: TextInputAction.next,
               ),
               const SizedBox(height: 16),
+              // Stored in the ifsc_code field, kept under that name so older
+              // app versions and saved accounts keep working.
               ReactiveTextField(
                 formControlName: 'ifscCode',
+                textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
                   labelText: loc.ifscCodeOptional,
                   hintText: loc.ifscCodeHint,

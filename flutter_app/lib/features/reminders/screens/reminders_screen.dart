@@ -97,8 +97,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
     switch (result) {
       case Success():
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Reminder SMS sent'),
+          SnackBar(
+            content: Text(loc.reminderSmsSent),
             backgroundColor: AppTheme.successColor,
           ),
         );
@@ -122,8 +122,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
     if (phone.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Phone number is missing'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.phoneNumberMissing),
         ),
       );
       return;
@@ -137,8 +137,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to open WhatsApp'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.unableToOpenWhatsapp),
         ),
       );
     }
@@ -360,14 +360,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
                                   IconButton(
-                                    tooltip: 'Send SMS',
+                                    tooltip: loc.sendSms,
                                     onPressed: () => _sendReminderSms(
                                       reminder['id'].toString(),
                                     ),
                                     icon: const Icon(Icons.sms_outlined),
                                   ),
                                   IconButton(
-                                    tooltip: 'WhatsApp',
+                                    tooltip: loc.whatsapp,
                                     onPressed: () =>
                                         _shareReminderOnWhatsApp(reminder),
                                     icon: const Icon(Icons.chat_outlined),

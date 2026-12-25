@@ -6,13 +6,16 @@ void main() {
   final urdu = AppLocalizations(const Locale('ur'));
   final arabic = AppLocalizations(const Locale('ar'));
 
-  test('a key missing from a language falls back to English', () {
-    // business_name_hint has no Urdu or Arabic entry.
-    final english =
-        AppLocalizations(const Locale('en')).translate('business_name_hint');
-    expect(english, isNot('business_name_hint'));
-    expect(urdu.translate('business_name_hint'), english);
-    expect(arabic.translate('business_name_hint'), english);
+  test('every English text has an Urdu and an Arabic version', () {
+    final english = AppLocalizations.keysFor('en');
+    expect(english, isNotEmpty);
+    for (final language in ['ur', 'ar']) {
+      expect(
+        english.difference(AppLocalizations.keysFor(language)),
+        isEmpty,
+        reason: '$language is missing these keys',
+      );
+    }
   });
 
   test('an unknown key still returns the key', () {

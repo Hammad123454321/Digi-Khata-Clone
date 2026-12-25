@@ -271,14 +271,14 @@ class _StaffScreenState extends State<StaffScreen> {
                 if (canManageTeam)
                   QuickActionButton(
                     icon: Icons.person_add_alt,
-                    label: 'Team Access',
+                    label: loc.teamAccess,
                     onTap: _openTeamAccess,
                   ),
                 if (canManageTeam) const SizedBox(width: 12),
                 if (canManageTeam)
                   QuickActionButton(
                     icon: Icons.admin_panel_settings_outlined,
-                    label: 'Add Team User',
+                    label: loc.addTeamUser,
                     onTap: () => _openTeamAccess(openAddUserOnStart: true),
                   ),
                 if (canManageTeam || canEditTeam) const SizedBox(width: 12),
@@ -636,15 +636,6 @@ class _SalarySheetState extends State<_SalarySheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(

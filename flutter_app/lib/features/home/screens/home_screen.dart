@@ -792,8 +792,8 @@ class _CustomersTabState extends State<_CustomersTab> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     if (!widget.canViewCustomers) {
-      return const _AccessBlocked(
-        message: 'Customer access is restricted for your role.',
+      return _AccessBlocked(
+        message: loc.customerAccessRestricted,
       );
     }
     return BlocBuilder<CustomerBloc, CustomerState>(
@@ -933,8 +933,8 @@ class _SuppliersTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     if (!canViewSuppliers) {
-      return const _AccessBlocked(
-        message: 'Supplier access is restricted for your role.',
+      return _AccessBlocked(
+        message: loc.supplierAccessRestricted,
       );
     }
     return BlocBuilder<SupplierBloc, SupplierState>(
@@ -1022,8 +1022,8 @@ class _BanksTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
     if (!canViewBanks) {
-      return const _AccessBlocked(
-        message: 'Bank access is restricted for your role.',
+      return _AccessBlocked(
+        message: loc.bankAccessRestricted,
       );
     }
     return BlocBuilder<BankBloc, BankState>(

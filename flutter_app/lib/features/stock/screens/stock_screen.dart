@@ -131,11 +131,12 @@ class _StockScreenState extends State<StockScreen> {
   }
 
   Future<void> _openStockAlertsSheet() async {
+    final loc = AppLocalizations.of(context)!;
     if (_cachedAlerts.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No active stock alerts'),
+        SnackBar(
+          content: Text(loc.noActiveStockAlerts),
         ),
       );
       return;
@@ -154,7 +155,7 @@ class _StockScreenState extends State<StockScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Stock Alerts',
+                  loc.stockAlerts,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -198,7 +199,7 @@ class _StockScreenState extends State<StockScreen> {
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
-                                    isOutOfStock ? 'Out of stock' : 'Low stock',
+                                    isOutOfStock ? loc.outOfStock : loc.lowStock,
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       color: isOutOfStock
                                           ? theme.colorScheme.error
@@ -226,7 +227,7 @@ class _StockScreenState extends State<StockScreen> {
                                       );
                                 },
                                 icon: const Icon(Icons.check_circle_outline),
-                                label: const Text('Mark resolved'),
+                                label: Text(loc.markResolved),
                               ),
                             ),
                           ],
@@ -277,7 +278,7 @@ class _StockScreenState extends State<StockScreen> {
           if (state is StockAlertResolved) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Stock alert resolved'),
+                content: Text(loc.stockAlertResolved),
                 backgroundColor: AppTheme.successColor,
               ),
             );
@@ -392,7 +393,7 @@ class _StockScreenState extends State<StockScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _StockMiniStat(
-                        label: 'Alerts',
+                        label: loc.alerts,
                         value: activeAlerts.length.toString(),
                         color: activeAlerts.isEmpty
                             ? AppTheme.successColor
@@ -419,7 +420,7 @@ class _StockScreenState extends State<StockScreen> {
                 const SizedBox(width: 12),
                 QuickActionButton(
                   icon: Icons.warning_amber_rounded,
-                  label: 'Alerts',
+                  label: loc.alerts,
                   onTap: _openStockAlertsSheet,
                 ),
                 if (canEditStock) ...[
@@ -595,7 +596,7 @@ class _StockScreenState extends State<StockScreen> {
                                                     BorderRadius.circular(8),
                                               ),
                                               child: Text(
-                                                'Low stock',
+                                                loc.lowStock,
                                                 style: theme
                                                     .textTheme.labelSmall
                                                     ?.copyWith(

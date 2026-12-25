@@ -81,7 +81,7 @@ class _ProfitLossReportScreenState extends State<ProfitLossReportScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Share',
+            tooltip: loc.share,
             onPressed: _currentReport == null ? null : _shareReport,
             icon: const Icon(Icons.share, color: Colors.white),
           ),

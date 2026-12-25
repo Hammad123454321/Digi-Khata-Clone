@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/app_localizations.dart';
+
 /// Utility widget for showing confirmation dialogs
 class ConfirmationDialog {
   /// Show a confirmation dialog
@@ -43,13 +45,14 @@ class ConfirmationDialog {
     required String itemName,
     String? additionalMessage,
   }) async {
+    final loc = AppLocalizations.of(context)!;
     return show(
       context: context,
-      title: 'Delete $itemName?',
+      title: loc.deleteItemTitle.replaceAll('{item}', itemName),
       message: additionalMessage ??
-          'Are you sure you want to delete this $itemName? This action cannot be undone.',
-      confirmText: 'Delete',
-      cancelText: 'Cancel',
+          loc.deleteCustomerConfirm.replaceAll('{name}', itemName),
+      confirmText: loc.delete,
+      cancelText: loc.cancel,
       isDestructive: true,
     );
   }

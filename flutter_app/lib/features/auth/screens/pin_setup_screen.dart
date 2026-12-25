@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
-import '../../../data/repositories/auth_repository.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -267,7 +265,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                             ),
                             const SizedBox(width: 12),
                             Text(
-                              'Setting PIN...',
+                              loc.settingPin,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurface,
                                 fontWeight: FontWeight.w600,

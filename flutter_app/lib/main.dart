@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 
 import 'core/di/injection.dart';
 import 'core/routes/app_router.dart';
@@ -22,6 +23,7 @@ import 'features/auth/bloc/auth_event.dart';
 import 'features/business/bloc/business_bloc.dart';
 
 import 'shared/theme/app_theme.dart';
+import 'shared/utils/validators.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -105,6 +107,12 @@ class EnshaalKhataApp extends StatelessWidget {
                       ],
                       onGenerateRoute: AppRouter.generateRoute,
                       initialRoute: AppRouter.root,
+                      builder: (context, child) => ReactiveFormConfig(
+                        validationMessages: reactiveValidationMessages(
+                          AppLocalizations.of(context)!,
+                        ),
+                        child: child!,
+                      ),
                     ),
                   ),
                 );

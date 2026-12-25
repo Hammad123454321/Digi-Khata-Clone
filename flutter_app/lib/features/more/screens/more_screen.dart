@@ -102,7 +102,7 @@ class MoreScreen extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'No modules available for your role.',
+                  loc.noModulesForRole,
                   style: theme.textTheme.titleMedium,
                   textAlign: TextAlign.center,
                 ),

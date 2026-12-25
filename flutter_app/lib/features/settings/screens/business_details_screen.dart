@@ -203,14 +203,14 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
                   Expanded(
                     child: TextFormField(
                       controller: _area,
-                      decoration: InputDecoration(labelText: loc.areaHint),
+                      decoration: InputDecoration(labelText: loc.area),
                     ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: TextFormField(
                       controller: _city,
-                      decoration: InputDecoration(labelText: loc.cityHint),
+                      decoration: InputDecoration(labelText: loc.city),
                     ),
                   ),
                 ],

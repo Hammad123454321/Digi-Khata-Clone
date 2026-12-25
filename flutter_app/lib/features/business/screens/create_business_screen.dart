@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
-import '../../../core/localization/locale_bloc.dart';
 import '../../../core/storage/local_storage_service.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/utils/validators.dart';
@@ -43,40 +42,40 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
   final List<_OptionItem> _categories = const [
     _OptionItem(
         value: 'Kirana/Grocery',
-        label: 'Kirana/Grocery',
+        label: 'category_grocery',
         icon: Icons.storefront),
     _OptionItem(
         value: 'Textile/Fashion',
-        label: 'Textile/Fashion',
+        label: 'category_textile',
         icon: Icons.checkroom),
     _OptionItem(
-        value: 'Medical', label: 'Medical', icon: Icons.medical_services),
+        value: 'Medical', label: 'category_medical', icon: Icons.medical_services),
     _OptionItem(
         value: 'Electronics',
-        label: 'Electronics',
+        label: 'category_electronics',
         icon: Icons.electrical_services),
-    _OptionItem(value: 'Mobile', label: 'Mobile', icon: Icons.phone_iphone),
+    _OptionItem(value: 'Mobile', label: 'category_mobile', icon: Icons.phone_iphone),
     _OptionItem(
-        value: 'Automobile', label: 'Automobile', icon: Icons.directions_car),
-    _OptionItem(value: 'Sports', label: 'Sports', icon: Icons.sports_soccer),
-    _OptionItem(value: 'Kids/Toys', label: 'Kids/Toys', icon: Icons.toys),
+        value: 'Automobile', label: 'category_automobile', icon: Icons.directions_car),
+    _OptionItem(value: 'Sports', label: 'category_sports', icon: Icons.sports_soccer),
+    _OptionItem(value: 'Kids/Toys', label: 'category_kids', icon: Icons.toys),
     _OptionItem(
-        value: 'Hardware/Tools', label: 'Hardware/Tools', icon: Icons.build),
-    _OptionItem(value: 'Other', label: 'Others', icon: Icons.widgets),
+        value: 'Hardware/Tools', label: 'category_hardware', icon: Icons.build),
+    _OptionItem(value: 'Other', label: 'option_others', icon: Icons.widgets),
   ];
 
   final List<_OptionItem> _businessTypes = const [
     _OptionItem(
-        value: 'retail_shop', label: 'Retailer/ Shop', icon: Icons.store),
-    _OptionItem(value: 'wholesale', label: 'Wholesaler', icon: Icons.warehouse),
+        value: 'retail_shop', label: 'type_retail', icon: Icons.store),
+    _OptionItem(value: 'wholesale', label: 'type_wholesale', icon: Icons.warehouse),
     _OptionItem(
-        value: 'distributor', label: 'Distributor', icon: Icons.local_shipping),
+        value: 'distributor', label: 'type_distributor', icon: Icons.local_shipping),
     _OptionItem(
         value: 'manufacturing',
-        label: 'Manufacturer',
+        label: 'type_manufacturer',
         icon: Icons.precision_manufacturing),
-    _OptionItem(value: 'services', label: 'Services', icon: Icons.handyman),
-    _OptionItem(value: 'other', label: 'Others', icon: Icons.more_horiz),
+    _OptionItem(value: 'services', label: 'type_services', icon: Icons.handyman),
+    _OptionItem(value: 'other', label: 'option_others', icon: Icons.more_horiz),
   ];
 
   @override
@@ -327,7 +326,9 @@ class _CreateBusinessScreenState extends State<CreateBusinessScreen> {
     if (type == 'other' && _customTypeController.text.trim().isNotEmpty) {
       return _customTypeController.text.trim();
     }
-    return option.label.isEmpty ? null : option.label;
+    return option.label.isEmpty
+        ? null
+        : AppLocalizations.of(context)!.translate(option.label);
   }
 }
 
@@ -877,7 +878,7 @@ class _OptionCard extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                item.label,
+                AppLocalizations.of(context)!.translate(item.label),
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: selected
@@ -893,6 +894,7 @@ class _OptionCard extends StatelessWidget {
   }
 }
 
+/// [label] is a translation key.
 class _OptionItem {
   const _OptionItem({
     required this.value,
