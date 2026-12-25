@@ -86,7 +86,9 @@ class _StockScreenState extends State<StockScreen> {
     final result =
         await Navigator.of(context).pushNamed(AppRouter.addStockItem);
     if (result == true && mounted) {
-      context.read<StockBloc>().add(const LoadStockItemsEvent(refresh: true));
+      context.read<StockBloc>()
+        ..add(const LoadStockItemsEvent(refresh: true))
+        ..add(const LoadStockAlertsEvent());
     }
   }
 
@@ -625,11 +627,17 @@ class _StockScreenState extends State<StockScreen> {
                                                   );
                                                   if (result == true &&
                                                       mounted) {
-                                                    stockBloc.add(
-                                                      const LoadStockItemsEvent(
-                                                        refresh: true,
-                                                      ),
-                                                    );
+                                                    // Stock moves open or
+                                                    // resolve low-stock alerts.
+                                                    stockBloc
+                                                      ..add(
+                                                        const LoadStockItemsEvent(
+                                                          refresh: true,
+                                                        ),
+                                                      )
+                                                      ..add(
+                                                        const LoadStockAlertsEvent(),
+                                                      );
                                                   }
                                                 }
                                               },
