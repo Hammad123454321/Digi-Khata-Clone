@@ -1,5 +1,7 @@
 """Tests for Admin Dashboard API, Authentication, Analytics, and Revocation."""
 import pytest
+from datetime import datetime, timezone
+from decimal import Decimal
 from httpx import AsyncClient
 from beanie import init_beanie
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -12,6 +14,7 @@ from app.models.user import User, UserMembership, UserRoleEnum
 from app.models.business import Business
 from app.models.device import Device
 from app.models.customer import Customer
+from app.models.invoice import Invoice, InvoiceItem, InvoiceType
 from app.models.cash import CashTransaction
 from app.models.admin import RevokedEmail, AdminAuditLog
 from app.services.admin import admin_service
@@ -251,6 +254,26 @@ async def test_delete_user_cascades_everywhere_from_db(async_client: AsyncClient
     )
     await customer.insert()
 
+    # 5b. Create Invoice with a line item (InvoiceItem has no business_id)
+    invoice = Invoice(
+        business_id=biz.id,
+        customer_id=customer.id,
+        invoice_number="CASCADE-INV-0001",
+        invoice_type=InvoiceType.CASH,
+        date=datetime.now(timezone.utc),
+        subtotal=Decimal("100.00"),
+        total_amount=Decimal("100.00"),
+    )
+    await invoice.insert()
+    invoice_item = InvoiceItem(
+        invoice_id=invoice.id,
+        item_name="Cascade Item",
+        quantity=Decimal("1"),
+        unit_price=Decimal("100.00"),
+        total_price=Decimal("100.00"),
+    )
+    await invoice_item.insert()
+
     # 6. Delete user via admin API (hard_delete defaults to true)
     headers = {"Authorization": f"Bearer {admin_token}"}
     res = await async_client.delete(f"/api/v1/admin/users/{str(owner.id)}", headers=headers)
@@ -267,6 +290,8 @@ async def test_delete_user_cascades_everywhere_from_db(async_client: AsyncClient
     assert await Device.find(Device.user_id == owner.id).count() == 0
     assert await Device.find(Device.business_id == biz.id).count() == 0
     assert await Customer.find(Customer.business_id == biz.id).count() == 0
+    assert await Invoice.find(Invoice.business_id == biz.id).count() == 0
+    assert await InvoiceItem.find(InvoiceItem.invoice_id == invoice.id).count() == 0
 
 
 # ---------------------------------------------------------------------------
