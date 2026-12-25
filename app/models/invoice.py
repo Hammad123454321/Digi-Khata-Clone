@@ -22,7 +22,7 @@ class Invoice(BaseModel):
 
     business_id: Indexed(PydanticObjectId, )
     customer_id: Optional[Indexed(PydanticObjectId, )] = None
-    invoice_number: Indexed(str, unique=True, )
+    invoice_number: Indexed(str, )  # unique per business, see Settings.indexes
     invoice_type: InvoiceType
     date: Indexed(datetime, )
     subtotal: Decimal
@@ -40,6 +40,7 @@ class Invoice(BaseModel):
         indexes = [
             [("business_id", 1)],
             [("invoice_number", 1)],
+            IndexModel([("business_id", 1), ("invoice_number", 1)], unique=True),
             [("date", 1)],
             [("business_id", 1), ("date", 1)],
             [("business_id", 1), ("invoice_type", 1), ("date", 1)],

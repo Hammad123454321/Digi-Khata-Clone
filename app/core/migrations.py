@@ -12,6 +12,19 @@ logger = get_logger(__name__)
 DEVICE_COMPOUND_KEY = {"business_id": 1, "device_id": 1}
 
 
+async def prepare_invoice_indexes(database: AsyncIOMotorDatabase) -> None:
+    """Invoice numbers restart at INV-000001 in every business, so the old
+    global unique index on invoice_number has to go before Beanie builds the
+    per-business one."""
+    if "invoices" not in await database.list_collection_names():
+        return
+    invoices = database["invoices"]
+    for name, info in (await invoices.index_information()).items():
+        if dict(info.get("key", [])) == {"invoice_number": 1} and info.get("unique"):
+            await invoices.drop_index(name)
+            logger.info("invoice_index_dropped", index=name, reason="global_unique")
+
+
 async def prepare_device_indexes(database: AsyncIOMotorDatabase) -> None:
     """Get the devices collection ready for a unique (business_id, device_id) index.
 

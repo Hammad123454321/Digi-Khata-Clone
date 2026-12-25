@@ -11,6 +11,7 @@ from app.models.item import Item
 from app.models.customer import Customer, CustomerTransaction
 from app.models.cash import CashTransaction, CashTransactionType
 from app.models.item import InventoryTransaction, InventoryTransactionType
+from app.core.counters import next_sequence
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -21,7 +22,12 @@ class InvoiceService:
 
     @staticmethod
     async def generate_invoice_number(business_id: str) -> str:
-        """Generate unique invoice number."""
+        """Next invoice number for the business: INV-000001, INV-000002, ...
+
+        Taken from an atomic per-business counter, so two devices saving at the
+        same moment never get the same number. A business that already has
+        invoices continues after its highest existing sequence.
+        """
         try:
             business_obj_id = PydanticObjectId(business_id)
         except (ValueError, TypeError):
@@ -30,30 +36,20 @@ class InvoiceService:
                 {"business_id": [f"'{business_id}' is not a valid ObjectId"]},
             )
 
-        # Derive the next sequence from the HIGHEST existing invoice number for
-        # this business rather than a document count. Using count()+1 breaks
-        # permanently once any non-latest invoice is deleted (the count collides
-        # with an existing number on the unique index). Parsing the max suffix is
-        # monotonic and survives deletions; on a collision the caller's retry
-        # loop recomputes a higher max and advances.
-        prefix = f"INV-{business_id[:8]}-"
-        latest = await Invoice.find(
-            Invoice.business_id == business_obj_id
-        ).sort("-invoice_number").limit(1).to_list()
+        async def highest_existing() -> int:
+            highest = 0
+            async for doc in Invoice.get_motor_collection().find(
+                {"business_id": business_obj_id}, {"invoice_number": 1}
+            ):
+                suffix = str(doc.get("invoice_number") or "").rsplit("-", 1)[-1]
+                if suffix.isdigit():
+                    highest = max(highest, int(suffix))
+            return highest
 
-        next_seq = 1
-        if latest:
-            last_number = latest[0].invoice_number or ""
-            suffix = last_number.rsplit("-", 1)[-1]
-            try:
-                next_seq = int(suffix) + 1
-            except (ValueError, TypeError):
-                # Fall back to count-based if an existing number is unparseable.
-                next_seq = await Invoice.find(
-                    Invoice.business_id == business_obj_id
-                ).count() + 1
-
-        return f"{prefix}{next_seq:06d}"
+        seq = await next_sequence(
+            Invoice.get_motor_collection().database, f"invoice:{business_id}", highest_existing
+        )
+        return f"INV-{seq:06d}"
 
     @staticmethod
     async def create_invoice(

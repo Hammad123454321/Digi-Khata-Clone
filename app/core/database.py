@@ -6,7 +6,7 @@ from beanie.odm.documents import Document
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
-from app.core.migrations import prepare_device_indexes
+from app.core.migrations import prepare_device_indexes, prepare_invoice_indexes
 
 settings = get_settings()
 logger = get_logger(__name__)
@@ -45,6 +45,7 @@ async def init_db() -> None:
             await client.admin.command("ping")
 
             await prepare_device_indexes(database)
+            await prepare_invoice_indexes(database)
             await init_beanie(
                 database=database,
                 document_models=models_list,
