@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../core/utils/currency_utils.dart';
+import '../../../core/utils/phone_utils.dart';
 import '../../../core/di/injection.dart';
 import '../../../data/repositories/reminder_repository.dart';
 import '../../../core/utils/result.dart';
@@ -113,8 +114,11 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   Future<void> _shareReminderOnWhatsApp(Map<String, dynamic> reminder) async {
-    final phone = (reminder['entity_phone']?.toString() ?? '')
-        .replaceAll(RegExp(r'[^0-9]'), '');
+    final rawPhone = reminder['entity_phone']?.toString() ?? '';
+    // wa.me needs the international number: a local 03XX number would be
+    // read as a country code.
+    final phone = PhoneUtils.normalizePk(rawPhone) ??
+        rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
     if (phone.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -147,7 +151,10 @@ class _RemindersScreenState extends State<RemindersScreen> {
     final dueDate = dueDateRaw != null ? DateTime.tryParse(dueDateRaw) : null;
     final dueDateText =
         dueDate != null ? DateFormat('dd MMM yyyy').format(dueDate) : 'today';
-    return 'Payment reminder for $entityName. Amount due: ${CurrencyUtils.formatCurrency(amount)}. Due date: $dueDateText.';
+    final note = reminder['message']?.toString().trim() ?? '';
+    final summary =
+        'Payment reminder for $entityName. Amount due: ${CurrencyUtils.formatCurrency(amount)}. Due date: $dueDateText.';
+    return note.isEmpty ? summary : '$summary\n$note';
   }
 
   @override
