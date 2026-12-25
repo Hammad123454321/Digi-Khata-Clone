@@ -87,6 +87,7 @@ app.add_middleware(LoggingMiddleware)
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from bson.errors import InvalidId
 
 @app.exception_handler(BaseAppException)
 async def app_exception_handler(request: Request, exc: BaseAppException):
@@ -150,6 +151,23 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     response = JSONResponse(
         status_code=422,
         content=jsonable_encoder({"detail": errors}),
+    )
+    response.headers["Access-Control-Allow-Origin"] = origin if origin != "*" else "*"
+    response.headers["Access-Control-Allow-Credentials"] = "false"
+    return response
+
+@app.exception_handler(InvalidId)
+async def invalid_object_id_handler(request: Request, exc: InvalidId):
+    """A malformed resource id cannot match any record: answer 404, not 500.
+
+    bson's InvalidId is not a ValueError, so the per-service
+    ``except (ValueError, TypeError)`` guards around PydanticObjectId() miss it.
+    """
+    language = get_user_language(request=request)
+    origin = request.headers.get("origin", "*")
+    response = JSONResponse(
+        status_code=404,
+        content={"detail": translate("resource_not_found", language)},
     )
     response.headers["Access-Control-Allow-Origin"] = origin if origin != "*" else "*"
     response.headers["Access-Control-Allow-Credentials"] = "false"
