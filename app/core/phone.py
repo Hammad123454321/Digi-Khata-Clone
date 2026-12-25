@@ -7,7 +7,7 @@ import phonenumbers
 
 from app.core.exceptions import ValidationError
 
-DEFAULT_REGION = "SA"
+DEFAULT_REGION = "PK"
 
 
 def normalize_phone_number(
