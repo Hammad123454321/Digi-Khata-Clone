@@ -538,63 +538,66 @@ class _AddressStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final loc = AppLocalizations.of(context)!;
-    return Column(
+    // Scrollable: with the keyboard open the four fields do not fit.
+    return SingleChildScrollView(
       key: const ValueKey('address_step'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              loc.businessAddress,
-              style: theme.textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.bold),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                loc.businessAddress,
+                style: theme.textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(loc.locationNotAvailable)),
+                  );
+                },
+                icon: const Icon(Icons.location_on_outlined),
+                label: Text(loc.googleLocation),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: addressController,
+            validator: (value) =>
+                AppValidators.required(value, loc.businessAddress, loc),
+            decoration: InputDecoration(
+              hintText: loc.addressLineHint,
             ),
-            const Spacer(),
-            TextButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(loc.locationNotAvailable)),
-                );
-              },
-              icon: const Icon(Icons.location_on_outlined),
-              label: Text(loc.googleLocation),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: areaController,
+            decoration: InputDecoration(
+              hintText: loc.areaHint,
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: addressController,
-          validator: (value) =>
-              AppValidators.required(value, loc.businessAddress, loc),
-          decoration: InputDecoration(
-            hintText: loc.addressLineHint,
           ),
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: areaController,
-          decoration: InputDecoration(
-            hintText: loc.areaHint,
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: cityController,
+            decoration: InputDecoration(
+              hintText: loc.cityHint,
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: cityController,
-          decoration: InputDecoration(
-            hintText: loc.cityHint,
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: phoneController,
+            keyboardType: TextInputType.phone,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(
+              hintText: loc.phoneHint,
+              prefixIcon: const Icon(Icons.phone_outlined),
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: phoneController,
-          keyboardType: TextInputType.phone,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(
-            hintText: loc.phoneHint,
-            prefixIcon: const Icon(Icons.phone_outlined),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
