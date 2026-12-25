@@ -79,7 +79,7 @@ class AuthRepository {
       final authResponse = AuthResponseModel.fromJson(authPayload);
 
       // Save tokens and user data
-      await _saveAuthData(authResponse);
+      await _saveAuthData(authResponse, deviceId: deviceId);
 
       return Result.success(authResponse);
     } on FormatException catch (_) {
@@ -254,7 +254,10 @@ class AuthRepository {
   }
 
   /// Save authentication data
-  Future<void> _saveAuthData(AuthResponseModel authResponse) async {
+  Future<void> _saveAuthData(
+    AuthResponseModel authResponse, {
+    required String deviceId,
+  }) async {
     // Save tokens
     await _secureStorage.saveAccessToken(authResponse.accessToken);
     if (authResponse.refreshToken.isNotEmpty) {
@@ -271,12 +274,13 @@ class AuthRepository {
       await _localStorage.saveUserPhone(authResponse.user.phone!);
     }
 
-    // Save device data
-    if (authResponse.device != null) {
-      await _secureStorage.saveDeviceId(authResponse.device!.deviceId);
-      if (authResponse.device!.deviceName != null) {
-        await _secureStorage.saveDeviceName(authResponse.device!.deviceName!);
-      }
+    // Save device data. The response carries no device when the user has
+    // no business yet, but sync still needs the id sent at login.
+    await _secureStorage
+        .saveDeviceId(authResponse.device?.deviceId ?? deviceId);
+    final deviceName = authResponse.device?.deviceName;
+    if (deviceName != null) {
+      await _secureStorage.saveDeviceName(deviceName);
     }
 
     // Handle business data

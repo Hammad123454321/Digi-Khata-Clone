@@ -8,6 +8,7 @@ import '../config/app_config.dart';
 import '../constants/api_constants.dart';
 import '../errors/exceptions.dart';
 import '../storage/secure_storage_service.dart';
+import '../utils/device_utils.dart';
 
 /// Production-ready API Client using Dio
 class ApiClient {
@@ -94,10 +95,14 @@ class ApiClient {
           if (!isRefreshCall &&
               (options.path.contains('/sync/') ||
                   options.path.contains('/devices/'))) {
-            final deviceId = await _secureStorage.getDeviceId();
-            if (deviceId != null) {
-              options.headers[ApiConstants.headerDeviceId] = deviceId;
+            var deviceId = await _secureStorage.getDeviceId();
+            if (deviceId == null || deviceId.isEmpty) {
+              // Installs that signed in before owning a business never
+              // stored an id; it is the same one sent at login.
+              deviceId = await DeviceUtils.getDeviceId();
+              await _secureStorage.saveDeviceId(deviceId);
             }
+            options.headers[ApiConstants.headerDeviceId] = deviceId;
           }
 
           if (kDebugMode) {
