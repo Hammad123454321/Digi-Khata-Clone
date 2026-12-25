@@ -3,14 +3,22 @@ services:
     build: .
     container_name: digikhata-backend
     restart: unless-stopped
+    # Reachable only from this host; the host's nginx is the public entry.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       - REDIS_URL=redis://redis:6379/0
+      # Only nginx on this host can reach the port above, so trust the
+      # X-Forwarded-For it sets. Rate limits and audit logs need the real IP.
+      - FORWARDED_ALLOW_IPS=*
     env_file:
       - .env
+    volumes:
+      # Business backups survive image rebuilds.
+      - backup_data:/app/data
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
     networks:
       - digikhata-network
 
@@ -25,29 +33,49 @@ services:
     networks:
       - digikhata-network
 
+  # Redis and MongoDB have no password, so they are never published outside
+  # the compose network.
   redis:
     image: redis:7-alpine
     container_name: digikhata-redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
     networks:
       - digikhata-network
 
+  # Single-node replica set: MongoDB transactions need one. The healthcheck
+  # initiates it on first start. Use it with
+  # MONGODB_URL=mongodb://mongodb:27017/?replicaSet=rs0
   mongodb:
     image: mongo:7.0
     container_name: digikhata-mongodb
     restart: unless-stopped
-    ports:
-      - "27017:27017"
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     volumes:
       - mongo_data:/data/db
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongodb:27017'}]}).ok }"
+      interval: 10s
+      timeout: 10s
+      start_period: 20s
+      retries: 10
     networks:
       - digikhata-network
 
 volumes:
+  backup_data:
   redis_data:
   mongo_data:
 
