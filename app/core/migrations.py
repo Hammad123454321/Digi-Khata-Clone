@@ -66,3 +66,61 @@ async def prepare_device_indexes(database: AsyncIOMotorDatabase) -> None:
         removed += result.deleted_count
     if removed:
         logger.warning("device_duplicates_removed", count=removed)
+
+
+BUSINESS_OWNER_PHONE_INDEX = "owner_user_id_1_phone_1"
+
+
+async def prepare_business_owner_phone(database: AsyncIOMotorDatabase) -> None:
+    """Record each business's owner and make the phone unique per owner.
+
+    Businesses created before owner_user_id existed get it from their owner
+    membership. The unique index is only built when the data allows it: an
+    owner who already has two businesses on one phone is logged for a manual
+    fix rather than stopping the server, and the service check still blocks
+    any new duplicate.
+    """
+    if "businesses" not in await database.list_collection_names():
+        return
+    businesses = database["businesses"]
+
+    backfilled = 0
+    async for membership in database["user_memberships"].find(
+        {"role": "owner"}, {"business_id": 1, "user_id": 1}
+    ).sort("created_at", 1):
+        result = await businesses.update_one(
+            {"_id": membership["business_id"], "owner_user_id": None},
+            {"$set": {"owner_user_id": membership["user_id"]}},
+        )
+        backfilled += result.modified_count
+    if backfilled:
+        logger.info("business_owner_backfilled", count=backfilled)
+
+    if BUSINESS_OWNER_PHONE_INDEX in await businesses.index_information():
+        return
+    duplicates = [
+        group["_id"]
+        async for group in businesses.aggregate(
+            [
+                {"$match": {"phone": {"$type": "string"}, "owner_user_id": {"$type": "objectId"}}},
+                {"$group": {"_id": {"owner": "$owner_user_id", "phone": "$phone"}, "count": {"$sum": 1}}},
+                {"$match": {"count": {"$gt": 1}}},
+            ]
+        )
+    ]
+    if duplicates:
+        logger.error(
+            "business_owner_phone_duplicates",
+            count=len(duplicates),
+            owners=[str(d["owner"]) for d in duplicates],
+        )
+        return
+    await businesses.create_index(
+        [("owner_user_id", 1), ("phone", 1)],
+        name=BUSINESS_OWNER_PHONE_INDEX,
+        unique=True,
+        partialFilterExpression={
+            "phone": {"$type": "string"},
+            "owner_user_id": {"$type": "objectId"},
+        },
+    )

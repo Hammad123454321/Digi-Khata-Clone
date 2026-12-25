@@ -1,6 +1,7 @@
 """Business service."""
 from typing import Optional
 from beanie import PydanticObjectId
+from pymongo.errors import DuplicateKeyError
 
 from app.core.exceptions import NotFoundError, ConflictError, ValidationError
 from app.models.business import Business, BusinessTypeEnum
@@ -30,16 +31,27 @@ class BusinessService:
         custom_business_type: Optional[str] = None,
     ) -> Business:
         """Create a new business and add user as owner."""
-        # Check if phone already exists
-        if phone:
-            existing = await Business.find_one(Business.phone == phone)
-            if existing:
-                raise ConflictError("Business with this phone number already exists")
+        try:
+            user_obj_id = PydanticObjectId(user_id)
+        except (ValueError, TypeError):
+            logger.error("invalid_user_id", user_id=user_id)
+            raise ValidationError(
+                "Invalid user ID format",
+                {"user_id": [f"'{user_id}' is not a valid ObjectId"]},
+            )
 
-        # Create business
+        if phone:
+            existing = await Business.find_one(
+                Business.owner_user_id == user_obj_id,
+                Business.phone == phone,
+            )
+            if existing:
+                raise ConflictError("You already have a business with this phone number")
+
         business = Business(
             name=name,
             phone=phone,
+            owner_user_id=user_obj_id,
             owner_name=owner_name,
             address=address,
             area=area,
@@ -53,24 +65,18 @@ class BusinessService:
         )
         if email:
             business.set_email(email)
-        await business.insert()
-
-        # Add user as owner
         try:
-            user_obj_id = PydanticObjectId(user_id)
-            membership = UserMembership(
-                user_id=user_obj_id,
-                business_id=business.id,
-                role=UserRoleEnum.OWNER,
-                is_active=True,
-            )
-            await membership.insert()
-        except (ValueError, TypeError) as e:
-            logger.error("invalid_user_id", user_id=user_id, error=str(e))
-            raise ValidationError(
-                "Invalid user ID format",
-                {"user_id": [f"'{user_id}' is not a valid ObjectId"]},
-            )
+            await business.insert()
+        except DuplicateKeyError:
+            # Two requests raced past the check above; the unique index won.
+            raise ConflictError("You already have a business with this phone number")
+
+        await UserMembership(
+            user_id=user_obj_id,
+            business_id=business.id,
+            role=UserRoleEnum.OWNER,
+            is_active=True,
+        ).insert()
 
         logger.info("business_created", business_id=str(business.id), user_id=user_id)
 

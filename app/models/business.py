@@ -3,7 +3,7 @@ from typing import Optional
 from datetime import datetime
 import enum
 from pydantic import Field
-from beanie import Indexed
+from beanie import Indexed, PydanticObjectId
 
 from app.models.base import BaseModel
 from app.core.security import encrypt_data, decrypt_data
@@ -24,6 +24,9 @@ class Business(BaseModel):
 
     name: Indexed(str)
     phone: Optional[str] = Field(default=None)  # Keep unencrypted for lookups
+    # The user who created the business. One owner may not register two
+    # businesses under the same phone; different owners may share one.
+    owner_user_id: Optional[PydanticObjectId] = None
     owner_name: Optional[str] = None
     email: Optional[str] = Field(default=None)  # Encrypted email
     address: Optional[str] = None
