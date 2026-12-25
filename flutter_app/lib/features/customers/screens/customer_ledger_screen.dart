@@ -658,13 +658,12 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
         final currentQuarterStartMonth = ((now.month - 1) ~/ 3) * 3 + 1;
         // First day of the previous quarter (subtract 3 months from the
         // current quarter's start, letting DateTime normalise year roll-over).
-        final start =
-            DateTime(now.year, currentQuarterStartMonth - 3, 1);
+        final start = DateTime(now.year, currentQuarterStartMonth - 3, 1);
         // Last instant of the previous quarter = start of current quarter − 1 ms.
         final currentQuarterStart =
             DateTime(now.year, currentQuarterStartMonth, 1);
-        final end = currentQuarterStart
-            .subtract(const Duration(milliseconds: 1));
+        final end =
+            currentQuarterStart.subtract(const Duration(milliseconds: 1));
         range = DateTimeRange(start: start, end: end);
         break;
       case _DateFilterType.thisYear:
@@ -826,7 +825,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
             : Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
                     child: AppCard(
                       padding: const EdgeInsets.all(16),
                       child: Row(
@@ -898,7 +898,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -1054,8 +1055,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                                 ),
                               )
                             : ListView.builder(
-                                padding:
-                                    const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                                padding: const EdgeInsetsDirectional.fromSTEB(
+                                    16, 8, 16, 16),
                                 itemCount: _filteredEntries.length,
                                 itemBuilder: (context, index) {
                                   final entry = _filteredEntries[index];
@@ -1507,7 +1508,8 @@ class _CustomerEntryDetailScreenState
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 10),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 10),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1570,7 +1572,8 @@ class _CustomerEntryDetailScreenState
                     color: theme.colorScheme.outline.withValues(alpha: 0.25),
                   ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
                     child: Row(
                       children: [
                         Container(
@@ -2060,8 +2063,7 @@ class _CustomerPaymentEntryDetailScreenState
       final previousBalance = newBalance + receivedAmount;
 
       final receiptNumber = _resolveReceiptNumber();
-      final remarks =
-          widget.entry.transaction['remarks']?.toString().trim();
+      final remarks = widget.entry.transaction['remarks']?.toString().trim();
       final againstInvoice = _resolveAgainstInvoiceNumber();
       final method = _resolvePaymentMethod();
 
@@ -2119,13 +2121,11 @@ class _CustomerPaymentEntryDetailScreenState
   /// of the transaction id. Falls back to a fresh UUID-derived suffix only
   /// when the transaction is so new it has no id yet.
   String _resolveReceiptNumber() {
-    final raw =
-        widget.entry.transaction['invoice_number']?.toString().trim();
+    final raw = widget.entry.transaction['invoice_number']?.toString().trim();
     if (raw != null && raw.isNotEmpty) return raw;
     final txnId = _transactionId ?? const Uuid().v4();
-    final normalized = txnId
-        .replaceAll(RegExp(r'[^A-Za-z0-9]'), '')
-        .toUpperCase();
+    final normalized =
+        txnId.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
     final suffix = normalized.isEmpty
         ? 'PAYMENT'
         : (normalized.length > 8 ? normalized.substring(0, 8) : normalized);
@@ -2205,7 +2205,8 @@ class _CustomerPaymentEntryDetailScreenState
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 10),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 10),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -2268,7 +2269,8 @@ class _CustomerPaymentEntryDetailScreenState
                     color: theme.colorScheme.outline.withValues(alpha: 0.25),
                   ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
                     child: Row(
                       children: [
                         Container(
@@ -2823,9 +2825,8 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
       } else {
         title = loc.paymentReceived;
       }
-      final description = (remarks != null && remarks.isNotEmpty)
-          ? '$title - $remarks'
-          : title;
+      final description =
+          (remarks != null && remarks.isNotEmpty) ? '$title - $remarks' : title;
 
       out.add(
         StatementEntry(
@@ -3047,7 +3048,8 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 12),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 12),
                     child: Row(
                       children: [
                         Container(

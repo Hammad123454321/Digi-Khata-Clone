@@ -60,8 +60,7 @@ class ApiClient {
           final path = options.path.toLowerCase();
           final isRefreshCall = path.contains(ApiConstants.refreshToken);
           final skipAuthHeader =
-              options.extra['skip_auth_header'] == true ||
-                  isRefreshCall;
+              options.extra['skip_auth_header'] == true || isRefreshCall;
           if (!skipAuthHeader) {
             final token = await _secureStorage.getAccessToken();
             if (token != null) {
