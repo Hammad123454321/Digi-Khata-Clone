@@ -113,10 +113,10 @@ class CustomerService:
         if search:
             # MongoDB regex for case-insensitive search
             import re
-            search_regex = re.compile(search, re.IGNORECASE)
-            query = query.find(
-                (Customer.name == search_regex) | (Customer.phone == search_regex)
-            )
+            search_regex = re.compile(re.escape(search), re.IGNORECASE)
+            # Name only: phone is stored encrypted, so a regex over it would
+            # match ciphertext (false positives) rather than the number.
+            query = query.find(Customer.name == search_regex)
 
         customers = await query.sort("+name").skip(offset).limit(limit).to_list()
         # Note: balances for each customer are resolved at the API layer when needed,

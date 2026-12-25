@@ -133,10 +133,10 @@ class SupplierService:
             query = query.find(Supplier.is_active == is_active)
         if search:
             import re
-            search_regex = re.compile(search, re.IGNORECASE)
-            query = query.find(
-                (Supplier.name == search_regex) | (Supplier.phone == search_regex)
-            )
+            search_regex = re.compile(re.escape(search), re.IGNORECASE)
+            # Name only: phone is stored encrypted, so a regex over it would
+            # match ciphertext (false positives) rather than the number.
+            query = query.find(Supplier.name == search_regex)
 
         suppliers = await query.sort("+name").skip(offset).limit(limit).to_list()
 
