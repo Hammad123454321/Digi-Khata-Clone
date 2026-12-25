@@ -7,9 +7,9 @@ from beanie import PydanticObjectId
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.core.exceptions import BusinessLogicError
+from app.models.admin import AdminAuditLog
 from app.models.audit import AuditLog
 from app.models.backup import Backup
-from app.models.business import Business
 
 settings = get_settings()
 logger = get_logger(__name__)
@@ -51,21 +51,27 @@ class CleanupService:
         if retention_days > settings.AUDIT_LOG_MAX_RETENTION_DAYS:
             retention_days = settings.AUDIT_LOG_MAX_RETENTION_DAYS
 
-        CleanupService._validate_retention(retention_days)
+        if retention_days < settings.AUDIT_LOG_MIN_RETENTION_DAYS:
+            raise BusinessLogicError(
+                f"Audit logs are kept for at least {settings.AUDIT_LOG_MIN_RETENTION_DAYS} days"
+            )
         cutoff_date = datetime.now(timezone.utc) - timedelta(days=retention_days)
         filters = [AuditLog.timestamp < cutoff_date]
         if business_id is not None:
             filters.append(AuditLog.business_id == business_id)
 
-        # Count records to be deleted
-        count = await AuditLog.find(*filters).count()
+        result = await AuditLog.find(*filters).delete()
+        count = result.deleted_count if result else 0
+        if business_id is None:
+            # The platform-wide run also ages out the admin console's log.
+            admin_result = await AdminAuditLog.find(
+                AdminAuditLog.created_at < cutoff_date
+            ).delete()
+            count += admin_result.deleted_count if admin_result else 0
 
         if count == 0:
             logger.info("audit_cleanup_no_records", retention_days=retention_days)
             return {"cleaned": 0, "retention_days": retention_days}
-
-        # Delete old audit logs
-        await AuditLog.find(*filters).delete()
 
         logger.info(
             "audit_cleanup_completed",
@@ -237,44 +243,6 @@ class CleanupService:
 
         logger.info("cleanup_all_completed", results=results)
         return results
-
-    @staticmethod
-    async def update_audit_retention(
-        business_id: str,
-        retention_days: int,
-    ) -> dict:
-        """
-        Update audit log retention for a specific business.
-        Allows extending retention up to maximum (1 year).
-        
-        Args:
-            business_id: Business ID
-            retention_days: New retention period (max 365 days)
-            
-        Returns:
-            dict with update result
-        """
-        if retention_days > settings.AUDIT_LOG_MAX_RETENTION_DAYS:
-            raise BusinessLogicError(
-                f"Retention cannot exceed {settings.AUDIT_LOG_MAX_RETENTION_DAYS} days"
-            )
-
-        # Store retention preference in business settings or a separate table
-        # For now, we'll use a simple approach - store in business metadata
-        # In a full implementation, you'd have a business_settings table
-        
-        # This is a placeholder - actual implementation would store per-business retention
-        logger.info(
-            "audit_retention_updated",
-            business_id=business_id,
-            retention_days=retention_days,
-        )
-
-        return {
-            "business_id": business_id,
-            "retention_days": retention_days,
-            "message": "Retention preference updated",
-        }
 
 
 # Singleton instance

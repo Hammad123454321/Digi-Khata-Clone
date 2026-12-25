@@ -90,10 +90,11 @@ class Settings(BaseSettings):
     KEY_ROTATION_INTERVAL_DAYS: int = Field(default=90)  # Rotate keys every 90 days
 
     # Data Retention Settings
-    AUDIT_LOG_RETENTION_DAYS: int = Field(default=90)  # Default 90 days, extendable to 1 year
+    AUDIT_LOG_RETENTION_DAYS: int = Field(default=365)
+    AUDIT_LOG_MIN_RETENTION_DAYS: int = Field(default=90)  # an audit trail cannot be cut shorter
     AUDIT_LOG_MAX_RETENTION_DAYS: int = Field(default=365)  # Maximum 1 year
     ENABLE_AUDIT_CLEANUP: bool = Field(default=True)
-    CLEANUP_SCHEDULE_HOURS: int = Field(default=24)  # Run cleanup daily
+    CLEANUP_HOUR_UTC: int = Field(default=21)  # 02:00 in Pakistan
 
     # Monitoring
     SENTRY_DSN: str = Field(default="")

@@ -1,5 +1,4 @@
 """Automated task scheduling service."""
-import asyncio
 from typing import Optional
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
@@ -69,42 +68,33 @@ async def run_automated_backups():
 
 def start_scheduler():
     """Start the task scheduler."""
-    if not settings.BACKUP_ENABLED:
-        logger.info("scheduler_disabled", reason="BACKUP_ENABLED is False")
-        return
-    
     sched = get_scheduler()
-    
-    # Schedule cleanup tasks
+
+    # Retention runs nightly whether or not backups are on.
     if settings.ENABLE_AUDIT_CLEANUP:
-        cleanup_interval_hours = settings.CLEANUP_SCHEDULE_HOURS
         sched.add_job(
             run_cleanup_tasks,
-            trigger=IntervalTrigger(hours=cleanup_interval_hours),
+            trigger=CronTrigger(hour=settings.CLEANUP_HOUR_UTC, minute=0, timezone="UTC"),
             id="cleanup_tasks",
-            name="Run cleanup tasks (audit logs, backups, sync logs)",
+            name="Nightly retention (audit logs, backups, sync logs)",
             replace_existing=True,
         )
-        logger.info(
-            "cleanup_scheduled",
-            interval_hours=cleanup_interval_hours,
+        logger.info("cleanup_scheduled", hour_utc=settings.CLEANUP_HOUR_UTC)
+
+    if settings.BACKUP_ENABLED:
+        sched.add_job(
+            run_automated_backups,
+            trigger=IntervalTrigger(hours=settings.AUTO_BACKUP_INTERVAL_HOURS),
+            id="automated_backups",
+            name="Run automated backups for all businesses",
+            replace_existing=True,
         )
-    
-    # Schedule automated backups
-    backup_interval_hours = settings.AUTO_BACKUP_INTERVAL_HOURS
-    sched.add_job(
-        run_automated_backups,
-        trigger=IntervalTrigger(hours=backup_interval_hours),
-        id="automated_backups",
-        name="Run automated backups for all businesses",
-        replace_existing=True,
-    )
-    logger.info(
-        "backup_scheduled",
-        interval_hours=backup_interval_hours,
-    )
-    
-    # Start scheduler
+        logger.info("backup_scheduled", interval_hours=settings.AUTO_BACKUP_INTERVAL_HOURS)
+
+    if not sched.get_jobs():
+        logger.info("scheduler_disabled", reason="no jobs enabled")
+        return
+
     sched.start()
     logger.info("scheduler_started")
 
@@ -112,7 +102,7 @@ def start_scheduler():
 def stop_scheduler():
     """Stop the task scheduler."""
     global scheduler
-    if scheduler:
+    if scheduler and scheduler.running:
         scheduler.shutdown(wait=True)
         scheduler = None
         logger.info("scheduler_stopped")
