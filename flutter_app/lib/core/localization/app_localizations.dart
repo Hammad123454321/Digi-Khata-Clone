@@ -115,7 +115,7 @@ class AppLocalizations {
       'type_manufacturer': 'Manufacturer',
       'type_services': 'Services',
       'edit_payment': 'Edit payment',
-      'delete_customer': 'Delete Customer',
+      'delete_customer': 'Delete customer',
       'delete_customer_confirm':
           'Are you sure you want to delete {name}? This action cannot be undone.',
       'deleting_customer': 'Deleting customer...',
@@ -143,6 +143,13 @@ class AppLocalizations {
       'request_timed_out': 'Request timed out. Please try again.',
       'something_went_wrong': 'Something went wrong',
       'success': 'Success',
+      'invoice_created': 'Invoice created',
+      'invoice_updated': 'Invoice updated',
+      'invoice_deleted': 'Invoice deleted',
+      'payment_updated': 'Payment updated',
+      'payment_deleted': 'Payment deleted',
+      'reminder_created': 'Reminder saved',
+      'backup_share_subject': 'Enshaal Khata backup',
       'share': 'Share',
       'whatsapp': 'WhatsApp',
       'invoice': 'Invoice',
@@ -691,7 +698,7 @@ class AppLocalizations {
       'left_qty': 'Left Qty',
       'qty_label': 'Qty',
       'unknown_customer': 'Unknown Customer',
-      'this_week': 'This Week',
+      'this_week': 'This week',
       'last_3_months': 'Last 3 months',
       'report_shared_successfully': 'Report shared successfully.',
       'report_ready_to_share': 'Report ready to share.',
@@ -917,6 +924,13 @@ class AppLocalizations {
           'درخواست کا وقت ختم ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔',
       'something_went_wrong': 'کچھ غلط ہو گیا',
       'success': 'کامیابی',
+      'invoice_created': 'انوائس بن گئی',
+      'invoice_updated': 'انوائس اپ ڈیٹ ہو گئی',
+      'invoice_deleted': 'انوائس حذف ہو گئی',
+      'payment_updated': 'ادائیگی اپ ڈیٹ ہو گئی',
+      'payment_deleted': 'ادائیگی حذف ہو گئی',
+      'reminder_created': 'یاد دہانی محفوظ ہو گئی',
+      'backup_share_subject': 'انشال کھاتہ بیک اپ',
       'share': 'شیئر کریں',
       'whatsapp': 'واٹس ایپ',
       'invoice': 'انوائس',
@@ -961,10 +975,10 @@ class AppLocalizations {
       'out_label': 'آؤٹ',
       'synced': 'ہم آہنگ',
       'pending': 'زیر التواء',
-      'failed': 'Failed',
-      'sync_status': 'Sync Status',
-      'sync_now': 'Sync Now',
-      'retry_failed': 'Retry Failed',
+      'failed': 'ناکام',
+      'sync_status': 'ہم آہنگی کی حالت',
+      'sync_now': 'ابھی ہم آہنگ کریں',
+      'retry_failed': 'ناکام دوبارہ آزمائیں',
       'offline': 'آف لائن',
       'online': 'آن لائن',
       'offline_data_may_be_incomplete': 'آف لائن ڈیٹا نامکمل ہو سکتا ہے۔',
@@ -1682,6 +1696,13 @@ class AppLocalizations {
       'request_timed_out': 'انتهت مهلة الطلب. يرجى المحاولة مرة أخرى.',
       'something_went_wrong': 'حدث خطأ ما',
       'success': 'نجاح',
+      'invoice_created': 'تم إنشاء الفاتورة',
+      'invoice_updated': 'تم تحديث الفاتورة',
+      'invoice_deleted': 'تم حذف الفاتورة',
+      'payment_updated': 'تم تحديث الدفعة',
+      'payment_deleted': 'تم حذف الدفعة',
+      'reminder_created': 'تم حفظ التذكير',
+      'backup_share_subject': 'نسخة احتياطية من إنشال كهاتا',
       'share': 'مشاركة',
       'whatsapp': 'واتساب',
       'invoice': 'فاتورة',
@@ -1726,10 +1747,10 @@ class AppLocalizations {
       'out_label': 'خارج',
       'synced': 'تمت المزامنة',
       'pending': 'معلّق',
-      'failed': 'Failed',
-      'sync_status': 'Sync Status',
-      'sync_now': 'Sync Now',
-      'retry_failed': 'Retry Failed',
+      'failed': 'فشل',
+      'sync_status': 'حالة المزامنة',
+      'sync_now': 'زامن الآن',
+      'retry_failed': 'إعادة محاولة الفاشلة',
       'offline': 'غير متصل',
       'online': 'متصل',
       'offline_data_may_be_incomplete':
@@ -2982,6 +3003,13 @@ class AppLocalizations {
   String get unknownCustomer => translate('unknown_customer');
   String get thisWeek => translate('this_week');
   String get last3Months => translate('last_3_months');
+  String get invoiceCreated => translate('invoice_created');
+  String get invoiceUpdated => translate('invoice_updated');
+  String get invoiceDeleted => translate('invoice_deleted');
+  String get paymentUpdated => translate('payment_updated');
+  String get paymentDeleted => translate('payment_deleted');
+  String get reminderCreated => translate('reminder_created');
+  String get backupShareSubject => translate('backup_share_subject');
   String get reportSharedSuccessfully =>
       translate('report_shared_successfully');
   String get reportReadyToShare => translate('report_ready_to_share');

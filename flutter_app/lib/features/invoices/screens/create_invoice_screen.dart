@@ -306,7 +306,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
       if (updateResult.isSuccess) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(loc.success),
+            content: Text(loc.invoiceUpdated),
             backgroundColor: AppTheme.successColor,
           ),
         );
@@ -524,7 +524,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
             });
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(loc.success),
+                content: Text(loc.invoiceCreated),
                 backgroundColor: AppTheme.successColor,
               ),
             );

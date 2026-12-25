@@ -6,7 +6,6 @@ import '../../../data/repositories/customer_repository.dart';
 import '../../../shared/models/customer_model.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/balance_amount.dart';
-import '../../../shared/widgets/deleted_contacts_screen.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
@@ -17,6 +16,7 @@ import '../bloc/customer_event.dart';
 import '../bloc/customer_state.dart';
 import 'add_customer_screen.dart';
 import 'customer_ledger_screen.dart';
+import 'deleted_customers.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -113,30 +113,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
     return double.tryParse(trimmed);
   }
 
-  Future<void> _openDeletedCustomers(AppLocalizations loc) async {
-    final repository = getIt<CustomerRepository>();
-    final restored = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => DeletedContactsScreen(
-          title: '${loc.customers}: ${loc.archived}',
-          load: () async {
-            final result = await repository.getCustomers(isActive: false);
-            return result.dataOrNull
-                ?.map<DeletedContact>(
-                  (c) => (id: c.id, name: c.name, phone: c.phone),
-                )
-                .toList();
-          },
-          restore: (id) async {
-            final result = await repository.restoreCustomer(id);
-            return result.isSuccess
-                ? null
-                : (result.failureOrNull?.message ?? loc.somethingWentWrong);
-          },
-        ),
-      ),
-    );
-    if (restored == true && mounted) {
+  Future<void> _openDeletedCustomers() async {
+    final restored = await openDeletedCustomers(context);
+    if (restored && mounted) {
       setState(() {
         _computedBalances.clear();
         _loadingBalances.clear();
@@ -182,7 +161,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
             IconButton(
               icon: const Icon(Icons.restore_from_trash_outlined),
               tooltip: loc.showDeleted,
-              onPressed: () => _openDeletedCustomers(loc),
+              onPressed: _openDeletedCustomers,
             ),
           IconButton(
             icon: const Icon(Icons.refresh_outlined),

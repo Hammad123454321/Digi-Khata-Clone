@@ -27,11 +27,13 @@ import '../../customers/bloc/customer_event.dart';
 import '../../customers/bloc/customer_state.dart';
 import '../../customers/screens/customer_ledger_screen.dart';
 import '../../customers/screens/add_customer_screen.dart';
+import '../../customers/screens/deleted_customers.dart';
 import '../../suppliers/bloc/supplier_bloc.dart';
 import '../../suppliers/bloc/supplier_event.dart';
 import '../../suppliers/bloc/supplier_state.dart';
 import '../../suppliers/screens/supplier_ledger_screen.dart';
 import '../../suppliers/screens/add_supplier_screen.dart';
+import '../../suppliers/screens/deleted_suppliers.dart';
 import '../../more/screens/more_screen.dart';
 import '../../banks/screens/add_bank_account_screen.dart';
 
@@ -362,6 +364,18 @@ class _HomeScreenState extends State<HomeScreen>
                               const SizedBox(width: 4),
                               const Expanded(child: BusinessSwitcher()),
                               const SizedBox(width: 8),
+                              if (_canRestoreOnCurrentTab(context))
+                                Builder(
+                                  builder: (blocContext) => IconButton(
+                                    tooltip: loc.showDeleted,
+                                    onPressed: () =>
+                                        _openDeletedContacts(blocContext),
+                                    icon: const Icon(
+                                      Icons.restore_from_trash_outlined,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
                               IconButton(
                                 onPressed: () => Navigator.of(context)
                                     .pushNamed(AppRouter.settings),
@@ -541,6 +555,38 @@ class _HomeScreenState extends State<HomeScreen>
       sheetContext
           .read<CustomerBloc>()
           .add(const LoadCustomersEvent(refresh: true, isActive: true));
+    }
+  }
+
+  /// Deleted contacts can be restored from the Customers and Suppliers tabs
+  /// by anyone allowed to edit that contact type.
+  bool _canRestoreOnCurrentTab(BuildContext context) {
+    final resource = switch (_currentTab) {
+      0 => 'customers',
+      1 => 'suppliers',
+      _ => null,
+    };
+    return resource != null &&
+        PermissionService.canAccess(
+          context,
+          resource: resource,
+          action: 'edit',
+        );
+  }
+
+  Future<void> _openDeletedContacts(BuildContext blocContext) async {
+    if (_currentTab == 0) {
+      if (await openDeletedCustomers(blocContext) && blocContext.mounted) {
+        blocContext
+            .read<CustomerBloc>()
+            .add(const LoadCustomersEvent(refresh: true, isActive: true));
+      }
+    } else if (_currentTab == 1) {
+      if (await openDeletedSuppliers(blocContext) && blocContext.mounted) {
+        blocContext
+            .read<SupplierBloc>()
+            .add(const LoadSuppliersEvent(refresh: true, isActive: true));
+      }
     }
   }
 
@@ -840,6 +886,7 @@ class _CustomersTabState extends State<_CustomersTab> {
                 child: customers.isEmpty
                     ? (normalizedQuery.isEmpty
                         ? _EmptyInstruction(
+                            icon: Icons.people_outline,
                             title: loc.addCustomers,
                             lines: [
                               loc.addEntriesMaintainKhata,
@@ -905,6 +952,7 @@ class _CustomersTabState extends State<_CustomersTab> {
         // Show empty state for initial state, loading will be handled by the BLoC
         if (state is CustomerInitial) {
           return _EmptyInstruction(
+            icon: Icons.people_outline,
             title: loc.addCustomers,
             lines: [
               loc.addEntriesMaintainKhata,
@@ -942,6 +990,7 @@ class _SuppliersTab extends StatelessWidget {
         if (state is SuppliersLoaded) {
           if (state.suppliers.isEmpty) {
             return _EmptyInstruction(
+              icon: Icons.local_shipping_outlined,
               title: loc.addSuppliers,
               lines: [
                 loc.addEntriesMaintainKhata,
@@ -996,6 +1045,7 @@ class _SuppliersTab extends StatelessWidget {
         // Show empty state for initial state
         if (state is SupplierInitial) {
           return _EmptyInstruction(
+            icon: Icons.local_shipping_outlined,
             title: loc.addSuppliers,
             lines: [
               loc.addEntriesMaintainKhata,
@@ -1031,6 +1081,7 @@ class _BanksTab extends StatelessWidget {
         if (state is BankAccountsLoaded) {
           if (state.accounts.isEmpty) {
             return _EmptyInstruction(
+              icon: Icons.account_balance_outlined,
               title: loc.addBanks,
               lines: [
                 loc.addEntriesMaintainKhata,
@@ -1067,6 +1118,7 @@ class _BanksTab extends StatelessWidget {
         // Show empty state for initial state
         if (state is BankInitial) {
           return _EmptyInstruction(
+            icon: Icons.account_balance_outlined,
             title: loc.addBanks,
             lines: [
               loc.addEntriesMaintainKhata,
@@ -1081,8 +1133,13 @@ class _BanksTab extends StatelessWidget {
 }
 
 class _EmptyInstruction extends StatelessWidget {
-  const _EmptyInstruction({required this.title, required this.lines});
+  const _EmptyInstruction({
+    required this.icon,
+    required this.title,
+    required this.lines,
+  });
 
+  final IconData icon;
   final String title;
   final List<String> lines;
 
@@ -1095,8 +1152,7 @@ class _EmptyInstruction extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.lock_outline,
-                size: 48, color: theme.colorScheme.primary),
+            Icon(icon, size: 48, color: theme.colorScheme.primary),
             const SizedBox(height: 16),
             Text(
               title,
@@ -1164,6 +1220,10 @@ class _LedgerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // A settled balance is neither owed nor owing, so it gets no red/green.
+    final Color tone = amount.abs() < 0.005
+        ? theme.colorScheme.onSurfaceVariant
+        : (isCredit ? AppTheme.successColor : AppTheme.errorColor);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -1185,12 +1245,10 @@ class _LedgerRow extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 16,
-              backgroundColor: isCredit
-                  ? AppTheme.successColor.withValues(alpha: 0.1)
-                  : AppTheme.errorColor.withValues(alpha: 0.1),
+              backgroundColor: tone.withValues(alpha: 0.1),
               child: Icon(
                 Icons.person,
-                color: isCredit ? AppTheme.successColor : AppTheme.errorColor,
+                color: tone,
                 size: 16,
               ),
             ),
@@ -1225,7 +1283,7 @@ class _LedgerRow extends StatelessWidget {
                   ? _maskCurrency()
                   : CurrencyUtils.formatCurrency(amount.abs()),
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: isCredit ? AppTheme.successColor : AppTheme.errorColor,
+                color: tone,
                 fontWeight: FontWeight.bold,
               ),
             ),

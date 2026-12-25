@@ -53,6 +53,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   bool _isLockEnabled = false;
   bool _isBiometricEnabled = false;
+
+  /// Hides the biometric switch on devices (and the web) without biometrics.
+  bool _isBiometricAvailable = false;
   String _selectedLanguage = 'en';
   String _selectedCurrency = 'PKR';
   int _pendingSyncOps = 0;
@@ -74,6 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final lockEnabled = await _appLockService.isLockEnabled();
     final biometricEnabled = await _appLockService.isBiometricEnabled();
+    final biometricAvailable = await _appLockService.isBiometricAvailable();
     final language = _localStorage.getLanguagePreference() ?? 'en';
     final currency = _localStorage.getCurrencyPreference() ?? 'PKR';
     final syncHealth = await _syncService.getLocalSyncQueueHealth();
@@ -81,6 +85,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _isLockEnabled = lockEnabled;
       _isBiometricEnabled = biometricEnabled;
+      _isBiometricAvailable = biometricAvailable;
       _selectedLanguage = language;
       _selectedCurrency = currency;
       _pendingSyncOps = syncHealth['pending_count'] as int? ?? 0;
@@ -325,9 +330,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     localeBloc.add(ChangeLocale(locale));
 
     if (mounted) {
-      final loc = AppLocalizations.of(context)!;
+      // Confirm in the language just chosen; this context still has the old.
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.languageUpdated)),
+        SnackBar(content: Text(AppLocalizations(locale).languageUpdated)),
       );
     }
   }
@@ -421,8 +426,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     mimeType: 'application/json',
                   ),
                 ],
-                text: 'Digi Khata backup export',
-                subject: 'Digi Khata Backup',
+                text: loc.backupShareSubject,
+                subject: loc.backupShareSubject,
               );
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
@@ -651,11 +656,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildProfileSection(ThemeData theme, AppLocalizations loc) {
     final userName = _localStorage.getUserName();
-    final canEditBusiness = PermissionService.canAccess(
-      context,
-      resource: 'team',
-      action: 'edit',
-    );
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 16),
       child: Column(
@@ -675,20 +675,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 (userName == null || userName.isEmpty) ? loc.notSet : userName,
             onTap: () => _editName(loc),
           ),
-          if (canEditBusiness)
-            BlocBuilder<BusinessBloc, BusinessState>(
-              builder: (context, state) {
-                final business =
-                    state is BusinessLoaded ? state.currentBusiness : null;
-                if (business == null) return const SizedBox.shrink();
-                return ModernListTile(
-                  icon: Icons.storefront_outlined,
-                  title: loc.businessDetails,
-                  subtitle: business.name,
-                  onTap: () => _editBusiness(business),
-                );
-              },
-            ),
+          // Inside the builder so the tile follows business reloads.
+          BlocBuilder<BusinessBloc, BusinessState>(
+            builder: (context, state) {
+              final business =
+                  state is BusinessLoaded ? state.currentBusiness : null;
+              final canEditBusiness = PermissionService.canAccess(
+                context,
+                resource: 'team',
+                action: 'edit',
+              );
+              if (business == null || !canEditBusiness) {
+                return const SizedBox.shrink();
+              }
+              return ModernListTile(
+                icon: Icons.storefront_outlined,
+                title: loc.businessDetails,
+                subtitle: business.name,
+                onTap: () => _editBusiness(business),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -910,14 +917,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         value: _isLockEnabled,
                         onChanged: _toggleAppLock,
                       ),
-                      if (_isLockEnabled) const Divider(height: 1),
-                      if (_isLockEnabled)
+                      if (_isLockEnabled && _isBiometricAvailable) ...[
+                        const Divider(height: 1),
                         SwitchListTile(
                           title: Text(loc.biometricAuthentication),
                           subtitle: Text(loc.useFingerprintOrFaceId),
                           value: _isBiometricEnabled,
                           onChanged: _toggleBiometric,
                         ),
+                      ],
                     ],
                   ),
                 ),

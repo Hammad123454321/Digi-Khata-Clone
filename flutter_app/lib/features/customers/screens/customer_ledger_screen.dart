@@ -570,7 +570,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
       case Success():
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(loc.success),
+            content: Text(loc.reminderCreated),
             backgroundColor: AppTheme.successColor,
           ),
         );
@@ -1171,9 +1171,11 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                                                     fontWeight: FontWeight.w700,
                                                   ),
                                                 ),
+                                                // Skip it when the title is
+                                                // already the invoice number.
                                                 if (invoiceNumber != null &&
-                                                    invoiceNumber
-                                                        .isNotEmpty) ...[
+                                                    invoiceNumber.isNotEmpty &&
+                                                    invoiceNumber != title) ...[
                                                   const SizedBox(height: 2),
                                                   Text(
                                                     '${loc.invoiceNumber}: $invoiceNumber',
@@ -1437,7 +1439,7 @@ class _CustomerEntryDetailScreenState
     if (result.isSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(loc.success),
+          content: Text(loc.invoiceDeleted),
           backgroundColor: AppTheme.successColor,
         ),
       );
@@ -2068,7 +2070,7 @@ class _CustomerPaymentEntryDetailScreenState
     if (updateResult.isSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(loc.success),
+          content: Text(loc.paymentUpdated),
           backgroundColor: AppTheme.successColor,
         ),
       );
@@ -2121,7 +2123,7 @@ class _CustomerPaymentEntryDetailScreenState
     if (deleteResult.isSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(loc.success),
+          content: Text(loc.paymentDeleted),
           backgroundColor: AppTheme.successColor,
         ),
       );
@@ -3744,6 +3746,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                       hintText: loc.selectInvoiceOrGeneral,
                       prefixIcon: const Icon(Icons.receipt),
                       helperText: loc.selectInvoiceHelper,
+                      helperMaxLines: 2,
                     ),
                     items: [
                       DropdownMenuItem<String?>(
@@ -3808,7 +3811,8 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                     decoration: inputDecoration.copyWith(
                       labelText: loc.amount,
                       prefixIcon: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 12),
                         child: Text(
                           CurrencyUtils.getCurrentCurrency().symbol,
                           style: theme.textTheme.bodyLarge?.copyWith(

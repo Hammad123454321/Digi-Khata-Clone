@@ -220,7 +220,8 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const SizedBox(width: 72, height: 72),
+                            // Same footprint as a key (72 + 6 margin each side).
+                            const SizedBox(width: 84, height: 84),
                             _PinButton('0', _onPinDigitPressed, pinColor),
                             _BackspaceButton(_onBackspace, pinColor),
                           ],

@@ -73,67 +73,74 @@ class _PaymentMethodFieldState extends State<PaymentMethodField> {
     final theme = Theme.of(context);
     final hasAccounts = _accounts.isNotEmpty;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(loc.paymentMode, style: theme.textTheme.labelLarge),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            ChoiceChip(
-              avatar: const Icon(Icons.payments_outlined, size: 18),
-              label: Text(loc.cash),
-              selected: widget.mode == 'cash',
-              onSelected: widget.enabled ? (_) => _select('cash') : null,
-            ),
-            ChoiceChip(
-              avatar: const Icon(Icons.account_balance_outlined, size: 18),
-              label: Text(loc.bank),
-              selected: widget.mode == 'bank',
-              onSelected:
-                  widget.enabled && hasAccounts ? (_) => _select('bank') : null,
-            ),
-          ],
-        ),
-        if (!_loading && !hasAccounts)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              loc.addBankAccountToPayByBank,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+    // Take the full width so the field lines up with the inputs above it
+    // even inside a column that centres its children.
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(loc.paymentMode, style: theme.textTheme.labelLarge),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                avatar: const Icon(Icons.payments_outlined, size: 18),
+                label: Text(loc.cash),
+                selected: widget.mode == 'cash',
+                onSelected: widget.enabled ? (_) => _select('cash') : null,
+              ),
+              ChoiceChip(
+                avatar: const Icon(Icons.account_balance_outlined, size: 18),
+                label: Text(loc.bank),
+                selected: widget.mode == 'bank',
+                onSelected: widget.enabled && hasAccounts
+                    ? (_) => _select('bank')
+                    : null,
+              ),
+            ],
+          ),
+          if (!_loading && !hasAccounts)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                loc.addBankAccountToPayByBank,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-        if (widget.mode == 'bank' && hasAccounts) ...[
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            value: _accounts.any((a) => a.id == widget.bankAccountId)
-                ? widget.bankAccountId
-                : null,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: loc.selectBankAccount,
-              prefixIcon: const Icon(Icons.account_balance),
-            ),
-            items: [
-              for (final account in _accounts)
-                DropdownMenuItem(
-                  value: account.id,
-                  child: Text(
-                    '${account.bankName} · ${CurrencyUtils.formatCurrency(double.tryParse(account.currentBalance) ?? 0)}',
-                    overflow: TextOverflow.ellipsis,
+          if (widget.mode == 'bank' && hasAccounts) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: _accounts.any((a) => a.id == widget.bankAccountId)
+                  ? widget.bankAccountId
+                  : null,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: loc.selectBankAccount,
+                prefixIcon: const Icon(Icons.account_balance),
+              ),
+              items: [
+                for (final account in _accounts)
+                  DropdownMenuItem(
+                    value: account.id,
+                    child: Text(
+                      '${account.bankName} · ${CurrencyUtils.formatCurrency(double.tryParse(account.currentBalance) ?? 0)}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-            ],
-            validator: (value) => value == null ? loc.selectBankAccount : null,
-            onChanged: widget.enabled
-                ? (value) => widget.onChanged('bank', value)
-                : null,
-          ),
+              ],
+              validator: (value) =>
+                  value == null ? loc.selectBankAccount : null,
+              onChanged: widget.enabled
+                  ? (value) => widget.onChanged('bank', value)
+                  : null,
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

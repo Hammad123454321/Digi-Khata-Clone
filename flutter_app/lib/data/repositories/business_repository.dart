@@ -65,6 +65,14 @@ class BusinessRepository {
           .toList();
 
       await _cacheSelectedBusinessIfAvailable(businesses);
+      // Keep the offline permission cache current: it was only written at
+      // sign-in, so a new business or a changed role read as no access.
+      for (final business in businesses) {
+        final permissions = business.permissions;
+        if (permissions != null && permissions.isNotEmpty) {
+          await _localStorage.saveBusinessPermissions(business.id, permissions);
+        }
+      }
       return Result.success(businesses);
     } on AppException catch (e) {
       if (e is NetworkException || e is TimeoutException) {
@@ -131,6 +139,13 @@ class BusinessRepository {
       final business = BusinessModel.fromJson(
         response.data as Map<String, dynamic>,
       );
+
+      // The server gives a nameless user the owner name; mirror it locally.
+      final trimmedOwner = ownerName?.trim() ?? '';
+      if (trimmedOwner.isNotEmpty &&
+          (_localStorage.getUserName()?.trim() ?? '').isEmpty) {
+        await _localStorage.saveUserName(trimmedOwner);
+      }
 
       return Result.success(business);
     } on AppException catch (e) {

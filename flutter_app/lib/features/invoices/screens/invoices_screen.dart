@@ -27,6 +27,7 @@ import '../../../shared/utils/invoice_pdf_builder.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../reports/bloc/reports_bloc.dart';
 import '../../reports/screens/sales_report_screen.dart';
+import '../../../shared/layout/shell_tab_focus.dart';
 import '../bloc/invoice_bloc.dart';
 import '../bloc/invoice_event.dart';
 import '../bloc/invoice_state.dart';
@@ -40,7 +41,8 @@ class InvoicesScreen extends StatefulWidget {
   State<InvoicesScreen> createState() => _InvoicesScreenState();
 }
 
-class _InvoicesScreenState extends State<InvoicesScreen> {
+class _InvoicesScreenState extends State<InvoicesScreen>
+    with ReloadWhenTabShown {
   DateTimeRange? _dateRange;
   String? _selectedType; // 'cash', 'credit', or null for all
   final TextEditingController _searchController = TextEditingController();
@@ -104,6 +106,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           ),
         );
   }
+
+  @override
+  void onTabShown() => _loadInvoices(refresh: true);
 
   void _applyFilters() {
     setState(() {});
@@ -211,7 +216,6 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       appBar: AppBar(
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
-        titleSpacing: 0,
         title: Text(
           loc.invoices,
           overflow: TextOverflow.ellipsis,

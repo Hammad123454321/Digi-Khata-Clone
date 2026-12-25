@@ -132,7 +132,7 @@ class InvoiceDetailScreen extends StatelessWidget {
     if (result.isSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(loc.success),
+          content: Text(loc.invoiceDeleted),
           backgroundColor: AppTheme.successColor,
         ),
       );

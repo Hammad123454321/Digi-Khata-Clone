@@ -505,7 +505,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
       case Success():
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(loc.success),
+            content: Text(loc.reminderCreated),
             backgroundColor: AppTheme.successColor,
           ),
         );

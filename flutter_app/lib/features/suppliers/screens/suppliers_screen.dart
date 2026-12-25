@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../core/di/injection.dart';
-import '../../../data/repositories/supplier_repository.dart';
 import '../../../core/security/permission_service.dart';
 import '../../../shared/models/supplier_model.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/balance_amount.dart';
-import '../../../shared/widgets/deleted_contacts_screen.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
@@ -16,6 +13,7 @@ import '../bloc/supplier_bloc.dart';
 import '../bloc/supplier_event.dart';
 import '../bloc/supplier_state.dart';
 import 'add_supplier_screen.dart';
+import 'deleted_suppliers.dart';
 import 'supplier_ledger_screen.dart';
 
 class SuppliersScreen extends StatefulWidget {
@@ -32,33 +30,9 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
     context.read<SupplierBloc>().add(const LoadSuppliersEvent(isActive: true));
   }
 
-  Future<void> _openDeletedSuppliers(
-    BuildContext context,
-    AppLocalizations loc,
-  ) async {
-    final repository = getIt<SupplierRepository>();
-    final restored = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => DeletedContactsScreen(
-          title: '${loc.suppliers}: ${loc.archived}',
-          load: () async {
-            final result = await repository.getSuppliers(isActive: false);
-            return result.dataOrNull
-                ?.map<DeletedContact>(
-                  (s) => (id: s.id, name: s.name, phone: s.phone),
-                )
-                .toList();
-          },
-          restore: (id) async {
-            final result = await repository.restoreSupplier(id);
-            return result.isSuccess
-                ? null
-                : (result.failureOrNull?.message ?? loc.somethingWentWrong);
-          },
-        ),
-      ),
-    );
-    if (restored == true && context.mounted) {
+  Future<void> _openDeletedSuppliers(BuildContext context) async {
+    final restored = await openDeletedSuppliers(context);
+    if (restored && context.mounted) {
       context
           .read<SupplierBloc>()
           .add(const LoadSuppliersEvent(refresh: true, isActive: true));
@@ -81,7 +55,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
             IconButton(
               icon: const Icon(Icons.restore_from_trash_outlined),
               tooltip: loc.showDeleted,
-              onPressed: () => _openDeletedSuppliers(context, loc),
+              onPressed: () => _openDeletedSuppliers(context),
             ),
           IconButton(
             icon: const Icon(Icons.refresh),

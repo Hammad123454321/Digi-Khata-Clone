@@ -351,12 +351,19 @@ class _StockScreenState extends State<StockScreen> {
     final totalItems = filteredItems.length;
     final activeAlerts =
         _cachedAlerts.where((alert) => !alert.isResolved).toList();
+    // Stock is valued at cost, like the stock report. Staff who may not see
+    // purchase prices get the value at sale price instead of a masked zero.
+    final canSeeCost = PermissionService.canAccess(
+      context,
+      resource: 'purchase_price',
+      action: 'view',
+    );
+    double unitValue(StockItemModel item) =>
+        double.tryParse(canSeeCost ? item.purchasePrice : item.salePrice) ?? 0;
     final totalValue = filteredItems.fold<double>(
       0,
       (sum, item) =>
-          sum +
-          ((double.tryParse(item.currentStock) ?? 0) *
-              (double.tryParse(item.salePrice) ?? 0)),
+          sum + (double.tryParse(item.currentStock) ?? 0) * unitValue(item),
     );
     return Column(
       children: [
@@ -375,7 +382,9 @@ class _StockScreenState extends State<StockScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  loc.totalValue,
+                  canSeeCost
+                      ? loc.stockValueAtCost
+                      : '${loc.totalValue} (${loc.atSalePrice})',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -528,8 +537,7 @@ class _StockScreenState extends State<StockScreen> {
                           }
                         }
                         final isLowStock = itemAlert != null && !isOutOfStock;
-                        final stockValue = currentStock *
-                            (double.tryParse(item.salePrice) ?? 0);
+                        final stockValue = currentStock * unitValue(item);
 
                         return AppCard(
                           margin: const EdgeInsets.only(bottom: 12),

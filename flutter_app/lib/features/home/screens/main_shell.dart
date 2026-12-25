@@ -16,6 +16,7 @@ import 'home_tab.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/security/permission_service.dart';
 import '../../../shared/layout/responsive_frame.dart';
+import '../../../shared/layout/shell_tab_focus.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -26,6 +27,9 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
+
+  /// Bumped on every tab change so the newly shown tab can reload.
+  int _activation = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +108,13 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  void _select(int index) => setState(() => _currentIndex = index);
+  void _select(int index) {
+    if (index == _currentIndex) return;
+    setState(() {
+      _currentIndex = index;
+      _activation++;
+    });
+  }
 
   Widget _buildScaffold(
     BuildContext context,
@@ -114,7 +124,13 @@ class _MainShellState extends State<MainShell> {
     final theme = Theme.of(context);
     final body = IndexedStack(
       index: currentIndex,
-      children: tabs.map((tab) => tab.child).toList(),
+      children: [
+        for (var i = 0; i < tabs.length; i++)
+          ShellTabFocus(
+            activation: i == currentIndex ? _activation : -1,
+            child: tabs[i].child,
+          ),
+      ],
     );
 
     // Wide screens: a side rail instead of a phone-style bottom bar.
