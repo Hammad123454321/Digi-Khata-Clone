@@ -217,6 +217,12 @@ class SyncService {
   Future<Result<Map<String, dynamic>>> performFullSync({
     List<String>? entityTypes,
   }) async {
+    // Every sync call is scoped to a business; before the first one exists
+    // (sign-up, business setup) there is nothing to sync.
+    final businessId = _localStorage.getSelectedBusinessId();
+    if (businessId == null || businessId.isEmpty) {
+      return const Result.success({'status': 'skipped_no_business'});
+    }
     try {
       // 1. Push queued local operations
       final pushQueueResult = await pushQueuedOperations();

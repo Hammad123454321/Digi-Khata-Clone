@@ -85,7 +85,7 @@ class BackgroundSyncService {
       // Perform full sync
       final result = await _syncService.performFullSync();
 
-      if (result.isSuccess) {
+      if (result.dataOrNull?['status'] == 'completed') {
         // Update last sync time
         await _localStorage.saveLastSyncAt(DateTime.now().toIso8601String());
       }
