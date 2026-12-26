@@ -67,6 +67,7 @@ class InvoiceModel extends Equatable {
     required this.id,
     required this.invoiceNumber,
     this.customerId,
+    this.customerName,
     required this.invoiceType,
     required this.date,
     required this.subtotal,
@@ -83,6 +84,9 @@ class InvoiceModel extends Equatable {
   final String id;
   final String invoiceNumber;
   final String? customerId;
+
+  /// Sent by the server; null for a walk-in sale.
+  final String? customerName;
   final String invoiceType; // 'cash' or 'credit'
   final DateTime date;
   final String subtotal;
@@ -100,6 +104,7 @@ class InvoiceModel extends Equatable {
       id: _stringOrDefault(json['id'], fallback: ''),
       invoiceNumber: _stringOrDefault(json['invoice_number'], fallback: ''),
       customerId: _nullableString(json['customer_id']),
+      customerName: _nullableString(json['customer_name']),
       invoiceType: json['invoice_type'] as String? ?? 'cash',
       date: _parseDate(json['date']) ?? DateTime.now(),
       subtotal: _stringOrDefault(json['subtotal'], fallback: '0'),
@@ -115,6 +120,26 @@ class InvoiceModel extends Equatable {
               .toList()
           : null,
       createdAt: _parseDate(json['created_at']),
+    );
+  }
+
+  InvoiceModel withCustomerName(String? name) {
+    return InvoiceModel(
+      id: id,
+      invoiceNumber: invoiceNumber,
+      customerId: customerId,
+      customerName: name,
+      invoiceType: invoiceType,
+      date: date,
+      subtotal: subtotal,
+      taxAmount: taxAmount,
+      discountAmount: discountAmount,
+      totalAmount: totalAmount,
+      paidAmount: paidAmount,
+      remarks: remarks,
+      pdfPath: pdfPath,
+      items: items,
+      createdAt: createdAt,
     );
   }
 
@@ -135,6 +160,7 @@ class InvoiceModel extends Equatable {
         id,
         invoiceNumber,
         customerId,
+        customerName,
         invoiceType,
         date,
         subtotal,

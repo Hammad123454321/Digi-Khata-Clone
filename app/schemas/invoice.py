@@ -89,6 +89,7 @@ class InvoiceResponse(BaseModel):
     id: str
     invoice_number: str
     customer_id: Optional[str]
+    customer_name: Optional[str] = None
     invoice_type: str
     date: datetime
     subtotal: Decimal
@@ -111,6 +112,7 @@ class InvoiceListResponse(BaseModel):
     id: str
     invoice_number: str
     customer_id: Optional[str]
+    customer_name: Optional[str] = None
     invoice_type: str
     date: datetime
     total_amount: Decimal

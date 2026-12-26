@@ -1,13 +1,17 @@
 """Invoice endpoints."""
-from typing import List, Optional
+from typing import Dict, List, Optional
 from datetime import datetime
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse, JSONResponse
 import io
 
+from beanie import PydanticObjectId
+
 from app.api.dependencies import get_current_user, get_current_business
 from app.models.user import User
 from app.models.business import Business
+from app.models.customer import Customer
+from app.models.invoice import Invoice, InvoiceItem
 from app.schemas.invoice import (
     InvoiceCreate,
     InvoiceUpdate,
@@ -19,6 +23,53 @@ from app.services.invoice import invoice_service
 from app.services.pdf import PDFService
 
 router = APIRouter(prefix="/invoices", tags=["Invoices"])
+
+
+async def _customer_names(invoices: List[Invoice]) -> Dict[PydanticObjectId, str]:
+    """Names of the customers on these invoices, read in one query.
+
+    Deleted customers are included: an old sale still belongs to them.
+    """
+    ids = {inv.customer_id for inv in invoices if inv.customer_id}
+    if not ids:
+        return {}
+    business_id = invoices[0].business_id
+    customers = await Customer.find(
+        {"_id": {"$in": list(ids)}, "business_id": business_id}
+    ).to_list()
+    return {customer.id: customer.name for customer in customers}
+
+
+async def _invoice_response(invoice: Invoice) -> InvoiceResponse:
+    invoice_items = await InvoiceItem.find(InvoiceItem.invoice_id == invoice.id).to_list()
+    names = await _customer_names([invoice])
+    return InvoiceResponse(
+        id=str(invoice.id),
+        invoice_number=invoice.invoice_number,
+        customer_id=str(invoice.customer_id) if invoice.customer_id else None,
+        customer_name=names.get(invoice.customer_id),
+        invoice_type=invoice.invoice_type.value,
+        date=invoice.date,
+        subtotal=invoice.subtotal,
+        tax_amount=invoice.tax_amount,
+        discount_amount=invoice.discount_amount,
+        total_amount=invoice.total_amount,
+        paid_amount=invoice.paid_amount,
+        remarks=invoice.remarks,
+        pdf_path=invoice.pdf_path,
+        items=[
+            InvoiceItemResponse(
+                id=str(item.id),
+                item_id=str(item.item_id) if item.item_id else None,
+                item_name=item.item_name,
+                quantity=item.quantity,
+                unit_price=item.unit_price,
+                total_price=item.total_price,
+            )
+            for item in invoice_items
+        ],
+        created_at=invoice.created_at,
+    )
 
 
 @router.post("", response_model=InvoiceResponse, status_code=201)
@@ -53,39 +104,7 @@ async def create_invoice(
         logger = get_logger(__name__)
         logger.error("pdf_generation_failed", invoice_id=str(invoice.id), error=str(e))
     
-    # Load invoice items separately (Invoice model doesn't have items field)
-    from app.models.invoice import InvoiceItem
-    invoice_items = await InvoiceItem.find(InvoiceItem.invoice_id == invoice.id).to_list()
-    
-    # Convert ObjectIds to strings for response
-    items = [
-        InvoiceItemResponse(
-            id=str(item.id),
-            item_id=str(item.item_id) if item.item_id else None,
-            item_name=item.item_name,
-            quantity=item.quantity,
-            unit_price=item.unit_price,
-            total_price=item.total_price,
-        )
-        for item in invoice_items
-    ]
-    
-    return InvoiceResponse(
-        id=str(invoice.id),
-        invoice_number=invoice.invoice_number,
-        customer_id=str(invoice.customer_id) if invoice.customer_id else None,
-        invoice_type=invoice.invoice_type.value,
-        date=invoice.date,
-        subtotal=invoice.subtotal,
-        tax_amount=invoice.tax_amount,
-        discount_amount=invoice.discount_amount,
-        total_amount=invoice.total_amount,
-        paid_amount=invoice.paid_amount,
-        remarks=invoice.remarks,
-        pdf_path=invoice.pdf_path,
-        items=items,
-        created_at=invoice.created_at,
-    )
+    return await _invoice_response(invoice)
 
 
 @router.get("", response_model=List[InvoiceListResponse])
@@ -110,12 +129,13 @@ async def list_invoices(
         limit=limit,
         offset=offset,
     )
-    # Convert ObjectIds to strings for response
+    names = await _customer_names(invoices)
     return [
         InvoiceListResponse(
             id=str(inv.id),
             invoice_number=inv.invoice_number,
             customer_id=str(inv.customer_id) if inv.customer_id else None,
+            customer_name=names.get(inv.customer_id),
             invoice_type=inv.invoice_type.value,
             date=inv.date,
             total_amount=inv.total_amount,
@@ -133,40 +153,7 @@ async def get_invoice(
 ):
     """Get invoice details."""
     invoice = await invoice_service.get_invoice(invoice_id, str(current_business.id))
-    
-    # Load invoice items separately (Invoice model doesn't have items field)
-    from app.models.invoice import InvoiceItem
-    invoice_items = await InvoiceItem.find(InvoiceItem.invoice_id == invoice.id).to_list()
-    
-    # Convert ObjectIds to strings for response
-    items = [
-        InvoiceItemResponse(
-            id=str(item.id),
-            item_id=str(item.item_id) if item.item_id else None,
-            item_name=item.item_name,
-            quantity=item.quantity,
-            unit_price=item.unit_price,
-            total_price=item.total_price,
-        )
-        for item in invoice_items
-    ]
-    
-    return InvoiceResponse(
-        id=str(invoice.id),
-        invoice_number=invoice.invoice_number,
-        customer_id=str(invoice.customer_id) if invoice.customer_id else None,
-        invoice_type=invoice.invoice_type.value,
-        date=invoice.date,
-        subtotal=invoice.subtotal,
-        tax_amount=invoice.tax_amount,
-        discount_amount=invoice.discount_amount,
-        total_amount=invoice.total_amount,
-        paid_amount=invoice.paid_amount,
-        remarks=invoice.remarks,
-        pdf_path=invoice.pdf_path,
-        items=items,
-        created_at=invoice.created_at,
-    )
+    return await _invoice_response(invoice)
 
 
 @router.put("/{invoice_id}", response_model=InvoiceResponse)
@@ -190,37 +177,7 @@ async def update_invoice(
         user_id=str(current_user.id),
     )
 
-    from app.models.invoice import InvoiceItem
-
-    invoice_items = await InvoiceItem.find(InvoiceItem.invoice_id == invoice.id).to_list()
-    items = [
-        InvoiceItemResponse(
-            id=str(item.id),
-            item_id=str(item.item_id) if item.item_id else None,
-            item_name=item.item_name,
-            quantity=item.quantity,
-            unit_price=item.unit_price,
-            total_price=item.total_price,
-        )
-        for item in invoice_items
-    ]
-
-    return InvoiceResponse(
-        id=str(invoice.id),
-        invoice_number=invoice.invoice_number,
-        customer_id=str(invoice.customer_id) if invoice.customer_id else None,
-        invoice_type=invoice.invoice_type.value,
-        date=invoice.date,
-        subtotal=invoice.subtotal,
-        tax_amount=invoice.tax_amount,
-        discount_amount=invoice.discount_amount,
-        total_amount=invoice.total_amount,
-        paid_amount=invoice.paid_amount,
-        remarks=invoice.remarks,
-        pdf_path=invoice.pdf_path,
-        items=items,
-        created_at=invoice.created_at,
-    )
+    return await _invoice_response(invoice)
 
 
 @router.delete("/{invoice_id}", status_code=204)

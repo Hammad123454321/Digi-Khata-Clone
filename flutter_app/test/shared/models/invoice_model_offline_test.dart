@@ -34,4 +34,21 @@ void main() {
     expect(invoice.items!.single.unitPrice, '1450');
     expect(invoice.items!.single.totalPrice, '1450.0');
   });
+
+  test('InvoiceModel reads the customer name, null for a walk-in sale', () {
+    InvoiceModel parse(Map<String, dynamic> extra) => InvoiceModel.fromJson({
+          'id': 'inv_1',
+          'invoice_number': 'INV-000001',
+          'invoice_type': 'cash',
+          'date': '2026-12-26T10:00:00.000Z',
+          ...extra,
+        });
+
+    expect(
+      parse({'customer_id': 'cust_1', 'customer_name': 'Bilal Ahmed'})
+          .customerName,
+      'Bilal Ahmed',
+    );
+    expect(parse({'customer_id': null}).customerName, isNull);
+  });
 }

@@ -189,7 +189,9 @@ class InvoiceRepository {
         limit: limit,
         offset: offset,
       );
-      localInvoices = localRows.map(_invoiceFromRow).toList();
+      localInvoices = await _withLocalCustomerNames(
+        localRows.map(_invoiceFromRow).toList(),
+      );
     } catch (_) {}
 
     try {
@@ -650,7 +652,28 @@ class InvoiceRepository {
     final local = await _appDatabase.findInvoiceByServerId(invoiceId);
     if (local == null) return null;
     final items = await _appDatabase.fetchInvoiceItems(invoiceId);
-    return _invoiceFromRow(local, items);
+    final invoices = await _withLocalCustomerNames([
+      _invoiceFromRow(local, items),
+    ]);
+    return invoices.single;
+  }
+
+  /// Offline rows have no customer name; read it from the cached customers.
+  Future<List<InvoiceModel>> _withLocalCustomerNames(
+    List<InvoiceModel> invoices,
+  ) async {
+    final names = <String, String?>{};
+    for (final id in invoices.map((e) => e.customerId).whereType<String>()) {
+      if (names.containsKey(id)) continue;
+      names[id] = (await _appDatabase.findCustomerByAnyId(id))?.name;
+    }
+    return invoices
+        .map(
+          (invoice) => invoice.customerId == null
+              ? invoice
+              : invoice.withCustomerName(names[invoice.customerId]),
+        )
+        .toList();
   }
 
   Future<void> _upsertCustomerCreditTransaction({

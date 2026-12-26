@@ -165,7 +165,9 @@ class _InvoicesScreenState extends State<InvoicesScreen>
       final invoiceNumber = invoice.invoiceNumber.toLowerCase();
       final amount = invoice.totalAmount.toLowerCase();
       final type = invoice.invoiceType.toLowerCase();
+      final customer = (invoice.customerName ?? '').toLowerCase();
       return invoiceNumber.contains(query) ||
+          customer.contains(query) ||
           amount.contains(query) ||
           type.contains(query);
     }).toList();
@@ -552,6 +554,9 @@ class _InvoicesScreenState extends State<InvoicesScreen>
                             CurrencyUtils.formatCurrency(totalAmount);
                         final dateText =
                             formatEntryDateTime(invoice.date, dateFormatter, timeFormatter);
+                        final customerLabel = invoice.customerId == null
+                            ? loc.walkInCustomer
+                            : invoice.customerName;
 
                         return AppCard(
                           margin: const EdgeInsets.only(bottom: 12),
@@ -608,6 +613,16 @@ class _InvoicesScreenState extends State<InvoicesScreen>
                                           ),
                                         ],
                                       ),
+                                      if (customerLabel != null)
+                                        Text(
+                                          customerLabel,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
                                       const SizedBox(height: 4),
                                       Text(
                                         dateText,
