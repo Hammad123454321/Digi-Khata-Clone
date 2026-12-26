@@ -7,8 +7,11 @@ from app.schemas.admin import (
     AdminLoginResponse,
     AdminRevokeEmailRequest,
     AdminToggleStatusRequest,
+    AdminMinBuildRequest,
 )
 from app.services.admin import admin_service
+from app.services import app_release
+from app.models.admin import AdminAuditLog
 from app.services.key_rotation import key_rotation_service
 from app.api.admin_deps import get_current_admin
 from app.core.rate_limit import ip_rate_limit
@@ -178,3 +181,34 @@ async def get_audit_logs(
 ):
     """Retrieve administrative action audit trail."""
     return await admin_service.get_audit_logs(page=page, limit=limit)
+
+
+# ---------------------------------------------------------------------------
+# App Releases
+# ---------------------------------------------------------------------------
+
+@router.get("/app-releases/{platform}")
+async def get_app_releases(platform: str, admin_info: dict = Depends(get_current_admin)):
+    """Latest build, minimum build and recent history."""
+    info = await app_release.version_info(platform)
+    info["history"] = await app_release.history(platform)
+    return info
+
+
+@router.put("/app-releases/{platform}/minimum")
+async def set_app_minimum_build(
+    platform: str,
+    data: AdminMinBuildRequest,
+    admin_info: dict = Depends(get_current_admin),
+):
+    """Builds older than this must update before they can be used."""
+    previous = await app_release.min_build_number(platform)
+    value = await app_release.set_min_build_number(platform, data.min_build_number)
+    await AdminAuditLog(
+        action="set_min_app_build",
+        admin_username=admin_info.get("username", "admin"),
+        target_id=platform,
+        ip_address=admin_info.get("ip_address"),
+        details={"from": previous, "to": value},
+    ).insert()
+    return {"platform": platform, "min_build_number": value}

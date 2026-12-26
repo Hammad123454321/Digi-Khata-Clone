@@ -14,6 +14,7 @@ import 'core/analytics/analytics_service.dart';
 import 'core/sync/background_sync_service.dart';
 import 'core/navigation/auth_state_coordinator.dart';
 import 'core/navigation/session_expiry_listener.dart';
+import 'core/update/app_update_watcher.dart';
 
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/business_repository.dart';
@@ -112,7 +113,10 @@ class EnshaalKhataApp extends StatelessWidget {
                         validationMessages: reactiveValidationMessages(
                           AppLocalizations.of(context)!,
                         ),
-                        child: ResponsiveFrame(child: child!),
+                        child: AppUpdateWatcher(
+                          navigatorKey: _navigatorKey,
+                          child: ResponsiveFrame(child: child!),
+                        ),
                       ),
                     ),
                   ),

@@ -282,6 +282,30 @@ alembic upgrade head
 - [ ] Configure backups
 - [ ] Set up CI/CD pipeline
 
+### Releasing the Android app
+
+The Android app is installed from an APK, not from Play. Releases are built by
+GitHub Actions and stored on the server:
+
+1. Push a version tag, for example `git tag v1.0.4 && git push origin v1.0.4`
+   (or run the **Release Android** workflow by hand). Version `1.2.3` becomes
+   build number `10203`.
+2. The workflow signs the APK with the release key and uploads it to
+   `/api/v1/app/releases/android`.
+3. Installed apps offer the update the next time they open. To force everyone
+   onto it, raise **Minimum Android build** in the admin console under
+   **App Downloads**. The latest APK is also downloadable there, and at
+   `/api/v1/app/android/latest.apk`.
+
+GitHub secrets the workflow needs: `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and
+`RELEASE_UPLOAD_TOKEN` (the same value as on the server). Optional repository
+variable: `API_BASE_URL`. Keep a backup of the keystore: without it, no later
+build can update the installed app.
+
+iPhones use the web app: open it in Safari, tap Share (in the ⋯ menu on newer
+iPhones), then Add to Home Screen. The web app updates itself on each deploy.
+
 ### Docker (Optional)
 
 ```dockerfile

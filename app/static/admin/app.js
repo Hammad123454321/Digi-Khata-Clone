@@ -200,6 +200,10 @@ function switchTab(tabName) {
     titleEl.textContent = 'Revoked Emails (Blacklist)';
     subEl.textContent = 'Hard-block emails from signing up, requesting OTPs, or logging in';
     loadBlacklist(1);
+  } else if (tabName === 'releases') {
+    titleEl.textContent = 'App Downloads';
+    subEl.textContent = 'Latest Android build, iPhone install steps and the minimum supported build';
+    loadReleases();
   } else if (tabName === 'audit') {
     titleEl.textContent = 'Administrative Audit Logs';
     subEl.textContent = 'Compliance trail recording every administrative decision';
@@ -286,6 +290,95 @@ async function loadEncryptionStatus() {
       .join('');
   } catch (err) {
     container.innerHTML = `<div class="user-cell-sub">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+// ============================================================================
+// App Downloads
+// ============================================================================
+
+function androidDownloadUrl() {
+  return `${window.location.origin}/api/v1/app/android/latest.apk`;
+}
+
+function formatBytes(bytes) {
+  return `${(Number(bytes) / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('Link copied', 'success');
+  } catch {
+    showToast(text, 'info');
+  }
+}
+
+async function loadReleases() {
+  document.getElementById('ios-web-url').textContent = `${window.location.origin}/`;
+  const container = document.getElementById('android-release-container');
+  const body = document.getElementById('releases-table-body');
+  const downloadBtn = document.getElementById('android-download-btn');
+  const copyBtn = document.getElementById('android-copy-btn');
+  try {
+    const data = await apiRequest('/app-releases/android');
+    const latest = data.latest;
+    downloadBtn.classList.toggle('hidden', !latest);
+    copyBtn.classList.toggle('hidden', !latest);
+    if (latest) {
+      const rows = [
+        ['Version', `${escapeHtml(latest.version_name)} (build ${Number(latest.build_number)})`],
+        ['Published', escapeHtml(new Date(latest.released_at).toLocaleString())],
+        ['Size', formatBytes(latest.size_bytes)],
+        ['Minimum build', String(Number(data.min_build_number))],
+      ];
+      if (latest.notes) rows.push(['Notes', escapeHtml(latest.notes)]);
+      container.innerHTML = rows
+        .map(([label, value]) => `<div class="category-row"><span class="category-name">${label}</span><span class="category-count">${value}</span></div>`)
+        .join('');
+    } else {
+      container.innerHTML = '<div class="user-cell-sub">No build published yet. Push a version tag such as v1.0.1 and the release workflow builds and uploads one.</div>';
+    }
+
+    const input = document.getElementById('min-build-input');
+    input.value = data.min_build_number;
+    input.max = latest ? latest.build_number : 0;
+    document.getElementById('min-build-hint').textContent = latest
+      ? `Current minimum: build ${Number(data.min_build_number)}. Set it to ${Number(latest.build_number)} to make everyone move to ${latest.version_name}.`
+      : 'Publish a build first.';
+
+    const history = data.history || [];
+    body.innerHTML = history.length
+      ? history.map(r => `
+          <tr>
+            <td>${escapeHtml(r.version_name)}</td>
+            <td>${Number(r.build_number)}</td>
+            <td>${formatBytes(r.size_bytes)}</td>
+            <td>${escapeHtml(new Date(r.released_at).toLocaleString())}</td>
+            <td><code title="${escapeHtml(r.sha256)}">${escapeHtml(r.sha256.slice(0, 12))}</code></td>
+            <td class="text-right">${r.download_url
+              ? `<a class="btn btn-secondary btn-xs" href="${escapeHtml(r.download_url)}" download>Download</a>`
+              : '<span class="badge badge-subtle">Removed</span>'}</td>
+          </tr>`).join('')
+      : '<tr><td colspan="6" class="loading-cell">No builds yet.</td></tr>';
+  } catch (err) {
+    container.innerHTML = `<div class="user-cell-sub">${escapeHtml(err.message)}</div>`;
+    body.innerHTML = '<tr><td colspan="6" class="loading-cell">Could not load builds.</td></tr>';
+  }
+}
+
+async function handleMinBuildSubmit(event) {
+  event.preventDefault();
+  const value = Number(document.getElementById('min-build-input').value);
+  try {
+    await apiRequest('/app-releases/android/minimum', {
+      method: 'PUT',
+      body: JSON.stringify({ min_build_number: value }),
+    });
+    showToast(`Minimum build set to ${value}`, 'success');
+    loadReleases();
+  } catch (err) {
+    showToast(err.message, 'error');
   }
 }
 

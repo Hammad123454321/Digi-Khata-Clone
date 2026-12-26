@@ -209,9 +209,19 @@ async def health_check():
 import os
 from fastapi.staticfiles import StaticFiles
 
+
+class RevalidatedStaticFiles(StaticFiles):
+    """Static files the browser checks on every load, so a deploy shows at once."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 admin_static_dir = os.path.join(os.path.dirname(__file__), "static", "admin")
 if os.path.isdir(admin_static_dir):
-    app.mount("/admin", StaticFiles(directory=admin_static_dir, html=True), name="admin_portal")
+    app.mount("/admin", RevalidatedStaticFiles(directory=admin_static_dir, html=True), name="admin_portal")
 
 
 # Metrics endpoint (if enabled)

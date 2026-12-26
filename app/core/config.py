@@ -84,6 +84,12 @@ class Settings(BaseSettings):
     AUTO_BACKUP_INTERVAL_HOURS: int = Field(default=24)
     BACKUP_LOCAL_DIR: str = Field(default="data/backups")
 
+    # App releases (Android APKs uploaded by CI, served to admins and the app)
+    RELEASES_DIR: str = Field(default="data/releases")
+    RELEASE_UPLOAD_TOKEN: str = Field(default="")  # empty turns uploads off
+    RELEASE_MAX_UPLOAD_MB: int = Field(default=200)
+    RELEASE_FILES_KEPT: int = Field(default=3)
+
     # Encryption Settings
     ENCRYPTION_KEY: str = Field(default="")  # 32-byte key for AES-256, base64 encoded
     ENCRYPTION_ENABLED: bool = Field(default=True)

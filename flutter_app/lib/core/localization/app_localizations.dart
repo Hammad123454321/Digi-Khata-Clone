@@ -511,6 +511,20 @@ class AppLocalizations {
       'incorrect_pin': 'Incorrect PIN',
       'add_bank_account_to_pay_by_bank': 'Add a bank account to pay by bank',
       'walk_in_customer': 'Walk-in customer',
+      'update_available_title': 'Update available',
+      'update_available_body': 'Version {version} is ready to install.',
+      'update_required_title': 'Update required',
+      'update_required_body': 'This version is no longer supported. Update to version {version} to keep using the app.',
+      'update_later': 'Later',
+      'update_downloading': 'Downloading update… {percent}%',
+      'update_failed': 'The update could not be downloaded. Check your connection and try again.',
+      'update_install_hint': 'Android will ask you to confirm. The first time, allow installs from Enshaal Khata.',
+      'web_update_title': 'New version available',
+      'web_update_body': 'Reload to start using the latest version.',
+      'reload': 'Reload',
+      'ios_install_title': 'Install on your iPhone',
+      'ios_install_body': 'In Safari, tap Share (inside the ⋯ menu on newer iPhones), then Add to Home Screen.',
+      'got_it': 'Got it',
       'customer_required_for_credit': 'Choose a customer for a credit sale',
       'pin_locked_wait': 'Too many wrong PINs. Try again in {seconds} seconds.',
       'not_enough_cash': 'Not enough cash in hand',
@@ -1269,6 +1283,20 @@ class AppLocalizations {
       'add_bank_account_to_pay_by_bank':
           'بینک سے ادائیگی کے لیے بینک اکاؤنٹ شامل کریں',
       'walk_in_customer': 'عام گاہک',
+      'update_available_title': 'نیا ورژن دستیاب ہے',
+      'update_available_body': 'ورژن {version} انسٹال کے لیے تیار ہے۔',
+      'update_required_title': 'اپ ڈیٹ ضروری ہے',
+      'update_required_body': 'یہ ورژن اب استعمال نہیں ہو سکتا۔ ایپ چلانے کے لیے ورژن {version} پر اپ ڈیٹ کریں۔',
+      'update_later': 'بعد میں',
+      'update_downloading': 'اپ ڈیٹ ڈاؤن لوڈ ہو رہی ہے… {percent}%',
+      'update_failed': 'اپ ڈیٹ ڈاؤن لوڈ نہیں ہو سکی۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+      'update_install_hint': 'اینڈرائیڈ تصدیق مانگے گا۔ پہلی بار Enshaal Khata سے انسٹال کی اجازت دیں۔',
+      'web_update_title': 'نیا ورژن دستیاب ہے',
+      'web_update_body': 'نیا ورژن استعمال کرنے کے لیے ری لوڈ کریں۔',
+      'reload': 'ری لوڈ',
+      'ios_install_title': 'اپنے آئی فون پر انسٹال کریں',
+      'ios_install_body': 'سفاری میں Share دبائیں (نئے آئی فون پر ⋯ مینو کے اندر)، پھر Add to Home Screen منتخب کریں۔',
+      'got_it': 'ٹھیک ہے',
       'customer_required_for_credit': 'ادھار فروخت کے لیے گاہک منتخب کریں',
       'pin_locked_wait':
           'بہت زیادہ غلط PIN۔ {seconds} سیکنڈ بعد دوبارہ کوشش کریں۔',
@@ -2041,6 +2069,20 @@ class AppLocalizations {
       'incorrect_pin': 'رمز PIN غير صحيح',
       'add_bank_account_to_pay_by_bank': 'أضف حساباً بنكياً للدفع عبر البنك',
       'walk_in_customer': 'عميل عابر',
+      'update_available_title': 'تحديث متوفر',
+      'update_available_body': 'الإصدار {version} جاهز للتثبيت.',
+      'update_required_title': 'التحديث مطلوب',
+      'update_required_body': 'هذا الإصدار لم يعد مدعومًا. حدّث إلى الإصدار {version} لمتابعة استخدام التطبيق.',
+      'update_later': 'لاحقًا',
+      'update_downloading': 'جارٍ تنزيل التحديث… {percent}%',
+      'update_failed': 'تعذّر تنزيل التحديث. تحقق من الاتصال وحاول مرة أخرى.',
+      'update_install_hint': 'سيطلب أندرويد التأكيد. في المرة الأولى، اسمح بالتثبيت من Enshaal Khata.',
+      'web_update_title': 'إصدار جديد متوفر',
+      'web_update_body': 'أعد التحميل لاستخدام أحدث إصدار.',
+      'reload': 'إعادة التحميل',
+      'ios_install_title': 'ثبّت التطبيق على iPhone',
+      'ios_install_body': 'في Safari اضغط مشاركة (داخل قائمة ⋯ في أجهزة iPhone الأحدث)، ثم اختر إضافة إلى الشاشة الرئيسية.',
+      'got_it': 'حسنًا',
       'customer_required_for_credit': 'اختر عميلاً للبيع الآجل',
       'pin_locked_wait':
           'أرقام PIN خاطئة كثيرة. حاول مرة أخرى بعد {seconds} ثانية.',
@@ -2747,6 +2789,20 @@ class AppLocalizations {
   String get addBankAccountToPayByBank =>
       translate('add_bank_account_to_pay_by_bank');
   String get walkInCustomer => translate('walk_in_customer');
+  String get updateAvailableTitle => translate('update_available_title');
+  String get updateAvailableBody => translate('update_available_body');
+  String get updateRequiredTitle => translate('update_required_title');
+  String get updateRequiredBody => translate('update_required_body');
+  String get updateLater => translate('update_later');
+  String get updateDownloading => translate('update_downloading');
+  String get updateFailed => translate('update_failed');
+  String get updateInstallHint => translate('update_install_hint');
+  String get webUpdateTitle => translate('web_update_title');
+  String get webUpdateBody => translate('web_update_body');
+  String get reload => translate('reload');
+  String get iosInstallTitle => translate('ios_install_title');
+  String get iosInstallBody => translate('ios_install_body');
+  String get gotIt => translate('got_it');
   String get customerRequiredForCredit =>
       translate('customer_required_for_credit');
   String get pinLockedWait => translate('pin_locked_wait');
