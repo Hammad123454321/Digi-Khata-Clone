@@ -1,10 +1,13 @@
 name: Deploy Backend
 
+# Deployments are manual for now: run this from the Actions tab
+# ("Run workflow") and pick the branch to deploy. Pushes never deploy.
 on:
-  push:
-    branches:
-      - main
-      - master
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
