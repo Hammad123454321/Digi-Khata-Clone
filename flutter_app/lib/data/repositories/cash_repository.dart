@@ -101,9 +101,7 @@ class CashRepository {
             AppDateUtils.formatDateTimeForApi(normalized);
       }
       if (endDate != null) {
-        // Normalize to start of day to avoid timezone issues
-        final normalized = AppDateUtils.normalizeToStartOfDay(endDate);
-        queryParams['end_date'] = AppDateUtils.formatDateTimeForApi(normalized);
+        queryParams['end_date'] = AppDateUtils.formatEndOfDayForApi(endDate);
       }
 
       final response = await _apiClient.get(
@@ -173,13 +171,12 @@ class CashRepository {
     try {
       // Normalize dates to start of day to avoid timezone issues
       final normalizedStartDate = AppDateUtils.normalizeToStartOfDay(startDate);
-      final normalizedEndDate = AppDateUtils.normalizeToStartOfDay(endDate);
 
       final response = await _apiClient.post(
         ApiConstants.cashSummary,
         data: {
           'start_date': AppDateUtils.formatDateTimeForApi(normalizedStartDate),
-          'end_date': AppDateUtils.formatDateTimeForApi(normalizedEndDate),
+          'end_date': AppDateUtils.formatEndOfDayForApi(endDate),
         },
       );
 

@@ -36,7 +36,8 @@ class AppLocalizations {
       'verifying': 'Verifying',
       'enter_login_pin': 'Enter Login PIN',
       'forgot_pin': 'Forgot PIN?',
-      'reset_pin_from_settings': 'Reset PIN from Settings',
+      'forgot_pin_message':
+          'To reset your PIN, sign out and sign in again with the code sent to your email.',
       'use_biometric': 'Use Biometric',
       'dashboard': 'Dashboard',
       'cash_feature': 'Cash',
@@ -66,8 +67,55 @@ class AppLocalizations {
       'you_got': 'You Got',
       'you_will_get': 'You will get',
       'you_will_give': 'You will give',
-      'view_settings_hint': 'Click here to view settings',
-      'delete_customer': 'Delete Customer',
+      'settled_up': 'Settled',
+      'this_device': 'This device',
+      'role_owner': 'Owner',
+      'role_manager': 'Manager',
+      'access_none': 'No access',
+      'access_view': 'View',
+      'access_edit': 'Edit',
+      'access_manage': 'Manage',
+      'area': 'Area',
+      'city': 'City',
+      'access_title': 'Access',
+      'no_permission_section': 'You do not have permission to open this section.',
+      'no_backups_found': 'No completed backups found.',
+      'restore_backup': 'Restore backup',
+      'restore_backup_confirm': 'This replaces the business data on this device with the selected backup. Continue?',
+      'select_backup': 'Select backup',
+      'restore_backup_subtitle': 'Restore business data from a saved backup',
+      'customer_access_restricted': 'Your role does not include customers.',
+      'supplier_access_restricted': 'Your role does not include suppliers.',
+      'bank_access_restricted': 'Your role does not include banks.',
+      'setting_pin': 'Setting PIN...',
+      'no_modules_for_role': 'No modules are available for your role.',
+      'team_access': 'Team access',
+      'no_active_stock_alerts': 'No active stock alerts',
+      'stock_alerts': 'Stock alerts',
+      'stock_alert_resolved': 'Stock alert resolved',
+      'alerts': 'Alerts',
+      'reminder_sms_sent': 'Reminder SMS sent',
+      'phone_number_missing': 'Phone number is missing',
+      'unable_to_open_whatsapp': 'Unable to open WhatsApp',
+      'send_sms': 'Send SMS',
+      'delete_item_title': 'Delete {item}?',
+      'category_grocery': 'Kirana/Grocery',
+      'category_textile': 'Textile/Fashion',
+      'category_medical': 'Medical',
+      'category_electronics': 'Electronics',
+      'category_mobile': 'Mobile',
+      'category_automobile': 'Automobile',
+      'category_sports': 'Sports',
+      'category_kids': 'Kids/Toys',
+      'category_hardware': 'Hardware/Tools',
+      'option_others': 'Others',
+      'type_retail': 'Retailer/Shop',
+      'type_wholesale': 'Wholesaler',
+      'type_distributor': 'Distributor',
+      'type_manufacturer': 'Manufacturer',
+      'type_services': 'Services',
+      'edit_payment': 'Edit payment',
+      'delete_customer': 'Delete customer',
       'delete_customer_confirm':
           'Are you sure you want to delete {name}? This action cannot be undone.',
       'deleting_customer': 'Deleting customer...',
@@ -95,6 +143,13 @@ class AppLocalizations {
       'request_timed_out': 'Request timed out. Please try again.',
       'something_went_wrong': 'Something went wrong',
       'success': 'Success',
+      'invoice_created': 'Invoice created',
+      'invoice_updated': 'Invoice updated',
+      'invoice_deleted': 'Invoice deleted',
+      'payment_updated': 'Payment updated',
+      'payment_deleted': 'Payment deleted',
+      'reminder_created': 'Reminder saved',
+      'backup_share_subject': 'Enshaal Khata backup',
       'share': 'Share',
       'whatsapp': 'WhatsApp',
       'invoice': 'Invoice',
@@ -128,6 +183,9 @@ class AppLocalizations {
       'quick_actions': 'Quick Actions',
       'home': 'Home',
       'more': 'More',
+      'sale': 'Sale',
+      'money': 'Money',
+      'bill': 'Bill',
       'overview': 'Overview',
       'total_sales': 'Total Sales',
       'cash_in': 'Cash In',
@@ -138,6 +196,7 @@ class AppLocalizations {
       'pending': 'Pending',
       'failed': 'Failed',
       'offline': 'Offline',
+      'online': 'Online',
       'sync_status': 'Sync Status',
       'sync_now': 'Sync Now',
       'retry_failed': 'Retry Failed',
@@ -187,7 +246,7 @@ class AppLocalizations {
       'business': 'Business',
       'create_business': 'Create Business',
       'business_label': 'business',
-      'set_up_digi_khata': 'Set Up DigiKhata',
+      'set_up_digi_khata': 'Set up Enshaal Khata',
       'finish': 'Finish',
       'next': 'Next',
       'start': 'Start',
@@ -208,7 +267,7 @@ class AppLocalizations {
       'area_hint': 'Enter area',
       'city_hint': 'Enter city',
       'congratulations': 'Congratulations!',
-      'business_ready': 'Your {business} is ready!',
+      'business_ready': '{business} is ready!',
       'language': 'Language',
       'language_settings': 'Language Settings',
       'select_language': 'Select Language',
@@ -233,6 +292,18 @@ class AppLocalizations {
       'stock_management': 'Stock Management',
       'add_stock_item': 'Add Stock Item',
       'stock_item_created_successfully': 'Stock item created successfully',
+      'edit_stock_item': 'Edit item',
+      'profile_and_business': 'Profile and business',
+      'your_name': 'Your name',
+      'name_saved': 'Name saved',
+      'not_set': 'Not set',
+      'business_details': 'Business details',
+      'business_details_saved': 'Business details saved',
+      'business_phone_fixed': 'The business phone number cannot be changed.',
+      'time_zone': 'Time zone',
+      'time_zone_help': 'Decides when the business day starts and ends in reports.',
+      'stock_item_updated': 'Item saved',
+      'stock_quantity_edit_hint': 'To change the quantity, use Stock In or Stock Out so the change stays in the history.',
       'item_name': 'Item Name',
       'enter_item_name': 'Enter item name',
       'sku_optional': 'SKU (Optional)',
@@ -356,7 +427,7 @@ class AppLocalizations {
       'please_enter_valid_amount': 'Please enter a valid amount greater than 0',
       'record': 'Record',
       'no_route_for': 'No route for {route}',
-      'phone_hint': '923001234567',
+      'phone_hint': '03XX XXXXXXX',
       'otp': 'OTP',
       'otp_hint': '123456',
       'bank_accounts': 'Bank Accounts',
@@ -379,8 +450,8 @@ class AppLocalizations {
       'account_holder_name_hint': 'John Doe',
       'branch_optional': 'Branch (optional)',
       'branch_hint': 'Main Branch',
-      'ifsc_code_optional': 'IFSC Code (optional)',
-      'ifsc_code_hint': 'ABCD0123456',
+      'ifsc_code_optional': 'IBAN (optional)',
+      'ifsc_code_hint': 'PK36SCBL0000001123456702',
       'account_type': 'Account Type',
       'savings': 'Savings',
       'current': 'Current',
@@ -393,14 +464,6 @@ class AppLocalizations {
       'device_revoked_successfully': 'Device revoked successfully',
       'failed_to_revoke_device': 'Failed to revoke device: {error}',
       'paired_devices': 'Paired Devices',
-      'pair_device': 'Pair Device',
-      'device_pairing': 'Device Pairing',
-      'failed_to_generate_pairing_token':
-          'Failed to generate pairing token: {error}',
-      'device_paired_successfully': 'Device paired successfully!',
-      'failed_to_pair_device': 'Failed to pair device: {error}',
-      'qr_scanner_not_available_on_web':
-          'QR Scanner not available on web platform',
       'add_expense': 'Add Expense',
       'expense_created_successfully': 'Expense created successfully',
       'create_category': 'Create Category',
@@ -443,6 +506,60 @@ class AppLocalizations {
       'set_pin': 'Set PIN',
       'enter_pin': 'Enter 4-digit PIN',
       'pin_hint': '0000',
+      'confirm_pin': 'Confirm PIN',
+      'pins_do_not_match': 'PINs do not match',
+      'incorrect_pin': 'Incorrect PIN',
+      'add_bank_account_to_pay_by_bank': 'Add a bank account to pay by bank',
+      'walk_in_customer': 'Walk-in customer',
+      'update_available_title': 'Update available',
+      'update_available_body': 'Version {version} is ready to install.',
+      'update_required_title': 'Update required',
+      'update_required_body': 'This version is no longer supported. Update to version {version} to keep using the app.',
+      'update_later': 'Later',
+      'update_downloading': 'Downloading update… {percent}%',
+      'update_failed': 'The update could not be downloaded. Check your connection and try again.',
+      'update_install_hint': 'Android will ask you to confirm. The first time, allow installs from Enshaal Khata.',
+      'web_update_title': 'New version available',
+      'web_update_body': 'Reload to start using the latest version.',
+      'reload': 'Reload',
+      'ios_install_title': 'Install on your iPhone',
+      'ios_install_body': 'In Safari, tap Share (inside the ⋯ menu on newer iPhones), then Add to Home Screen.',
+      'got_it': 'Got it',
+      'customer_required_for_credit': 'Choose a customer for a credit sale',
+      'pin_locked_wait': 'Too many wrong PINs. Try again in {seconds} seconds.',
+      'not_enough_cash': 'Not enough cash in hand',
+      'cash_will_go_negative':
+          'Cash in hand is {balance}. Paying {amount} in cash leaves {after}. Record it anyway?',
+      'record_anyway': 'Record anyway',
+      'net_sales': 'Net sales',
+      'edit_customer': 'Edit customer',
+      'edit_supplier': 'Edit supplier',
+      'delete_supplier': 'Delete supplier',
+      'delete_contact_confirm':
+          'Delete {name}? Their history is kept and you can restore them later.',
+      'settle_balance_before_delete':
+          'Settle the balance with {name} before deleting.',
+      'sync_before_edit':
+          'This entry is still saved only on this phone. Sync first, then edit it.',
+      'archived': 'Deleted',
+      'restore': 'Restore',
+      'show_deleted': 'Show deleted',
+      'restored': 'Restored',
+      'no_deleted_contacts': 'No deleted contacts. A contact you delete appears here and can be restored.',
+      'syncing_before_sign_out': 'Saving your changes to the server...',
+      'unsynced_changes_will_be_lost':
+          '{count} changes on this device have not reached the server. Signing out deletes them.',
+      'sign_out_anyway': 'Sign out anyway',
+      'stock_value_at_cost': 'Stock value at cost',
+      'at_sale_price': 'At sale price',
+      'expected_margin': 'Expected margin',
+      'staff_salaries': 'Staff salaries',
+      'cash_sales': 'Cash sales',
+      'credit_sales': 'Credit sales',
+      'discounts_given': 'Discounts given',
+      'tax_collected_not_income': 'Tax collected (not income)',
+      'profit_needs_connection':
+          'Profit needs the cost of goods sold and salaries, which load when you are online.',
       'set': 'Set',
       'verify': 'Verify',
       'language_updated': 'Language updated',
@@ -491,22 +608,12 @@ class AppLocalizations {
       'no_bank_accounts': 'No Bank Accounts',
       'add_first_bank_account': 'Add your first bank account',
       'no_devices': 'No Devices',
-      'pair_device_to_get_started': 'Pair a device to get started',
       'unknown_device': 'Unknown Device',
+      'sign_in_to_add_device':
+          'Sign in with your email on another phone to add it here.',
       'active': 'Active',
       'inactive': 'Inactive',
       'last_sync': 'Last sync',
-      'generate_qr': 'Generate QR',
-      'scan_qr': 'Scan QR',
-      'generate_pairing_qr_code': 'Generate Pairing QR Code',
-      'generate_qr_description':
-          'Generate a QR code that other devices can scan to pair with this business account.',
-      'pairing_token': 'Pairing Token',
-      'generate_qr_code': 'Generate QR Code',
-      'use_mobile_app_to_scan': 'Please use the mobile app to scan QR codes',
-      'scan_qr_from_another_device': 'Scan the QR code from another device',
-      'point_camera_at_qr':
-          'Point your camera at the QR code displayed on the other device',
       'no_categories_available': 'No categories available.',
       'no_expenses': 'No Expenses',
       'start_tracking_expenses': 'Start tracking your business expenses',
@@ -522,15 +629,15 @@ class AppLocalizations {
       'no_staff_members': 'No Staff Members',
       'add_first_staff_member': 'Add your first staff member',
       'staff_name': 'Staff Name',
-      'name_hint': 'John Doe',
+      'name_hint': 'Full name',
       'role_optional': 'Role (optional)',
       'role_hint': 'Manager, Salesperson, etc.',
       'phone_optional': 'Phone (optional)',
       'email': 'Email',
-      'email_hint': 'staff@example.com',
-      'address_hint': 'House #123, Street, City',
-      'supplier_name_hint': 'ABC Suppliers',
-      'customer_name_hint': 'Ali Traders',
+      'email_hint': 'Email address',
+      'address_hint': 'Street, area, city',
+      'supplier_name_hint': 'Supplier name',
+      'customer_name_hint': 'Customer name',
       'sync_conflicts_detected': 'Sync Conflicts Detected',
       'sync_conflicts_description':
           'The server has newer versions of these items. Choose which version to keep for each conflict.',
@@ -581,6 +688,8 @@ class AppLocalizations {
       'unknown': 'Unknown',
       'customer_credit': 'Customer Credit',
       'supplier_payment': 'Supplier Payment',
+      'customer_payment': 'Customer Payment',
+      'salary': 'Salary',
       'due_date': 'Due Date',
       'summary': 'Summary',
       'stock_gone': 'Stock Gone',
@@ -599,12 +708,11 @@ class AppLocalizations {
       'no_invoice_sales_in_range': 'No invoice sales in selected range',
       'no_customer_sales_in_range': 'No customer sales in selected range',
       'period_label': 'Period: {period} ({days} days)',
-      'stock_left_value': 'Stock Left Value',
       'remaining_stock_snapshot': 'Remaining Stock Snapshot',
       'left_qty': 'Left Qty',
       'qty_label': 'Qty',
       'unknown_customer': 'Unknown Customer',
-      'this_week': 'This Week',
+      'this_week': 'This week',
       'last_3_months': 'Last 3 months',
       'report_shared_successfully': 'Report shared successfully.',
       'report_ready_to_share': 'Report ready to share.',
@@ -618,19 +726,13 @@ class AppLocalizations {
       'failed_to_send_otp': 'Unable to send OTP. Please try again.',
       'failed_to_verify_otp':
           'Unable to verify OTP. Please check the code and try again.',
-      'failed_to_refresh_token':
-          'Session expired. Please sign in again.',
+      'failed_to_refresh_token': 'Session expired. Please sign in again.',
       'failed_to_set_pin': 'Unable to set PIN. Please try again.',
-      'failed_to_verify_pin':
-          'Unable to verify PIN. Please try again.',
-      'failed_to_create_invoice':
-          'Unable to create invoice. Please try again.',
-      'failed_to_load_invoices':
-          'Unable to load invoices. Please try again.',
-      'failed_to_download_pdf':
-          'Unable to download PDF. Please try again.',
-      'unexpected_error_occurred':
-          'Something went wrong. Please try again.',
+      'failed_to_verify_pin': 'Unable to verify PIN. Please try again.',
+      'failed_to_create_invoice': 'Unable to create invoice. Please try again.',
+      'failed_to_load_invoices': 'Unable to load invoices. Please try again.',
+      'failed_to_download_pdf': 'Unable to download PDF. Please try again.',
+      'unexpected_error_occurred': 'Something went wrong. Please try again.',
       'invalid_phone_number': 'Please enter a valid phone number.',
       'invalid_otp_code':
           'Invalid or expired code. Please check and try again.',
@@ -720,25 +822,100 @@ class AppLocalizations {
       'entry_detail': 'انٹری تفصیل',
       'running_balance': 'جاری بیلنس',
       'search': 'تلاش کریں',
-      'filter_all': '??',
-      'filter_today': '??',
-      'filter_this_month': '?? ?????',
-      'filter_last_two_months': '????? 2 ?????',
-      'filter_this_year': '?? ???',
-      'filter_custom_range': '???? ????? ????? ????',
-      'search_customers': '???? ???? ????',
+      'filter_all': 'تمام',
+      'filter_today': 'آج',
+      'filter_this_month': 'اس مہینے',
+      'filter_last_two_months': 'پچھلے 2 مہینے',
+      'filter_this_year': 'اس سال',
+      'filter_custom_range': 'اپنی مرضی کی مدت',
+      'search_customers': 'گاہک تلاش کریں',
       'you_gave': 'آپ نے دیا',
       'you_got': 'آپ نے لیا',
       'you_will_get': 'آپ کو ملے گا',
       'you_will_give': 'آپ دیں گے',
-      'view_settings_hint': 'سیٹنگز دیکھنے کے لیے یہاں کلک کریں',
+      'settled_up': 'حساب برابر',
+      'this_device': 'یہ ڈیوائس',
+      'role_owner': 'مالک',
+      'role_manager': 'مینیجر',
+      'access_none': 'رسائی نہیں',
+      'access_view': 'دیکھ سکتے ہیں',
+      'access_edit': 'تبدیل کر سکتے ہیں',
+      'access_manage': 'مکمل اختیار',
+      'address_line_hint': 'پتہ درج کریں',
+      'area_hint': 'علاقہ درج کریں',
+      'business_address': 'کاروبار کا پتہ',
+      'business_category_question': 'آپ کا کاروبار کس قسم میں آتا ہے؟',
+      'business_label': 'کاروبار',
+      'business_name_hint': 'کاروبار کا نام درج کریں',
+      'business_type_question': 'یہ کس طرح کا کاروبار ہے؟',
+      'city_hint': 'شہر درج کریں',
+      'congratulations': 'مبارک ہو!',
+      'enter_business_category': 'کاروبار کی قسم درج کریں',
+      'enter_business_type': 'کاروبار کی نوعیت درج کریں',
+      'enter_business_type_error': 'براہ کرم کاروبار کی نوعیت درج کریں',
+      'enter_login_pin': 'لاگ اِن پن درج کریں',
+      'enter_mobile_number': 'موبائل نمبر درج کریں',
+      'finish': 'ختم کریں',
+      'google_location': 'گوگل لوکیشن',
+      'language_not_available': 'زبان دستیاب نہیں',
+      'language_policy_notice': 'زبان کی پالیسی کا نوٹس',
+      'location_not_available': 'لوکیشن دستیاب نہیں',
+      'next': 'اگلا',
+      'owner_name': 'مالک کا نام',
+      'owner_name_hint': 'مالک کا نام درج کریں',
+      'please_wait': 'براہ کرم انتظار کریں',
+      'select_business_category': 'براہ کرم کاروبار کی قسم منتخب کریں',
+      'select_your_language': 'اپنی زبان منتخب کریں',
+      'start': 'شروع کریں',
+      'use_biometric': 'بایومیٹرک استعمال کریں',
+      'verifying': 'تصدیق ہو رہی ہے',
+      'area': 'علاقہ',
+      'city': 'شہر',
+      'access_title': 'رسائی',
+      'no_permission_section': 'آپ کو اس حصے تک رسائی کی اجازت نہیں ہے۔',
+      'no_backups_found': 'کوئی مکمل بیک اپ نہیں ملا۔',
+      'restore_backup': 'بیک اپ بحال کریں',
+      'restore_backup_confirm': 'یہ اس ڈیوائس پر کاروبار کا ڈیٹا منتخب بیک اپ سے بدل دے گا۔ جاری رکھیں؟',
+      'select_backup': 'بیک اپ منتخب کریں',
+      'restore_backup_subtitle': 'محفوظ بیک اپ سے کاروبار کا ڈیٹا بحال کریں',
+      'customer_access_restricted': 'آپ کے کردار میں گاہک شامل نہیں ہیں۔',
+      'supplier_access_restricted': 'آپ کے کردار میں سپلائرز شامل نہیں ہیں۔',
+      'bank_access_restricted': 'آپ کے کردار میں بینک شامل نہیں ہیں۔',
+      'setting_pin': 'پن سیٹ ہو رہا ہے...',
+      'no_modules_for_role': 'آپ کے کردار کے لیے کوئی ماڈیول دستیاب نہیں۔',
+      'team_access': 'ٹیم رسائی',
+      'no_active_stock_alerts': 'اسٹاک کا کوئی فعال الرٹ نہیں',
+      'stock_alerts': 'اسٹاک الرٹس',
+      'stock_alert_resolved': 'اسٹاک الرٹ حل ہو گیا',
+      'alerts': 'الرٹس',
+      'reminder_sms_sent': 'یاد دہانی کا SMS بھیج دیا گیا',
+      'phone_number_missing': 'فون نمبر موجود نہیں',
+      'unable_to_open_whatsapp': 'واٹس ایپ نہیں کھل سکا',
+      'send_sms': 'SMS بھیجیں',
+      'delete_item_title': '{item} حذف کریں؟',
+      'category_grocery': 'کریانہ/گروسری',
+      'category_textile': 'کپڑا/فیشن',
+      'category_medical': 'میڈیکل',
+      'category_electronics': 'الیکٹرانکس',
+      'category_mobile': 'موبائل',
+      'category_automobile': 'آٹو موبائل',
+      'category_sports': 'کھیل',
+      'category_kids': 'بچے/کھلونے',
+      'category_hardware': 'ہارڈویئر/اوزار',
+      'option_others': 'دیگر',
+      'type_retail': 'ریٹیلر/دکان',
+      'type_wholesale': 'ہول سیلر',
+      'type_distributor': 'ڈسٹری بیوٹر',
+      'type_manufacturer': 'مینوفیکچرر',
+      'type_services': 'سروسز',
+      'edit_payment': 'ادائیگی میں تبدیلی',
       'delete_customer': 'گاہک حذف کریں',
       'delete_customer_confirm':
           'کیا آپ واقعی {name} کو حذف کرنا چاہتے ہیں؟ یہ عمل واپس نہیں ہو سکتا۔',
       'deleting_customer': 'گاہک حذف کیا جا رہا ہے...',
       'customer_deleted_successfully': 'گاہک کامیابی سے حذف ہو گیا',
       'failed_to_delete_customer': 'گاہک کو حذف کرنے میں ناکامی',
-      'customer_name_exists': '???? ?? ??? ???? ?? ????? ??',
+      'customer_name_exists': 'اس نام کا گاہک پہلے سے موجود ہے',
       'feature_coming_soon': 'فیچر جلد آ رہا ہے',
       'add': 'شامل کریں',
       'create': 'بنائیں',
@@ -757,9 +934,17 @@ class AppLocalizations {
       'no_data': 'کوئی ڈیٹا دستیاب نہیں',
       'loading': 'لوڈ ہو رہا ہے...',
       'error': 'خرابی',
-      'request_timed_out': '??????? ?? ??? ??? ?? ???? ?????? ???? ?????',
-      'something_went_wrong': '??? ??? ?? ???',
+      'request_timed_out':
+          'درخواست کا وقت ختم ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔',
+      'something_went_wrong': 'کچھ غلط ہو گیا',
       'success': 'کامیابی',
+      'invoice_created': 'انوائس بن گئی',
+      'invoice_updated': 'انوائس اپ ڈیٹ ہو گئی',
+      'invoice_deleted': 'انوائس حذف ہو گئی',
+      'payment_updated': 'ادائیگی اپ ڈیٹ ہو گئی',
+      'payment_deleted': 'ادائیگی حذف ہو گئی',
+      'reminder_created': 'یاد دہانی محفوظ ہو گئی',
+      'backup_share_subject': 'انشال کھاتہ بیک اپ',
       'share': 'شیئر کریں',
       'whatsapp': 'واٹس ایپ',
       'invoice': 'انوائس',
@@ -793,6 +978,9 @@ class AppLocalizations {
       'quick_actions': 'فوری اعمال',
       'home': 'ہوم',
       'more': 'مزید',
+      'sale': 'فروخت',
+      'money': 'رقم',
+      'bill': 'بل',
       'overview': 'جائزہ',
       'total_sales': 'کل فروخت',
       'cash_in': 'نقد آمد',
@@ -801,13 +989,14 @@ class AppLocalizations {
       'out_label': 'آؤٹ',
       'synced': 'ہم آہنگ',
       'pending': 'زیر التواء',
-      'failed': 'Failed',
-      'sync_status': 'Sync Status',
-      'sync_now': 'Sync Now',
-      'retry_failed': 'Retry Failed',
+      'failed': 'ناکام',
+      'sync_status': 'ہم آہنگی کی حالت',
+      'sync_now': 'ابھی ہم آہنگ کریں',
+      'retry_failed': 'ناکام دوبارہ آزمائیں',
       'offline': 'آف لائن',
-      'offline_data_may_be_incomplete': '?? ???? ???? ???? ???? ?? ?????',
-      'online_required': '??????? ????? ????? ???',
+      'online': 'آن لائن',
+      'offline_data_may_be_incomplete': 'آف لائن ڈیٹا نامکمل ہو سکتا ہے۔',
+      'online_required': 'انٹرنیٹ کنکشن درکار ہے۔',
       'management': 'انتظام',
       'item': 'آئٹم',
       'transaction': 'لین دین',
@@ -875,6 +1064,20 @@ class AppLocalizations {
       'stock_management': 'اسٹاک مینجمنٹ',
       'add_stock_item': 'اسٹاک آئٹم شامل کریں',
       'stock_item_created_successfully': 'اسٹاک آئٹم کامیابی سے بن گیا',
+      'edit_stock_item': 'آئٹم میں تبدیلی',
+      'set_up_digi_khata': 'انشال کھاتا سیٹ اپ کریں',
+      'business_ready': '{business} تیار ہے!',
+      'profile_and_business': 'پروفائل اور کاروبار',
+      'your_name': 'آپ کا نام',
+      'name_saved': 'نام محفوظ ہو گیا',
+      'not_set': 'درج نہیں',
+      'business_details': 'کاروبار کی تفصیلات',
+      'business_details_saved': 'کاروبار کی تفصیلات محفوظ ہو گئیں',
+      'business_phone_fixed': 'کاروبار کا فون نمبر تبدیل نہیں کیا جا سکتا۔',
+      'time_zone': 'ٹائم زون',
+      'time_zone_help': 'رپورٹس میں کاروباری دن کب شروع اور ختم ہوتا ہے، یہ اسی سے طے ہوتا ہے۔',
+      'stock_item_updated': 'آئٹم محفوظ ہو گیا',
+      'stock_quantity_edit_hint': 'مقدار بدلنے کے لیے اسٹاک اِن یا اسٹاک آؤٹ استعمال کریں تاکہ تبدیلی ریکارڈ میں رہے۔',
       'item_name': 'آئٹم کا نام',
       'enter_item_name': 'آئٹم کا نام درج کریں',
       'sku_optional': 'SKU (اختیاری)',
@@ -996,7 +1199,7 @@ class AppLocalizations {
       'please_enter_valid_amount': 'براہ کرم 0 سے زیادہ درست رقم درج کریں',
       'record': 'ریکارڈ کریں',
       'no_route_for': 'کوئی روٹ نہیں: {route}',
-      'phone_hint': '923001234567',
+      'phone_hint': '03XX XXXXXXX',
       'otp': 'OTP',
       'otp_hint': '123456',
       'bank_accounts': 'بینک اکاؤنٹس',
@@ -1019,8 +1222,8 @@ class AppLocalizations {
       'account_holder_name_hint': 'جان ڈو',
       'branch_optional': 'برانچ (اختیاری)',
       'branch_hint': 'مین برانچ',
-      'ifsc_code_optional': 'IFSC کوڈ (اختیاری)',
-      'ifsc_code_hint': 'ABCD0123456',
+      'ifsc_code_optional': 'IBAN (اختیاری)',
+      'ifsc_code_hint': 'PK36SCBL0000001123456702',
       'account_type': 'اکاؤنٹ کی قسم',
       'savings': 'سیونگ',
       'current': 'کرنٹ',
@@ -1033,14 +1236,6 @@ class AppLocalizations {
       'device_revoked_successfully': 'ڈیوائس کامیابی سے منسوخ ہو گئی',
       'failed_to_revoke_device': 'ڈیوائس منسوخ کرنے میں ناکامی: {error}',
       'paired_devices': 'منسلک ڈیوائسز',
-      'pair_device': 'ڈیوائس جوڑیں',
-      'device_pairing': 'ڈیوائس جوڑنا',
-      'failed_to_generate_pairing_token':
-          'پیئرنگ ٹوکن بنانے میں ناکامی: {error}',
-      'device_paired_successfully': 'ڈیوائس کامیابی سے جوڑ دی گئی!',
-      'failed_to_pair_device': 'ڈیوائس جوڑنے میں ناکامی: {error}',
-      'qr_scanner_not_available_on_web':
-          'ویب پلیٹ فارم پر QR اسکینر دستیاب نہیں',
       'add_expense': 'خرچ شامل کریں',
       'expense_created_successfully': 'خرچ کامیابی سے بن گیا',
       'create_category': 'کیٹیگری بنائیں',
@@ -1082,6 +1277,66 @@ class AppLocalizations {
       'set_pin': 'PIN سیٹ کریں',
       'enter_pin': '4 ہندسوں کا PIN درج کریں',
       'pin_hint': '0000',
+      'confirm_pin': 'PIN کی تصدیق کریں',
+      'pins_do_not_match': 'PIN آپس میں نہیں ملتے',
+      'incorrect_pin': 'غلط PIN',
+      'add_bank_account_to_pay_by_bank':
+          'بینک سے ادائیگی کے لیے بینک اکاؤنٹ شامل کریں',
+      'walk_in_customer': 'عام گاہک',
+      'update_available_title': 'نیا ورژن دستیاب ہے',
+      'update_available_body': 'ورژن {version} انسٹال کے لیے تیار ہے۔',
+      'update_required_title': 'اپ ڈیٹ ضروری ہے',
+      'update_required_body': 'یہ ورژن اب استعمال نہیں ہو سکتا۔ ایپ چلانے کے لیے ورژن {version} پر اپ ڈیٹ کریں۔',
+      'update_later': 'بعد میں',
+      'update_downloading': 'اپ ڈیٹ ڈاؤن لوڈ ہو رہی ہے… {percent}%',
+      'update_failed': 'اپ ڈیٹ ڈاؤن لوڈ نہیں ہو سکی۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+      'update_install_hint': 'اینڈرائیڈ تصدیق مانگے گا۔ پہلی بار Enshaal Khata سے انسٹال کی اجازت دیں۔',
+      'web_update_title': 'نیا ورژن دستیاب ہے',
+      'web_update_body': 'نیا ورژن استعمال کرنے کے لیے ری لوڈ کریں۔',
+      'reload': 'ری لوڈ',
+      'ios_install_title': 'اپنے آئی فون پر انسٹال کریں',
+      'ios_install_body': 'سفاری میں Share دبائیں (نئے آئی فون پر ⋯ مینو کے اندر)، پھر Add to Home Screen منتخب کریں۔',
+      'got_it': 'ٹھیک ہے',
+      'customer_required_for_credit': 'ادھار فروخت کے لیے گاہک منتخب کریں',
+      'pin_locked_wait':
+          'بہت زیادہ غلط PIN۔ {seconds} سیکنڈ بعد دوبارہ کوشش کریں۔',
+      'not_enough_cash': 'ہاتھ میں نقد رقم کافی نہیں',
+      'cash_will_go_negative':
+          'ہاتھ میں نقد {balance} ہے۔ {amount} نقد ادا کرنے کے بعد {after} رہ جائیں گے۔ پھر بھی درج کریں؟',
+      'record_anyway': 'پھر بھی درج کریں',
+      'net_sales': 'خالص فروخت',
+      'edit_customer': 'گاہک میں ترمیم کریں',
+      'edit_supplier': 'سپلائر میں ترمیم کریں',
+      'delete_supplier': 'سپلائر حذف کریں',
+      'delete_contact_confirm':
+          '{name} کو حذف کریں؟ ان کی تاریخ محفوظ رہے گی اور آپ بعد میں انہیں بحال کر سکتے ہیں۔',
+      'settle_balance_before_delete':
+          'حذف کرنے سے پہلے {name} کے ساتھ حساب برابر کریں۔',
+      'sync_before_edit':
+          'یہ اندراج ابھی صرف اس فون پر محفوظ ہے۔ پہلے سنک کریں، پھر ترمیم کریں۔',
+      'archived': 'حذف شدہ',
+      'restore': 'بحال کریں',
+      'show_deleted': 'حذف شدہ دکھائیں',
+      'restored': 'بحال ہو گیا',
+      'no_deleted_contacts': 'کوئی حذف شدہ رابطہ نہیں۔ جو رابطہ آپ حذف کریں گے وہ یہاں نظر آئے گا اور بحال کیا جا سکے گا۔',
+      'syncing_before_sign_out':
+          'آپ کی تبدیلیاں سرور پر محفوظ کی جا رہی ہیں...',
+      'unsynced_changes_will_be_lost':
+          'اس ڈیوائس کی {count} تبدیلیاں سرور تک نہیں پہنچیں۔ لاگ آؤٹ کرنے سے یہ مٹ جائیں گی۔',
+      'sign_out_anyway': 'پھر بھی لاگ آؤٹ کریں',
+      'stock_value_at_cost': 'لاگت پر اسٹاک کی مالیت',
+      'at_sale_price': 'قیمتِ فروخت پر',
+      'expected_margin': 'متوقع منافع',
+      'staff_salaries': 'عملے کی تنخواہیں',
+      'cash_sales': 'نقد فروخت',
+      'credit_sales': 'ادھار فروخت',
+      'discounts_given': 'دی گئی رعایت',
+      'tax_collected_not_income': 'وصول شدہ ٹیکس (آمدنی نہیں)',
+      'profit_needs_connection':
+          'منافع کے لیے فروخت شدہ مال کی لاگت اور تنخواہیں درکار ہیں، جو آن لائن ہونے پر لوڈ ہوتی ہیں۔',
+      'forgot_pin': 'PIN بھول گئے؟',
+      'forgot_pin_message':
+          'PIN دوبارہ سیٹ کرنے کے لیے لاگ آؤٹ کریں اور اپنی ای میل پر بھیجے گئے کوڈ سے دوبارہ لاگ ان کریں۔',
       'set': 'سیٹ کریں',
       'verify': 'تصدیق کریں',
       'language_updated': 'زبان اپ ڈیٹ ہو گئی',
@@ -1130,23 +1385,12 @@ class AppLocalizations {
       'no_bank_accounts': 'کوئی بینک اکاؤنٹ نہیں',
       'add_first_bank_account': 'اپنا پہلا بینک اکاؤنٹ شامل کریں',
       'no_devices': 'کوئی ڈیوائس نہیں',
-      'pair_device_to_get_started': 'شروع کرنے کے لیے ڈیوائس جوڑیں',
       'unknown_device': 'نامعلوم ڈیوائس',
+      'sign_in_to_add_device':
+          'کسی اور فون پر اپنی ای میل سے سائن ان کریں، وہ یہاں شامل ہو جائے گا۔',
       'active': 'فعال',
       'inactive': 'غیر فعال',
       'last_sync': 'آخری سنک',
-      'generate_qr': 'QR بنائیں',
-      'scan_qr': 'QR اسکین کریں',
-      'generate_pairing_qr_code': 'پیئرنگ QR کوڈ بنائیں',
-      'generate_qr_description':
-          'ایسا QR کوڈ بنائیں جسے دیگر ڈیوائسز اسکین کر کے اس کاروباری اکاؤنٹ کے ساتھ جوڑ سکیں۔',
-      'pairing_token': 'پیئرنگ ٹوکن',
-      'generate_qr_code': 'QR کوڈ بنائیں',
-      'use_mobile_app_to_scan':
-          'QR کوڈ اسکین کرنے کے لیے موبائل ایپ استعمال کریں',
-      'scan_qr_from_another_device': 'دوسری ڈیوائس سے QR کوڈ اسکین کریں',
-      'point_camera_at_qr':
-          'اپنا کیمرہ دوسری ڈیوائس پر دکھائے گئے QR کوڈ پر رکھیں',
       'no_categories_available': 'کوئی کیٹیگری دستیاب نہیں۔',
       'no_expenses': 'کوئی اخراجات نہیں',
       'start_tracking_expenses': 'اپنے کاروباری اخراجات کو ٹریک کرنا شروع کریں',
@@ -1162,15 +1406,15 @@ class AppLocalizations {
       'no_staff_members': 'کوئی عملہ نہیں',
       'add_first_staff_member': 'اپنا پہلا عملہ رکن شامل کریں',
       'staff_name': 'عملہ کا نام',
-      'name_hint': 'جان ڈو',
+      'name_hint': 'پورا نام',
       'role_optional': 'عہدہ (اختیاری)',
       'role_hint': 'منیجر، سیلز پرسن وغیرہ',
       'phone_optional': 'فون (اختیاری)',
       'email': 'ای میل',
-      'email_hint': 'staff@example.com',
-      'address_hint': 'گھر نمبر 123، گلی، شہر',
-      'supplier_name_hint': 'ABC سپلائرز',
-      'customer_name_hint': 'علی ٹریڈرز',
+      'email_hint': 'ای میل ایڈریس',
+      'address_hint': 'گلی، علاقہ، شہر',
+      'supplier_name_hint': 'سپلائر کا نام',
+      'customer_name_hint': 'گاہک کا نام',
       'sync_conflicts_detected': 'سنک تنازعات کی نشاندہی',
       'sync_conflicts_description':
           'سرور پر ان آئٹمز کے نئے ورژن ہیں۔ ہر تنازع کے لیے کون سا ورژن رکھنا ہے منتخب کریں۔',
@@ -1221,6 +1465,8 @@ class AppLocalizations {
       'unknown': 'نامعلوم',
       'customer_credit': 'گاہک کریڈٹ',
       'supplier_payment': 'سپلائر ادائیگی',
+      'customer_payment': 'کسٹمر ادائیگی',
+      'salary': 'تنخواہ',
       'due_date': 'آخری تاریخ',
       'summary': 'خلاصہ',
       'stock_gone': 'فروخت شدہ اسٹاک',
@@ -1239,7 +1485,6 @@ class AppLocalizations {
       'no_invoice_sales_in_range': 'منتخب مدت میں کوئی انوائس فروخت نہیں',
       'no_customer_sales_in_range': 'منتخب مدت میں کوئی گاہک فروخت نہیں',
       'period_label': 'مدت: {period} ({days} دن)',
-      'stock_left_value': 'باقی اسٹاک کی قیمت',
       'remaining_stock_snapshot': 'باقی اسٹاک کا جائزہ',
       'left_qty': 'باقی مقدار',
       'qty_label': 'مقدار',
@@ -1270,8 +1515,7 @@ class AppLocalizations {
           'انوائسز لوڈ نہیں ہو سکیں۔ براہ کرم دوبارہ کوشش کریں۔',
       'failed_to_download_pdf':
           'پی ڈی ایف ڈاؤن لوڈ نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔',
-      'unexpected_error_occurred':
-          'کچھ غلط ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔',
+      'unexpected_error_occurred': 'کچھ غلط ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔',
       'invalid_phone_number': 'براہ کرم درست فون نمبر درج کریں۔',
       'invalid_otp_code':
           'کوڈ غلط یا میعاد ختم ہو چکی ہے۔ براہ کرم دوبارہ کوشش کریں۔',
@@ -1351,7 +1595,8 @@ class AppLocalizations {
       'verifying': 'جارٍ التحقق',
       'enter_login_pin': 'أدخل رمز PIN لتسجيل الدخول',
       'forgot_pin': 'نسيت رمز PIN؟',
-      'reset_pin_from_settings': 'إعادة تعيين PIN من الإعدادات',
+      'forgot_pin_message':
+          'لإعادة تعيين رمز PIN، سجّل الخروج ثم سجّل الدخول مجددًا بالرمز المرسل إلى بريدك الإلكتروني.',
       'use_biometric': 'استخدم القياسات الحيوية',
       'send_otp': 'إرسال رمز التحقق',
       'verify_otp': 'تأكيد رمز التحقق',
@@ -1372,25 +1617,92 @@ class AppLocalizations {
       'entry_detail': 'تفاصيل الإدخال',
       'running_balance': 'الرصيد الجاري',
       'search': 'بحث',
-      'filter_all': '????',
-      'filter_today': '?????',
-      'filter_this_month': '??? ?????',
-      'filter_last_two_months': '??? ?????',
-      'filter_this_year': '??? ?????',
-      'filter_custom_range': '???? ????',
-      'search_customers': '???? ?? ???????',
+      'filter_all': 'الكل',
+      'filter_today': 'اليوم',
+      'filter_this_month': 'هذا الشهر',
+      'filter_last_two_months': 'آخر شهرين',
+      'filter_this_year': 'هذا العام',
+      'filter_custom_range': 'نطاق مخصص',
+      'search_customers': 'البحث عن العملاء',
       'you_gave': 'أنت أعطيت',
       'you_got': 'أنت استلمت',
       'you_will_get': 'سوف تستلم',
       'you_will_give': 'سوف تعطي',
-      'view_settings_hint': 'انقر هنا لعرض الإعدادات',
+      'settled_up': 'لا يوجد رصيد مستحق',
+      'this_device': 'هذا الجهاز',
+      'role_owner': 'المالك',
+      'role_manager': 'مدير',
+      'access_none': 'بلا وصول',
+      'access_view': 'عرض',
+      'access_edit': 'تعديل',
+      'access_manage': 'إدارة',
+      'address_line_hint': 'أدخل العنوان',
+      'area_hint': 'أدخل المنطقة',
+      'business_address': 'عنوان النشاط التجاري',
+      'business_category_question': 'ما فئة نشاطك التجاري؟',
+      'business_label': 'النشاط التجاري',
+      'business_name_hint': 'أدخل اسم النشاط التجاري',
+      'business_type_question': 'ما نوع هذا النشاط التجاري؟',
+      'city_hint': 'أدخل المدينة',
+      'congratulations': 'تهانينا!',
+      'enter_business_category': 'أدخل فئة النشاط التجاري',
+      'enter_business_type': 'أدخل نوع النشاط التجاري',
+      'enter_business_type_error': 'يرجى إدخال نوع النشاط التجاري',
+      'finish': 'إنهاء',
+      'google_location': 'موقع Google',
+      'location_not_available': 'الموقع غير متاح',
+      'next': 'التالي',
+      'owner_name': 'اسم المالك',
+      'owner_name_hint': 'أدخل اسم المالك',
+      'select_business_category': 'يرجى اختيار فئة النشاط التجاري',
+      'start': 'ابدأ',
+      'area': 'المنطقة',
+      'city': 'المدينة',
+      'access_title': 'الوصول',
+      'no_permission_section': 'ليس لديك إذن لفتح هذا القسم.',
+      'no_backups_found': 'لم يتم العثور على نسخ احتياطية مكتملة.',
+      'restore_backup': 'استعادة نسخة احتياطية',
+      'restore_backup_confirm': 'سيستبدل هذا بيانات النشاط التجاري على هذا الجهاز بالنسخة الاحتياطية المحددة. هل تريد المتابعة؟',
+      'select_backup': 'اختر نسخة احتياطية',
+      'restore_backup_subtitle': 'استعادة بيانات النشاط التجاري من نسخة احتياطية محفوظة',
+      'customer_access_restricted': 'دورك لا يشمل العملاء.',
+      'supplier_access_restricted': 'دورك لا يشمل الموردين.',
+      'bank_access_restricted': 'دورك لا يشمل البنوك.',
+      'setting_pin': 'جارٍ تعيين رمز PIN...',
+      'no_modules_for_role': 'لا توجد وحدات متاحة لدورك.',
+      'team_access': 'وصول الفريق',
+      'no_active_stock_alerts': 'لا توجد تنبيهات مخزون نشطة',
+      'stock_alerts': 'تنبيهات المخزون',
+      'stock_alert_resolved': 'تم حل تنبيه المخزون',
+      'alerts': 'التنبيهات',
+      'reminder_sms_sent': 'تم إرسال رسالة التذكير',
+      'phone_number_missing': 'رقم الهاتف غير موجود',
+      'unable_to_open_whatsapp': 'تعذر فتح واتساب',
+      'send_sms': 'إرسال رسالة',
+      'delete_item_title': 'حذف {item}؟',
+      'category_grocery': 'بقالة',
+      'category_textile': 'منسوجات/أزياء',
+      'category_medical': 'طبي',
+      'category_electronics': 'إلكترونيات',
+      'category_mobile': 'هواتف محمولة',
+      'category_automobile': 'سيارات',
+      'category_sports': 'رياضة',
+      'category_kids': 'أطفال/ألعاب',
+      'category_hardware': 'عدد وأدوات',
+      'option_others': 'أخرى',
+      'type_retail': 'تاجر تجزئة/متجر',
+      'type_wholesale': 'تاجر جملة',
+      'type_distributor': 'موزع',
+      'type_manufacturer': 'مصنّع',
+      'type_services': 'خدمات',
+      'edit_payment': 'تعديل الدفعة',
       'delete_customer': 'حذف العميل',
       'delete_customer_confirm':
           'هل أنت متأكد أنك تريد حذف {name}؟ لا يمكن التراجع عن هذا الإجراء.',
       'deleting_customer': 'جارٍ حذف العميل...',
       'customer_deleted_successfully': 'تم حذف العميل بنجاح',
       'failed_to_delete_customer': 'فشل حذف العميل',
-      'customer_name_exists': '??? ?????? ????? ??????',
+      'customer_name_exists': 'اسم العميل موجود بالفعل',
       'feature_coming_soon': 'الميزة قريباً',
       'add': 'إضافة',
       'create': 'إنشاء',
@@ -1409,9 +1721,16 @@ class AppLocalizations {
       'no_data': 'لا توجد بيانات',
       'loading': 'جاري التحميل...',
       'error': 'خطأ',
-      'request_timed_out': '????? ???? ?????. ???? ??? ????.',
-      'something_went_wrong': '??? ??? ??',
+      'request_timed_out': 'انتهت مهلة الطلب. يرجى المحاولة مرة أخرى.',
+      'something_went_wrong': 'حدث خطأ ما',
       'success': 'نجاح',
+      'invoice_created': 'تم إنشاء الفاتورة',
+      'invoice_updated': 'تم تحديث الفاتورة',
+      'invoice_deleted': 'تم حذف الفاتورة',
+      'payment_updated': 'تم تحديث الدفعة',
+      'payment_deleted': 'تم حذف الدفعة',
+      'reminder_created': 'تم حفظ التذكير',
+      'backup_share_subject': 'نسخة احتياطية من إنشال كهاتا',
       'share': 'مشاركة',
       'whatsapp': 'واتساب',
       'invoice': 'فاتورة',
@@ -1445,6 +1764,9 @@ class AppLocalizations {
       'quick_actions': 'إجراءات سريعة',
       'home': 'الرئيسية',
       'more': 'المزيد',
+      'sale': 'البيع',
+      'money': 'المال',
+      'bill': 'فاتورة',
       'overview': 'نظرة عامة',
       'total_sales': 'إجمالي المبيعات',
       'cash_in': 'نقد داخل',
@@ -1453,14 +1775,15 @@ class AppLocalizations {
       'out_label': 'خارج',
       'synced': 'تمت المزامنة',
       'pending': 'معلّق',
-      'failed': 'Failed',
-      'sync_status': 'Sync Status',
-      'sync_now': 'Sync Now',
-      'retry_failed': 'Retry Failed',
+      'failed': 'فشل',
+      'sync_status': 'حالة المزامنة',
+      'sync_now': 'زامن الآن',
+      'retry_failed': 'إعادة محاولة الفاشلة',
       'offline': 'غير متصل',
+      'online': 'متصل',
       'offline_data_may_be_incomplete':
-          '?? ???? ?????? ??? ??????? ??? ??????.',
-      'online_required': '????? ??????? ?????????.',
+          'قد تكون البيانات دون اتصال غير مكتملة.',
+      'online_required': 'يلزم الاتصال بالإنترنت.',
       'management': 'إدارة',
       'item': 'عنصر',
       'transaction': 'معاملة',
@@ -1527,6 +1850,20 @@ class AppLocalizations {
       'stock_management': 'إدارة المخزون',
       'add_stock_item': 'إضافة عنصر مخزون',
       'stock_item_created_successfully': 'تم إنشاء عنصر المخزون بنجاح',
+      'edit_stock_item': 'تعديل العنصر',
+      'set_up_digi_khata': 'إعداد إنشال خاطة',
+      'business_ready': '{business} جاهز!',
+      'profile_and_business': 'الملف الشخصي والنشاط التجاري',
+      'your_name': 'اسمك',
+      'name_saved': 'تم حفظ الاسم',
+      'not_set': 'غير محدد',
+      'business_details': 'تفاصيل النشاط التجاري',
+      'business_details_saved': 'تم حفظ تفاصيل النشاط التجاري',
+      'business_phone_fixed': 'لا يمكن تغيير رقم هاتف النشاط التجاري.',
+      'time_zone': 'المنطقة الزمنية',
+      'time_zone_help': 'تحدد بداية يوم العمل ونهايته في التقارير.',
+      'stock_item_updated': 'تم حفظ العنصر',
+      'stock_quantity_edit_hint': 'لتغيير الكمية استخدم إدخال مخزون أو إخراج مخزون حتى يبقى التغيير في السجل.',
       'item_name': 'اسم العنصر',
       'enter_item_name': 'أدخل اسم العنصر',
       'sku_optional': 'SKU (اختياري)',
@@ -1649,7 +1986,7 @@ class AppLocalizations {
       'please_enter_valid_amount': 'يرجى إدخال مبلغ صالح أكبر من 0',
       'record': 'تسجيل',
       'no_route_for': 'لا يوجد مسار لـ {route}',
-      'phone_hint': '923001234567',
+      'phone_hint': '03XX XXXXXXX',
       'otp': 'OTP',
       'otp_hint': '123456',
       'bank_accounts': 'حسابات بنكية',
@@ -1672,8 +2009,8 @@ class AppLocalizations {
       'account_holder_name_hint': 'جون دو',
       'branch_optional': 'الفرع (اختياري)',
       'branch_hint': 'الفرع الرئيسي',
-      'ifsc_code_optional': 'رمز IFSC (اختياري)',
-      'ifsc_code_hint': 'ABCD0123456',
+      'ifsc_code_optional': 'رقم IBAN (اختياري)',
+      'ifsc_code_hint': 'PK36SCBL0000001123456702',
       'account_type': 'نوع الحساب',
       'savings': 'توفير',
       'current': 'جاري',
@@ -1686,12 +2023,6 @@ class AppLocalizations {
       'device_revoked_successfully': 'تم إلغاء الجهاز بنجاح',
       'failed_to_revoke_device': 'فشل إلغاء الجهاز: {error}',
       'paired_devices': 'الأجهزة المقترنة',
-      'pair_device': 'إقران جهاز',
-      'device_pairing': 'إقران الجهاز',
-      'failed_to_generate_pairing_token': 'فشل إنشاء رمز الإقران: {error}',
-      'device_paired_successfully': 'تم إقران الجهاز بنجاح!',
-      'failed_to_pair_device': 'فشل إقران الجهاز: {error}',
-      'qr_scanner_not_available_on_web': 'ماسح QR غير متاح على منصة الويب',
       'add_expense': 'إضافة مصروف',
       'expense_created_successfully': 'تم إنشاء المصروف بنجاح',
       'create_category': 'إنشاء فئة',
@@ -1733,6 +2064,61 @@ class AppLocalizations {
       'set_pin': 'تعيين PIN',
       'enter_pin': 'أدخل PIN من 4 أرقام',
       'pin_hint': '0000',
+      'confirm_pin': 'تأكيد PIN',
+      'pins_do_not_match': 'رمزا PIN غير متطابقين',
+      'incorrect_pin': 'رمز PIN غير صحيح',
+      'add_bank_account_to_pay_by_bank': 'أضف حساباً بنكياً للدفع عبر البنك',
+      'walk_in_customer': 'عميل عابر',
+      'update_available_title': 'تحديث متوفر',
+      'update_available_body': 'الإصدار {version} جاهز للتثبيت.',
+      'update_required_title': 'التحديث مطلوب',
+      'update_required_body': 'هذا الإصدار لم يعد مدعومًا. حدّث إلى الإصدار {version} لمتابعة استخدام التطبيق.',
+      'update_later': 'لاحقًا',
+      'update_downloading': 'جارٍ تنزيل التحديث… {percent}%',
+      'update_failed': 'تعذّر تنزيل التحديث. تحقق من الاتصال وحاول مرة أخرى.',
+      'update_install_hint': 'سيطلب أندرويد التأكيد. في المرة الأولى، اسمح بالتثبيت من Enshaal Khata.',
+      'web_update_title': 'إصدار جديد متوفر',
+      'web_update_body': 'أعد التحميل لاستخدام أحدث إصدار.',
+      'reload': 'إعادة التحميل',
+      'ios_install_title': 'ثبّت التطبيق على iPhone',
+      'ios_install_body': 'في Safari اضغط مشاركة (داخل قائمة ⋯ في أجهزة iPhone الأحدث)، ثم اختر إضافة إلى الشاشة الرئيسية.',
+      'got_it': 'حسنًا',
+      'customer_required_for_credit': 'اختر عميلاً للبيع الآجل',
+      'pin_locked_wait':
+          'أرقام PIN خاطئة كثيرة. حاول مرة أخرى بعد {seconds} ثانية.',
+      'not_enough_cash': 'النقد المتوفر غير كافٍ',
+      'cash_will_go_negative':
+          'النقد المتوفر {balance}. دفع {amount} نقداً سيترك {after}. هل تريد التسجيل على أي حال؟',
+      'record_anyway': 'سجّل على أي حال',
+      'net_sales': 'صافي المبيعات',
+      'edit_customer': 'تعديل العميل',
+      'edit_supplier': 'تعديل المورد',
+      'delete_supplier': 'حذف المورد',
+      'delete_contact_confirm':
+          'حذف {name}؟ يُحفظ سجله ويمكنك استعادته لاحقاً.',
+      'settle_balance_before_delete':
+          'سوِّ الرصيد مع {name} قبل الحذف.',
+      'sync_before_edit':
+          'هذا الإدخال محفوظ على هذا الهاتف فقط. زامِن أولاً ثم عدّله.',
+      'archived': 'المحذوفة',
+      'restore': 'استعادة',
+      'show_deleted': 'عرض المحذوفة',
+      'restored': 'تمت الاستعادة',
+      'no_deleted_contacts': 'لا توجد جهات اتصال محذوفة. تظهر هنا أي جهة اتصال تحذفها ويمكن استعادتها.',
+      'syncing_before_sign_out': 'جارٍ حفظ تغييراتك على الخادم...',
+      'unsynced_changes_will_be_lost':
+          '{count} من التغييرات على هذا الجهاز لم تصل إلى الخادم. تسجيل الخروج يحذفها.',
+      'sign_out_anyway': 'تسجيل الخروج على أي حال',
+      'stock_value_at_cost': 'قيمة المخزون بسعر التكلفة',
+      'at_sale_price': 'بسعر البيع',
+      'expected_margin': 'الهامش المتوقع',
+      'staff_salaries': 'رواتب الموظفين',
+      'cash_sales': 'المبيعات النقدية',
+      'credit_sales': 'المبيعات الآجلة',
+      'discounts_given': 'الخصومات الممنوحة',
+      'tax_collected_not_income': 'الضريبة المحصلة (ليست دخلاً)',
+      'profit_needs_connection':
+          'يحتاج الربح إلى تكلفة البضاعة المباعة والرواتب، وتُحمّل عند الاتصال بالإنترنت.',
       'set': 'تعيين',
       'verify': 'تحقق',
       'language_updated': 'تم تحديث اللغة',
@@ -1780,21 +2166,12 @@ class AppLocalizations {
       'no_bank_accounts': 'لا توجد حسابات بنكية',
       'add_first_bank_account': 'أضف أول حساب بنكي لك',
       'no_devices': 'لا توجد أجهزة',
-      'pair_device_to_get_started': 'قم بإقران جهاز للبدء',
       'unknown_device': 'جهاز غير معروف',
+      'sign_in_to_add_device':
+          'سجّل الدخول ببريدك الإلكتروني على هاتف آخر لإضافته هنا.',
       'active': 'نشط',
       'inactive': 'غير نشط',
       'last_sync': 'آخر مزامنة',
-      'generate_qr': 'إنشاء QR',
-      'scan_qr': 'مسح QR',
-      'generate_pairing_qr_code': 'إنشاء رمز QR للإقران',
-      'generate_qr_description':
-          'قم بإنشاء رمز QR يمكن للأجهزة الأخرى مسحه لإقران هذا الحساب التجاري.',
-      'pairing_token': 'رمز الإقران',
-      'generate_qr_code': 'إنشاء رمز QR',
-      'use_mobile_app_to_scan': 'يرجى استخدام تطبيق الهاتف لمسح رموز QR',
-      'scan_qr_from_another_device': 'امسح رمز QR من جهاز آخر',
-      'point_camera_at_qr': 'وجّه الكاميرا إلى رمز QR المعروض على الجهاز الآخر',
       'no_categories_available': 'لا توجد فئات متاحة.',
       'no_expenses': 'لا توجد مصروفات',
       'start_tracking_expenses': 'ابدأ بتتبع مصروفات عملك',
@@ -1810,15 +2187,15 @@ class AppLocalizations {
       'no_staff_members': 'لا يوجد موظفون',
       'add_first_staff_member': 'أضف أول موظف لك',
       'staff_name': 'اسم الموظف',
-      'name_hint': 'جون دو',
+      'name_hint': 'الاسم الكامل',
       'role_optional': 'الدور (اختياري)',
       'role_hint': 'مدير، مندوب مبيعات، إلخ.',
       'phone_optional': 'الهاتف (اختياري)',
       'email': 'البريد الإلكتروني',
-      'email_hint': 'staff@example.com',
-      'address_hint': 'منزل رقم 123، شارع، مدينة',
-      'supplier_name_hint': 'موردو ABC',
-      'customer_name_hint': 'علي للتجارة',
+      'email_hint': 'البريد الإلكتروني',
+      'address_hint': 'الشارع، المنطقة، المدينة',
+      'supplier_name_hint': 'اسم المورد',
+      'customer_name_hint': 'اسم العميل',
       'sync_conflicts_detected': 'تم اكتشاف تعارضات المزامنة',
       'sync_conflicts_description':
           'يحتوي الخادم على إصدارات أحدث من هذه العناصر. اختر النسخة التي تريد الاحتفاظ بها لكل تعارض.',
@@ -1869,6 +2246,8 @@ class AppLocalizations {
       'unknown': 'غير معروف',
       'customer_credit': 'ائتمان العميل',
       'supplier_payment': 'دفعة المورد',
+      'customer_payment': 'دفعة العميل',
+      'salary': 'الراتب',
       'due_date': 'تاريخ الاستحقاق',
       'summary': 'ملخص',
       'stock_gone': 'المخزون المباع',
@@ -1887,7 +2266,6 @@ class AppLocalizations {
       'no_invoice_sales_in_range': 'لا توجد مبيعات فواتير في الفترة المحددة',
       'no_customer_sales_in_range': 'لا توجد مبيعات عملاء في الفترة المحددة',
       'period_label': 'الفترة: {period} ({days} أيام)',
-      'stock_left_value': 'قيمة المخزون المتبقي',
       'remaining_stock_snapshot': 'لقطة المخزون المتبقي',
       'left_qty': 'الكمية المتبقية',
       'qty_label': 'الكمية',
@@ -1896,31 +2274,24 @@ class AppLocalizations {
       'last_3_months': 'آخر 3 أشهر',
       'report_shared_successfully': 'تمت مشاركة التقرير بنجاح.',
       'report_ready_to_share': 'التقرير جاهز للمشاركة.',
-      'unable_to_share_report':
-          'تعذر مشاركة التقرير. يرجى المحاولة مرة أخرى.',
+      'unable_to_share_report': 'تعذر مشاركة التقرير. يرجى المحاولة مرة أخرى.',
       'unable_to_generate_report_pdf':
           'تعذر إنشاء التقرير. يرجى المحاولة مرة أخرى.',
-      'unable_to_load_pdf_friendly':
-          'تعذر تحميل PDF. يرجى المحاولة لاحقاً.',
+      'unable_to_load_pdf_friendly': 'تعذر تحميل PDF. يرجى المحاولة لاحقاً.',
       'page_x_of_y': 'صفحة {current} من {total}',
       'generated_by': 'تم الإنشاء بواسطة',
-      'failed_to_send_otp':
-          'تعذر إرسال رمز التحقق. يرجى المحاولة مرة أخرى.',
+      'failed_to_send_otp': 'تعذر إرسال رمز التحقق. يرجى المحاولة مرة أخرى.',
       'failed_to_verify_otp':
           'تعذر التحقق من الرمز. يرجى التحقق من الرمز والمحاولة مرة أخرى.',
       'failed_to_refresh_token':
           'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى.',
       'failed_to_set_pin': 'تعذر تعيين PIN. يرجى المحاولة مرة أخرى.',
-      'failed_to_verify_pin':
-          'تعذر التحقق من PIN. يرجى المحاولة مرة أخرى.',
+      'failed_to_verify_pin': 'تعذر التحقق من PIN. يرجى المحاولة مرة أخرى.',
       'failed_to_create_invoice':
           'تعذر إنشاء الفاتورة. يرجى المحاولة مرة أخرى.',
-      'failed_to_load_invoices':
-          'تعذر تحميل الفواتير. يرجى المحاولة مرة أخرى.',
-      'failed_to_download_pdf':
-          'تعذر تنزيل PDF. يرجى المحاولة مرة أخرى.',
-      'unexpected_error_occurred':
-          'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
+      'failed_to_load_invoices': 'تعذر تحميل الفواتير. يرجى المحاولة مرة أخرى.',
+      'failed_to_download_pdf': 'تعذر تنزيل PDF. يرجى المحاولة مرة أخرى.',
+      'unexpected_error_occurred': 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
       'invalid_phone_number': 'يرجى إدخال رقم هاتف صالح.',
       'invalid_otp_code':
           'الرمز غير صالح أو منتهي الصلاحية. يرجى المحاولة مرة أخرى.',
@@ -1987,8 +2358,17 @@ class AppLocalizations {
     },
   };
 
+  /// The keys that [languageCode] has its own text for.
+  @visibleForTesting
+  static Set<String> keysFor(String languageCode) =>
+      _localizedValues[languageCode]?.keys.toSet() ?? const {};
+
+  /// Falls back to English, so a string missing from one language never
+  /// shows its raw key.
   String translate(String key) {
-    return _localizedValues[locale.languageCode]?[key] ?? key;
+    return _localizedValues[locale.languageCode]?[key] ??
+        _localizedValues['en']![key] ??
+        key;
   }
 
   // Getters for common translations
@@ -2025,7 +2405,45 @@ class AppLocalizations {
   String get youGot => translate('you_got');
   String get youWillGet => translate('you_will_get');
   String get youWillGive => translate('you_will_give');
-  String get viewSettingsHint => translate('view_settings_hint');
+  String get settledUp => translate('settled_up');
+  String get thisDevice => translate('this_device');
+
+  /// A built-in role's display name; custom role names pass through.
+  String legacyRoleName(String role) => switch (role) {
+        'owner' => translate('role_owner'),
+        'manager' => translate('role_manager'),
+        'staff' => staff,
+        _ => role,
+      };
+  String get accessNone => translate('access_none');
+  String get accessView => translate('access_view');
+  String get accessEdit => translate('access_edit');
+  String get accessManage => translate('access_manage');
+  String get area => translate('area');
+  String get city => translate('city');
+  String get accessTitle => translate('access_title');
+  String get noPermissionSection => translate('no_permission_section');
+  String get noBackupsFound => translate('no_backups_found');
+  String get restoreBackup => translate('restore_backup');
+  String get restoreBackupConfirm => translate('restore_backup_confirm');
+  String get selectBackup => translate('select_backup');
+  String get restoreBackupSubtitle => translate('restore_backup_subtitle');
+  String get customerAccessRestricted => translate('customer_access_restricted');
+  String get supplierAccessRestricted => translate('supplier_access_restricted');
+  String get bankAccessRestricted => translate('bank_access_restricted');
+  String get settingPin => translate('setting_pin');
+  String get noModulesForRole => translate('no_modules_for_role');
+  String get teamAccess => translate('team_access');
+  String get noActiveStockAlerts => translate('no_active_stock_alerts');
+  String get stockAlerts => translate('stock_alerts');
+  String get stockAlertResolved => translate('stock_alert_resolved');
+  String get alerts => translate('alerts');
+  String get reminderSmsSent => translate('reminder_sms_sent');
+  String get phoneNumberMissing => translate('phone_number_missing');
+  String get unableToOpenWhatsapp => translate('unable_to_open_whatsapp');
+  String get sendSms => translate('send_sms');
+  String get deleteItemTitle => translate('delete_item_title');
+  String get editPayment => translate('edit_payment');
   String get deleteCustomer => translate('delete_customer');
   String get deleteCustomerConfirm => translate('delete_customer_confirm');
   String get deletingCustomer => translate('deleting_customer');
@@ -2088,6 +2506,18 @@ class AppLocalizations {
   String get addStockItem => translate('add_stock_item');
   String get stockItemCreatedSuccessfully =>
       translate('stock_item_created_successfully');
+  String get editStockItem => translate('edit_stock_item');
+  String get profileAndBusiness => translate('profile_and_business');
+  String get yourName => translate('your_name');
+  String get nameSaved => translate('name_saved');
+  String get notSet => translate('not_set');
+  String get businessDetails => translate('business_details');
+  String get businessDetailsSaved => translate('business_details_saved');
+  String get businessPhoneFixed => translate('business_phone_fixed');
+  String get timeZone => translate('time_zone');
+  String get timeZoneHelp => translate('time_zone_help');
+  String get stockItemUpdated => translate('stock_item_updated');
+  String get stockQuantityEditHint => translate('stock_quantity_edit_hint');
   String get itemName => translate('item_name');
   String get enterItemName => translate('enter_item_name');
   String get skuOptional => translate('sku_optional');
@@ -2234,6 +2664,7 @@ class AppLocalizations {
   String get pending => translate('pending');
   String get failed => translate('failed');
   String get offline => translate('offline');
+  String get online => translate('online');
   String get syncStatus => translate('sync_status');
   String get syncNow => translate('sync_now');
   String get retryFailed => translate('retry_failed');
@@ -2308,15 +2739,6 @@ class AppLocalizations {
       translate('device_revoked_successfully');
   String get failedToRevokeDevice => translate('failed_to_revoke_device');
   String get pairedDevices => translate('paired_devices');
-  String get pairDevice => translate('pair_device');
-  String get devicePairing => translate('device_pairing');
-  String get failedToGeneratePairingToken =>
-      translate('failed_to_generate_pairing_token');
-  String get devicePairedSuccessfully =>
-      translate('device_paired_successfully');
-  String get failedToPairDevice => translate('failed_to_pair_device');
-  String get qrScannerNotAvailableOnWeb =>
-      translate('qr_scanner_not_available_on_web');
   String get addExpense => translate('add_expense');
   String get expenseCreatedSuccessfully =>
       translate('expense_created_successfully');
@@ -2361,6 +2783,58 @@ class AppLocalizations {
   String get enableBiometricAuthentication =>
       translate('enable_biometric_authentication');
   String get setPin => translate('set_pin');
+  String get confirmPin => translate('confirm_pin');
+  String get pinsDoNotMatch => translate('pins_do_not_match');
+  String get incorrectPin => translate('incorrect_pin');
+  String get addBankAccountToPayByBank =>
+      translate('add_bank_account_to_pay_by_bank');
+  String get walkInCustomer => translate('walk_in_customer');
+  String get updateAvailableTitle => translate('update_available_title');
+  String get updateAvailableBody => translate('update_available_body');
+  String get updateRequiredTitle => translate('update_required_title');
+  String get updateRequiredBody => translate('update_required_body');
+  String get updateLater => translate('update_later');
+  String get updateDownloading => translate('update_downloading');
+  String get updateFailed => translate('update_failed');
+  String get updateInstallHint => translate('update_install_hint');
+  String get webUpdateTitle => translate('web_update_title');
+  String get webUpdateBody => translate('web_update_body');
+  String get reload => translate('reload');
+  String get iosInstallTitle => translate('ios_install_title');
+  String get iosInstallBody => translate('ios_install_body');
+  String get gotIt => translate('got_it');
+  String get customerRequiredForCredit =>
+      translate('customer_required_for_credit');
+  String get pinLockedWait => translate('pin_locked_wait');
+  String get notEnoughCash => translate('not_enough_cash');
+  String get cashWillGoNegative => translate('cash_will_go_negative');
+  String get recordAnyway => translate('record_anyway');
+  String get netSales => translate('net_sales');
+  String get editCustomer => translate('edit_customer');
+  String get editSupplier => translate('edit_supplier');
+  String get deleteSupplier => translate('delete_supplier');
+  String get deleteContactConfirm => translate('delete_contact_confirm');
+  String get settleBalanceBeforeDelete =>
+      translate('settle_balance_before_delete');
+  String get syncBeforeEdit => translate('sync_before_edit');
+  String get archived => translate('archived');
+  String get restore => translate('restore');
+  String get showDeleted => translate('show_deleted');
+  String get restored => translate('restored');
+  String get noDeletedContacts => translate('no_deleted_contacts');
+  String get syncingBeforeSignOut => translate('syncing_before_sign_out');
+  String get unsyncedChangesWillBeLost =>
+      translate('unsynced_changes_will_be_lost');
+  String get signOutAnyway => translate('sign_out_anyway');
+  String get stockValueAtCost => translate('stock_value_at_cost');
+  String get atSalePrice => translate('at_sale_price');
+  String get expectedMargin => translate('expected_margin');
+  String get staffSalaries => translate('staff_salaries');
+  String get cashSales => translate('cash_sales');
+  String get creditSales => translate('credit_sales');
+  String get discountsGiven => translate('discounts_given');
+  String get taxCollectedNotIncome => translate('tax_collected_not_income');
+  String get profitNeedsConnection => translate('profit_needs_connection');
   String get enterPin => translate('enter_pin');
   String get pinHint => translate('pin_hint');
   String get set => translate('set');
@@ -2416,21 +2890,11 @@ class AppLocalizations {
   String get noBankAccounts => translate('no_bank_accounts');
   String get addFirstBankAccount => translate('add_first_bank_account');
   String get noDevices => translate('no_devices');
-  String get pairDeviceToGetStarted => translate('pair_device_to_get_started');
   String get unknownDevice => translate('unknown_device');
+  String get signInToAddDevice => translate('sign_in_to_add_device');
   String get active => translate('active');
   String get inactive => translate('inactive');
   String get lastSync => translate('last_sync');
-  String get generateQr => translate('generate_qr');
-  String get scanQr => translate('scan_qr');
-  String get generatePairingQrCode => translate('generate_pairing_qr_code');
-  String get generateQrDescription => translate('generate_qr_description');
-  String get pairingToken => translate('pairing_token');
-  String get generateQrCode => translate('generate_qr_code');
-  String get useMobileAppToScan => translate('use_mobile_app_to_scan');
-  String get scanQrFromAnotherDevice =>
-      translate('scan_qr_from_another_device');
-  String get pointCameraAtQr => translate('point_camera_at_qr');
   String get noCategoriesAvailable => translate('no_categories_available');
   String get noExpenses => translate('no_expenses');
   String get startTrackingExpenses => translate('start_tracking_expenses');
@@ -2530,7 +2994,7 @@ class AppLocalizations {
   String get verifying => translate('verifying');
   String get enterLoginPin => translate('enter_login_pin');
   String get forgotPin => translate('forgot_pin');
-  String get resetPinFromSettings => translate('reset_pin_from_settings');
+  String get forgotPinMessage => translate('forgot_pin_message');
   String get useBiometric => translate('use_biometric');
   String get setUpDigiKhata => translate('set_up_digi_khata');
   String get finish => translate('finish');
@@ -2589,20 +3053,27 @@ class AppLocalizations {
   String periodLabel(String period, int days) => translate('period_label')
       .replaceFirst('{period}', period)
       .replaceFirst('{days}', '$days');
-  String get stockLeftValue => translate('stock_left_value');
   String get remainingStockSnapshot => translate('remaining_stock_snapshot');
   String get leftQty => translate('left_qty');
   String get qtyLabel => translate('qty_label');
   String get unknownCustomer => translate('unknown_customer');
   String get thisWeek => translate('this_week');
   String get last3Months => translate('last_3_months');
+  String get invoiceCreated => translate('invoice_created');
+  String get invoiceUpdated => translate('invoice_updated');
+  String get invoiceDeleted => translate('invoice_deleted');
+  String get paymentUpdated => translate('payment_updated');
+  String get paymentDeleted => translate('payment_deleted');
+  String get reminderCreated => translate('reminder_created');
+  String get backupShareSubject => translate('backup_share_subject');
   String get reportSharedSuccessfully =>
       translate('report_shared_successfully');
   String get reportReadyToShare => translate('report_ready_to_share');
   String get unableToShareReport => translate('unable_to_share_report');
   String get unableToGenerateReportPdf =>
       translate('unable_to_generate_report_pdf');
-  String get unableToLoadPdfFriendly => translate('unable_to_load_pdf_friendly');
+  String get unableToLoadPdfFriendly =>
+      translate('unable_to_load_pdf_friendly');
   String pageXOfY(int current, int total) => translate('page_x_of_y')
       .replaceFirst('{current}', '$current')
       .replaceFirst('{total}', '$total');

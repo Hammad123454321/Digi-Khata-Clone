@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DigiKhata Enterprise Admin Design System
+   Enshaal Khata Admin Design System
    ========================================================================== */
 
 :root {
@@ -171,6 +171,7 @@ code {
 input[type="text"],
 input[type="email"],
 input[type="password"],
+input[type="number"],
 select {
   width: 100%;
   padding: 10px 14px;
@@ -577,6 +578,10 @@ input:focus, select:focus {
   gap: 20px;
 }
 
+.panel-spaced {
+  margin-top: 20px;
+}
+
 .dashboard-panel {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -885,6 +890,21 @@ input:focus, select:focus {
 
 .blacklist-add-form input[type="text"] {
   flex-grow: 1;
+}
+
+.release-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.release-actions .btn {
+  text-decoration: none;
+}
+
+.blacklist-add-form input[type="number"] {
+  max-width: 200px;
 }
 
 /* ==========================================================================

@@ -28,19 +28,12 @@ class EmailService:
 
     async def send_otp(self, email: str, otp: str) -> bool:
         """Send OTP via email."""
-        if settings.ENVIRONMENT.lower() == "development" or settings.DEBUG:
-            logger.info(
-                "otp_bypassed_dev_mode",
-                email=email,
-                otp=otp,
-                message="OTP sending bypassed in development mode. Use this OTP to verify.",
-            )
-            print(f"\n{'='*60}")
-            print("🔐 DEVELOPMENT MODE: OTP BYPASSED")
-            print(f"📧 Email: {email}")
-            print(f"🔑 OTP: {otp}")
-            print(f"⏱️  Valid for: {settings.OTP_EXPIRE_MINUTES} minutes")
-            print(f"{'='*60}\n")
+        # Only a development server skips the email, and only there may the
+        # code reach the console. DEBUG alone must never do this: a production
+        # server with DEBUG on would otherwise print every sign-in code.
+        if settings.ENVIRONMENT.lower() == "development":
+            logger.info("otp_bypassed_dev_mode", email=email)
+            print(f"DEVELOPMENT MODE: OTP for {email} is {otp}", flush=True)
             return True
 
         subject = "Your Enshaal Khata verification code"
@@ -66,7 +59,7 @@ class EmailService:
             return True
         except Exception as e:
             logger.error("email_send_failed", email=email, error=str(e), exc_info=True)
-            raise BusinessLogicError(f"Failed to send OTP email: {str(e)}")
+            raise BusinessLogicError("Failed to send the verification email. Please try again.")
 
     def _send(self, to_email: str, subject: str, text_body: str, html_body: str) -> None:
         if not self.username or not self.password:

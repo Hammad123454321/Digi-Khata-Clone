@@ -45,7 +45,6 @@ class AddStaffSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
     final mediaQuery = MediaQuery.of(context);
     return SafeArea(
       child: AnimatedPadding(
@@ -63,15 +62,6 @@ class AddStaffSheet extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(

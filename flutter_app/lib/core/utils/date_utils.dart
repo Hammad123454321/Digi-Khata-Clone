@@ -29,4 +29,14 @@ class AppDateUtils {
     final normalized = normalizeToStartOfDay(date);
     return normalized.toIso8601String();
   }
+
+  /// Format the last instant of [date]'s day for an inclusive `end_date`.
+  /// The API filters with `date <= end_date`, so start of day would drop
+  /// every entry made on the last day of the range.
+  static String formatEndOfDayForApi(DateTime date) {
+    return normalizeToStartOfDay(date)
+        .add(const Duration(days: 1))
+        .subtract(const Duration(milliseconds: 1))
+        .toIso8601String();
+  }
 }

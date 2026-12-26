@@ -1,22 +1,36 @@
 """Tests for Admin Dashboard API, Authentication, Analytics, and Revocation."""
 import pytest
+from datetime import datetime, timezone
+from decimal import Decimal
 from httpx import AsyncClient
 from beanie import init_beanie
 from motor.motor_asyncio import AsyncIOMotorClient
 
 from app.main import app
 from app.core.config import get_settings
+from app.core.security import get_password_hash
 from app.core.database import init_db
 from app.models import __all__ as models_list
 from app.models.user import User, UserMembership, UserRoleEnum
 from app.models.business import Business
 from app.models.device import Device
 from app.models.customer import Customer
+from app.models.invoice import Invoice, InvoiceItem, InvoiceType
 from app.models.cash import CashTransaction
 from app.models.admin import RevokedEmail, AdminAuditLog
 from app.services.admin import admin_service
 
 settings = get_settings()
+
+TEST_ADMIN_PASSWORD = "Test-Admin-Pass-2026"
+_TEST_ADMIN_HASH = get_password_hash(TEST_ADMIN_PASSWORD)
+
+
+@pytest.fixture(autouse=True)
+def admin_credentials(monkeypatch):
+    """Admin login reads a configured hash; there is no built-in password."""
+    monkeypatch.setattr(settings, "ADMIN_PASSWORD_HASH", _TEST_ADMIN_HASH)
+    monkeypatch.setattr(settings, "ADMIN_PASSWORD_PLAIN", "")
 
 
 @pytest.fixture(autouse=True)
@@ -54,7 +68,7 @@ async def admin_token():
     """Fixture providing valid admin access token."""
     res = await admin_service.authenticate_admin(
         username=settings.ADMIN_USERNAME,
-        password="Admin@DigiKhata2026!",
+        password=TEST_ADMIN_PASSWORD,
     )
     return res["access_token"]
 
@@ -68,7 +82,7 @@ async def test_admin_login_success(async_client: AsyncClient):
     """Test admin login with valid credentials."""
     response = await async_client.post(
         "/api/v1/admin/auth/login",
-        json={"username": "admin", "password": "Admin@DigiKhata2026!"},
+        json={"username": "admin", "password": TEST_ADMIN_PASSWORD},
     )
     assert response.status_code == 200
     data = response.json()
@@ -93,7 +107,7 @@ async def test_admin_login_invalid_username(async_client: AsyncClient):
     """Test admin login with unknown username."""
     response = await async_client.post(
         "/api/v1/admin/auth/login",
-        json={"username": "unknown_user", "password": "Admin@DigiKhata2026!"},
+        json={"username": "unknown_user", "password": TEST_ADMIN_PASSWORD},
     )
     assert response.status_code == 401
 
@@ -251,6 +265,26 @@ async def test_delete_user_cascades_everywhere_from_db(async_client: AsyncClient
     )
     await customer.insert()
 
+    # 5b. Create Invoice with a line item (InvoiceItem has no business_id)
+    invoice = Invoice(
+        business_id=biz.id,
+        customer_id=customer.id,
+        invoice_number="CASCADE-INV-0001",
+        invoice_type=InvoiceType.CASH,
+        date=datetime.now(timezone.utc),
+        subtotal=Decimal("100.00"),
+        total_amount=Decimal("100.00"),
+    )
+    await invoice.insert()
+    invoice_item = InvoiceItem(
+        invoice_id=invoice.id,
+        item_name="Cascade Item",
+        quantity=Decimal("1"),
+        unit_price=Decimal("100.00"),
+        total_price=Decimal("100.00"),
+    )
+    await invoice_item.insert()
+
     # 6. Delete user via admin API (hard_delete defaults to true)
     headers = {"Authorization": f"Bearer {admin_token}"}
     res = await async_client.delete(f"/api/v1/admin/users/{str(owner.id)}", headers=headers)
@@ -267,6 +301,8 @@ async def test_delete_user_cascades_everywhere_from_db(async_client: AsyncClient
     assert await Device.find(Device.user_id == owner.id).count() == 0
     assert await Device.find(Device.business_id == biz.id).count() == 0
     assert await Customer.find(Customer.business_id == biz.id).count() == 0
+    assert await Invoice.find(Invoice.business_id == biz.id).count() == 0
+    assert await InvoiceItem.find(InvoiceItem.invoice_id == invoice.id).count() == 0
 
 
 # ---------------------------------------------------------------------------
@@ -365,3 +401,19 @@ async def test_phone_only_user_with_null_email(async_client: AsyncClient, admin_
     # Clean up
     await phone_user.delete()
 
+
+
+@pytest.mark.asyncio
+async def test_encryption_status_is_admin_only(async_client: AsyncClient, admin_token, auth_headers):
+    """Key status lives in the admin console, not in the business API."""
+    assert (await async_client.get("/api/v1/key-rotation/status", headers=auth_headers)).status_code == 404
+    assert (await async_client.get("/api/v1/admin/system/encryption", headers=auth_headers)).status_code in (401, 403)
+
+    response = await async_client.get(
+        "/api/v1/admin/system/encryption",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["in_place_rotation_available"] is False
+    assert set(body) >= {"encryption_enabled", "key_configured", "key_valid", "key_is_public_example"}

@@ -1,17 +1,19 @@
 """Bank account and transaction models."""
 from datetime import datetime, timezone
-from typing import Optional
+from typing import ClassVar, Optional
 import enum
 from decimal import Decimal
 from pydantic import Field
 from beanie import Indexed, PydanticObjectId
 
-from app.models.base import BaseModel
+from app.models.base import BaseModel, SyncTracked
 from app.core.security import encrypt_data, decrypt_data
 
 
-class BankAccount(BaseModel):
+class BankAccount(SyncTracked, BaseModel):
     """Bank account model."""
+
+    sync_entity: ClassVar[str] = "bank_account"
 
     business_id: Indexed(PydanticObjectId, )
     bank_name: str
@@ -61,8 +63,10 @@ class BankTransactionType(str, enum.Enum):
     TRANSFER = "transfer"
 
 
-class BankTransaction(BaseModel):
+class BankTransaction(SyncTracked, BaseModel):
     """Bank transaction model (ledger-style)."""
+
+    sync_entity: ClassVar[str] = "bank_transaction"
 
     business_id: Indexed(PydanticObjectId, )
     bank_account_id: Indexed(PydanticObjectId, )
@@ -86,8 +90,10 @@ class BankTransaction(BaseModel):
         ]
 
 
-class CashBankTransfer(BaseModel):
+class CashBankTransfer(SyncTracked, BaseModel):
     """Cash to Bank or Bank to Cash transfer model."""
+
+    sync_entity: ClassVar[str] = "cash_bank_transfer"
 
     business_id: Indexed(PydanticObjectId, )
     transfer_type: Indexed(str, )  # cash_to_bank, bank_to_cash

@@ -1,8 +1,7 @@
 """Sync change log model for multi-device synchronization."""
-from datetime import datetime, timezone
-from typing import Optional, Any
+from datetime import datetime
+from typing import Optional
 import enum
-from pydantic import Field
 from beanie import Indexed, PydanticObjectId
 
 from app.models.base import BaseModel
@@ -24,9 +23,7 @@ class SyncChangeLog(BaseModel):
     entity_type: Indexed(str, )  # cash_transaction, item, invoice, customer, etc.
     entity_id: Indexed(PydanticObjectId, )
     action: SyncAction
-    data: Optional[dict[str, Any]] = None  # Snapshot of entity data at time of change
     sync_timestamp: Indexed(datetime, )  # When change occurred
-    synced_devices: Optional[list[str]] = None  # List of device_ids that have synced this change
 
     class Settings:
         name = "sync_change_logs"

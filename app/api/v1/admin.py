@@ -1,16 +1,20 @@
 """Admin API endpoints for analytics, user/owner management, and email revocation."""
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, Request, HTTPException
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.schemas.admin import (
     AdminLoginRequest,
     AdminLoginResponse,
     AdminRevokeEmailRequest,
     AdminToggleStatusRequest,
-    AdminDeleteUserRequest,
+    AdminMinBuildRequest,
 )
 from app.services.admin import admin_service
+from app.services import app_release
+from app.models.admin import AdminAuditLog
+from app.services.key_rotation import key_rotation_service
 from app.api.admin_deps import get_current_admin
+from app.core.rate_limit import ip_rate_limit
 
 router = APIRouter(prefix="/admin", tags=["Admin Portal"])
 
@@ -19,7 +23,11 @@ router = APIRouter(prefix="/admin", tags=["Admin Portal"])
 # Auth Endpoints
 # ---------------------------------------------------------------------------
 
-@router.post("/auth/login", response_model=AdminLoginResponse)
+@router.post(
+    "/auth/login",
+    response_model=AdminLoginResponse,
+    dependencies=[Depends(ip_rate_limit("admin_login", 20))],
+)
 async def admin_login(data: AdminLoginRequest, request: Request):
     """Authenticate administrator and receive Admin JWT."""
     forwarded = request.headers.get("X-Forwarded-For")
@@ -49,6 +57,12 @@ async def admin_me(admin_info: dict = Depends(get_current_admin)):
 async def get_analytics_overview(admin_info: dict = Depends(get_current_admin)):
     """Retrieve platform-wide analytics overview and metrics."""
     return await admin_service.get_analytics_overview()
+
+
+@router.get("/system/encryption")
+async def get_encryption_status(admin_info: dict = Depends(get_current_admin)):
+    """State of the data encryption key."""
+    return await key_rotation_service.get_rotation_status()
 
 
 # ---------------------------------------------------------------------------
@@ -167,3 +181,34 @@ async def get_audit_logs(
 ):
     """Retrieve administrative action audit trail."""
     return await admin_service.get_audit_logs(page=page, limit=limit)
+
+
+# ---------------------------------------------------------------------------
+# App Releases
+# ---------------------------------------------------------------------------
+
+@router.get("/app-releases/{platform}")
+async def get_app_releases(platform: str, admin_info: dict = Depends(get_current_admin)):
+    """Latest build, minimum build and recent history."""
+    info = await app_release.version_info(platform)
+    info["history"] = await app_release.history(platform)
+    return info
+
+
+@router.put("/app-releases/{platform}/minimum")
+async def set_app_minimum_build(
+    platform: str,
+    data: AdminMinBuildRequest,
+    admin_info: dict = Depends(get_current_admin),
+):
+    """Builds older than this must update before they can be used."""
+    previous = await app_release.min_build_number(platform)
+    value = await app_release.set_min_build_number(platform, data.min_build_number)
+    await AdminAuditLog(
+        action="set_min_app_build",
+        admin_username=admin_info.get("username", "admin"),
+        target_id=platform,
+        ip_address=admin_info.get("ip_address"),
+        details={"from": previous, "to": value},
+    ).insert()
+    return {"platform": platform, "min_build_number": value}

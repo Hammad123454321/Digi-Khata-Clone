@@ -10,6 +10,7 @@ class StockItemModel extends Equatable {
     required this.unit,
     required this.currentStock,
     this.description,
+    this.minStockThreshold,
     this.isActive,
     this.createdAt,
     this.updatedAt,
@@ -22,6 +23,10 @@ class StockItemModel extends Equatable {
   final String unit;
   final String currentStock;
   final String? description;
+
+  /// The item's own low-stock level; null when it uses the default or when
+  /// the item came from the local database, which does not store it.
+  final String? minStockThreshold;
   final bool? isActive;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -35,6 +40,7 @@ class StockItemModel extends Equatable {
       unit: json['unit'] as String,
       currentStock: json['current_stock'] as String,
       description: json['description'] as String?,
+      minStockThreshold: json['min_stock_threshold']?.toString(),
       isActive: json['is_active'] as bool?,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
@@ -64,6 +70,7 @@ class StockItemModel extends Equatable {
         unit,
         currentStock,
         description,
+        minStockThreshold,
         isActive,
         createdAt,
         updatedAt,

@@ -117,11 +117,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
       case _ReportPreset.today:
         return loc.filterToday;
       case _ReportPreset.thisWeek:
-        return 'This Week';
+        return loc.thisWeek;
       case _ReportPreset.thisMonth:
         return loc.filterThisMonth;
       case _ReportPreset.last3Months:
-        return 'Last 3 Months';
+        return loc.last3Months;
       case _ReportPreset.custom:
         return loc.dateRange;
     }
@@ -244,7 +244,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
       appBar: AppBar(
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
-        titleSpacing: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

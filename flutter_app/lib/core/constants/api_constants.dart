@@ -21,6 +21,8 @@ class ApiConstants {
   static const String headerAuthorization = 'Authorization';
   static const String headerBusinessId = 'X-Business-Id';
   static const String headerDeviceId = 'X-Device-Id';
+  static const String headerDeviceName = 'X-Device-Name';
+  static const String headerDeviceType = 'X-Device-Type';
 
   // Content types
   static const String applicationJson = 'application/json';
@@ -32,6 +34,7 @@ class ApiConstants {
   static const String logout = '/auth/logout';
   static const String setPin = '/auth/set-pin';
   static const String verifyPin = '/auth/verify-pin';
+  static const String updateMyName = '/auth/me/name';
 
   // Businesses
   static const String businesses = '/businesses';
@@ -77,12 +80,10 @@ class ApiConstants {
 
   // Devices
   static const String devices = '/devices';
-  static const String devicePairingToken = '/devices/pairing-token';
   static const String devicePair = '/devices/pair';
 
   // Sync
   static const String syncPull = '/sync/pull';
-  static const String syncPush = '/sync/push';
   static const String syncStatus = '/sync/status';
 
   // Reminders

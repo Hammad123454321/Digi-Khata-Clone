@@ -7,6 +7,7 @@ import '../../core/utils/result.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/database/app_database.dart';
 import '../../core/sync/sync_queue.dart';
+import '../../core/utils/date_utils.dart';
 import '../../shared/models/expense_model.dart';
 
 /// Expense Repository
@@ -95,12 +96,14 @@ class ExpenseRepository {
     required DateTime date,
     required String paymentMode,
     String? description,
+    String? bankAccountId,
   }) async {
     final payload = <String, dynamic>{
       'category_id': categoryId,
       'amount': amount,
       'date': date.toIso8601String(),
       'payment_mode': paymentMode,
+      if (bankAccountId != null) 'bank_account_id': bankAccountId,
       if (description != null) 'description': description,
     };
     try {
@@ -157,7 +160,7 @@ class ExpenseRepository {
         queryParams['start_date'] = startDate.toIso8601String();
       }
       if (endDate != null) {
-        queryParams['end_date'] = endDate.toIso8601String();
+        queryParams['end_date'] = AppDateUtils.formatEndOfDayForApi(endDate);
       }
       if (categoryId != null) {
         queryParams['category_id'] = categoryId;
@@ -199,7 +202,7 @@ class ExpenseRepository {
         '${ApiConstants.expenses}/summary',
         data: {
           'start_date': startDate.toIso8601String(),
-          'end_date': endDate.toIso8601String(),
+          'end_date': AppDateUtils.formatEndOfDayForApi(endDate),
         },
       );
 

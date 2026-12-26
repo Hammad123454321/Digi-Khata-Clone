@@ -37,5 +37,6 @@ class StaffSalaryCreate(BaseModel):
     amount: Decimal = Field(..., gt=0)
     date: datetime
     payment_mode: str = Field(..., pattern="^(cash|bank)$")
+    bank_account_id: Optional[str] = Field(None, description="Required when payment_mode is bank")
     remarks: Optional[str] = None
 

@@ -75,6 +75,7 @@ class ExpenseBloc extends Bloc<ExpenseEvent, ExpenseState> {
       amount: event.amount,
       date: event.date,
       paymentMode: event.paymentMode,
+      bankAccountId: event.bankAccountId,
       description: event.description,
     );
 

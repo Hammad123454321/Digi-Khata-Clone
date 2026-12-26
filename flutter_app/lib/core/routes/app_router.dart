@@ -247,13 +247,13 @@ class _AccessDeniedScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Access'),
+        title: Text(AppLocalizations.of(context)!.accessTitle),
       ),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            'You do not have permission to open this section.',
+            AppLocalizations.of(context)!.noPermissionSection,
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium,
           ),

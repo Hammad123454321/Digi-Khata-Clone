@@ -1,12 +1,12 @@
 """Item and inventory models."""
 from datetime import datetime, timezone
-from typing import Optional
+from typing import ClassVar, Optional
 import enum
 from decimal import Decimal
 from pydantic import Field
 from beanie import Indexed, PydanticObjectId
 
-from app.models.base import BaseModel
+from app.models.base import BaseModel, SyncTracked
 
 
 class ItemUnit(str, enum.Enum):
@@ -20,8 +20,10 @@ class ItemUnit(str, enum.Enum):
     PACK = "pack"
 
 
-class Item(BaseModel):
+class Item(SyncTracked, BaseModel):
     """Item/Product model."""
+
+    sync_entity: ClassVar[str] = "item"
 
     business_id: Indexed(PydanticObjectId, )
     name: Indexed(str, )
@@ -61,8 +63,10 @@ class InventoryTransactionType(str, enum.Enum):
     ADJUSTMENT = "adjustment"
 
 
-class InventoryTransaction(BaseModel):
+class InventoryTransaction(SyncTracked, BaseModel):
     """Inventory transaction model (ledger-style)."""
+
+    sync_entity: ClassVar[str] = "inventory_transaction"
 
     business_id: Indexed(PydanticObjectId, )
     item_id: Indexed(PydanticObjectId, )

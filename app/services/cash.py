@@ -8,6 +8,7 @@ from app.core.exceptions import NotFoundError, BusinessLogicError, ValidationErr
 from app.core.validators import validate_positive_amount
 from app.models.cash import CashTransaction, CashBalance, CashTransactionType
 from app.core.logging import get_logger
+from app.core.transactions import transactional
 
 logger = get_logger(__name__)
 
@@ -16,6 +17,7 @@ class CashService:
     """Cash management service."""
 
     @staticmethod
+    @transactional
     async def create_transaction(
         business_id: str,
         transaction_type: str,

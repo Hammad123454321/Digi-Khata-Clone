@@ -54,7 +54,6 @@ faker==22.0.0
 mongomock==4.1.2  # For in-memory MongoDB testing
 
 # Rate Limiting
-slowapi==0.1.9
 
 # Task Scheduling
 apscheduler==3.10.4

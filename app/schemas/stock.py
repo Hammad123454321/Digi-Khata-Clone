@@ -13,6 +13,7 @@ class ItemCreate(BaseModel):
     sale_price: Decimal = Field(..., ge=0)
     unit: str = Field(default="pcs", pattern="^(pcs|kg|liter|meter|box|pack)$")
     opening_stock: Decimal = Field(default=Decimal("0.000"), ge=0)
+    min_stock_threshold: Optional[Decimal] = Field(None, ge=0)
     description: Optional[str] = None
 
     @model_validator(mode='before')
@@ -42,6 +43,7 @@ class ItemUpdate(BaseModel):
     purchase_price: Optional[Decimal] = Field(None, ge=0)
     sale_price: Optional[Decimal] = Field(None, ge=0)
     unit: Optional[str] = Field(None, pattern="^(pcs|kg|liter|meter|box|pack)$")
+    min_stock_threshold: Optional[Decimal] = Field(None, ge=0)
     description: Optional[str] = None
     is_active: Optional[bool] = None
 
@@ -56,6 +58,7 @@ class ItemResponse(BaseModel):
     unit: str
     opening_stock: Decimal
     current_stock: Decimal
+    min_stock_threshold: Optional[Decimal] = None
     is_active: bool
     description: Optional[str]
 

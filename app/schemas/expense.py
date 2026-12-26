@@ -31,6 +31,7 @@ class ExpenseCreate(BaseModel):
     amount: Decimal = Field(..., gt=0)
     date: datetime
     payment_mode: str = Field(..., pattern="^(cash|bank)$")
+    bank_account_id: Optional[str] = Field(None, description="Required when payment_mode is bank")
     description: Optional[str] = None
 
 
@@ -42,6 +43,7 @@ class ExpenseResponse(BaseModel):
     amount: Decimal
     date: datetime
     payment_mode: str
+    bank_account_id: Optional[str] = None
     description: Optional[str]
     created_at: datetime
 

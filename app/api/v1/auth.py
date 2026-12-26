@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from starlette.requests import Request
 
 from app.core.exceptions import AuthenticationError
+from app.core.rate_limit import ip_rate_limit
 from app.core.translations import translate, get_user_language
 from app.schemas.auth import (
     OTPRequest,
@@ -12,6 +13,7 @@ from app.schemas.auth import (
     PINSet,
     PINVerify,
     TokenResponse,
+    NameUpdate,
 )
 from app.services.auth import auth_service
 from app.api.dependencies import (
@@ -21,25 +23,26 @@ from app.api.dependencies import (
 )
 from app.models.user import User
 from app.models.user import UserMembership
+from app.models.business import Business
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-@router.post("/request-otp", response_model=dict)
+@router.post("/request-otp", response_model=dict, dependencies=[Depends(ip_rate_limit("auth_request_otp", 60))])
 async def request_otp(data: OTPRequest, request: Request):
     """Request OTP for email address."""
     language = get_user_language(request=request)
     return await auth_service.request_otp(data.email, language=language)
 
 
-@router.post("/verify-otp", response_model=TokenResponse)
+@router.post("/verify-otp", response_model=TokenResponse, dependencies=[Depends(ip_rate_limit("auth_verify_otp", 120))])
 async def verify_otp(data: OTPVerify, request: Request):
     """Verify OTP and get access token."""
     language = get_user_language(request=request)
     return await auth_service.verify_otp(data.email, data.otp, data.device_id, data.device_name, language=language)
 
 
-@router.post("/refresh", response_model=dict)
+@router.post("/refresh", response_model=dict, dependencies=[Depends(ip_rate_limit("auth_refresh", 600))])
 async def refresh_token(data: TokenRefresh):
     """Refresh access token."""
     return await auth_service.refresh_access_token(
@@ -73,7 +76,7 @@ async def verify_pin(
 ):
     """Verify PIN for user."""
     language = get_user_language(user=current_user)
-    is_valid = await auth_service.verify_pin(str(current_user.id), data.pin)
+    is_valid = await auth_service.verify_pin(str(current_user.id), data.pin, language)
     if not is_valid:
         raise AuthenticationError(translate("invalid_pin", language))
     return {"valid": True}
@@ -97,6 +100,21 @@ async def update_language(
     await current_user.save()
 
     return {"language_preference": current_user.language_preference}
+
+
+@router.patch("/me/name", response_model=dict)
+async def update_name(
+    data: NameUpdate,
+    current_user: User = Depends(get_current_user),
+):
+    """Change the user's name; businesses they own show it as the owner."""
+    name = data.name.strip()
+    current_user.name = name
+    await current_user.save()
+    await Business.find(Business.owner_user_id == current_user.id).update(
+        {"$set": {"owner_name": name}}
+    )
+    return {"name": name}
 
 
 @router.get("/me/permissions", response_model=dict)

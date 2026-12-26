@@ -7,6 +7,7 @@ from beanie import PydanticObjectId
 from app.core.exceptions import NotFoundError, BusinessLogicError, ValidationError
 from app.models.item import Item, InventoryTransaction, InventoryTransactionType, LowStockAlert, ItemUnit
 from app.core.logging import get_logger
+from app.core.transactions import transactional
 
 logger = get_logger(__name__)
 
@@ -15,6 +16,7 @@ class StockService:
     """Stock management service."""
 
     @staticmethod
+    @transactional
     async def create_item(
         business_id: str,
         name: str,
@@ -23,6 +25,7 @@ class StockService:
         unit: str,
         opening_stock: Decimal = Decimal("0.000"),
         description: Optional[str] = None,
+        min_stock_threshold: Optional[Decimal] = None,
     ) -> Item:
         """Create a new item."""
         try:
@@ -42,14 +45,17 @@ class StockService:
             opening_stock=opening_stock,
             current_stock=opening_stock,
             description=description,
+            min_stock_threshold=min_stock_threshold,
             is_active=True,
         )
         await item.insert()
+        await StockService.refresh_low_stock_alert(item)
 
         logger.info("item_created", business_id=business_id, item_id=str(item.id), name=name)
         return item
 
     @staticmethod
+    @transactional
     async def update_item(
         item_id: str,
         business_id: str,
@@ -59,8 +65,14 @@ class StockService:
         unit: Optional[str] = None,
         description: Optional[str] = None,
         is_active: Optional[bool] = None,
+        min_stock_threshold: Optional[Decimal] = None,
+        clear_min_stock_threshold: bool = False,
     ) -> Item:
-        """Update an item."""
+        """Update an item.
+
+        ``None`` leaves a field as it is. ``clear_min_stock_threshold`` removes
+        the item's own threshold so the default low-stock level applies again.
+        """
         try:
             item_obj_id = PydanticObjectId(item_id)
             business_obj_id = PydanticObjectId(business_id)
@@ -87,8 +99,13 @@ class StockService:
             item.description = description
         if is_active is not None:
             item.is_active = is_active
+        if clear_min_stock_threshold:
+            item.min_stock_threshold = None
+        elif min_stock_threshold is not None:
+            item.min_stock_threshold = min_stock_threshold
 
         await item.save()
+        await StockService.refresh_low_stock_alert(item)
 
         logger.info("item_updated", business_id=business_id, item_id=item_id)
         return item
@@ -135,7 +152,7 @@ class StockService:
             query = query.find(Item.is_active == is_active)
         if search:
             import re
-            search_regex = re.compile(search, re.IGNORECASE)
+            search_regex = re.compile(re.escape(search), re.IGNORECASE)
             query = query.find(
                 (Item.name == search_regex)
             )
@@ -144,6 +161,7 @@ class StockService:
         return items
 
     @staticmethod
+    @transactional
     async def create_inventory_transaction(
         business_id: str,
         item_id: str,
@@ -222,6 +240,7 @@ class StockService:
 
         item.current_stock = new_stock
         await item.save()
+        await StockService.refresh_low_stock_alert(item)
 
         logger.info(
             "inventory_transaction_created",
@@ -234,40 +253,41 @@ class StockService:
         return transaction
 
     @staticmethod
-    async def _create_low_stock_alert(
-        business_id: str,
-        item_id: str,
-        current_stock: Decimal,
-        threshold: Decimal,
-    ) -> None:
-        """Create or update low stock alert."""
-        try:
-            business_obj_id = PydanticObjectId(business_id)
-            item_obj_id = PydanticObjectId(item_id)
-        except (ValueError, TypeError):
-            return
+    async def refresh_low_stock_alert(item: Item) -> None:
+        """Open, update or auto-resolve the item's low-stock alert.
 
-        # Check if unresolved alert exists
+        The item's ``min_stock_threshold`` is used when set; otherwise an alert is
+        raised only when the item runs out of stock.
+        """
+        threshold = (
+            item.min_stock_threshold
+            if item.min_stock_threshold is not None
+            else Decimal("0")
+        )
         alert = await LowStockAlert.find_one(
-            LowStockAlert.business_id == business_obj_id,
-            LowStockAlert.item_id == item_obj_id,
+            LowStockAlert.business_id == item.business_id,
+            LowStockAlert.item_id == item.id,
             LowStockAlert.is_resolved == False,
         )
 
-        if alert:
-            # Update existing alert
-            alert.current_stock = current_stock
+        if item.is_active and item.current_stock <= threshold:
+            if alert:
+                alert.current_stock = item.current_stock
+                alert.threshold = threshold
+                await alert.save()
+            else:
+                await LowStockAlert(
+                    business_id=item.business_id,
+                    item_id=item.id,
+                    current_stock=item.current_stock,
+                    threshold=threshold,
+                    is_resolved=False,
+                ).insert()
+        elif alert:
+            alert.current_stock = item.current_stock
+            alert.is_resolved = True
+            alert.resolved_at = datetime.now(timezone.utc)
             await alert.save()
-        else:
-            # Create new alert
-            alert = LowStockAlert(
-                business_id=business_obj_id,
-                item_id=item_obj_id,
-                current_stock=current_stock,
-                threshold=threshold,
-                is_resolved=False,
-            )
-            await alert.insert()
 
     @staticmethod
     async def list_low_stock_alerts(

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../../../shared/widgets/cash_shortfall_dialog.dart';
 import '../../../shared/utils/validators.dart' show AppValidators;
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -37,7 +38,6 @@ class AddCashTransactionSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
 
     return SafeArea(
       child: Padding(
@@ -50,15 +50,6 @@ class AddCashTransactionSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
@@ -141,6 +132,10 @@ class _CashTransactionFormState extends State<_CashTransactionForm> {
 
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
+      if (_selectedType == 'cash_out') {
+        final amount = double.tryParse(_amountController.text.trim()) ?? 0;
+        if (!await confirmCashPayout(context, amount) || !mounted) return;
+      }
       setState(() => _isLoading = true);
 
       context.read<CashBloc>().add(

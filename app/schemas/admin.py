@@ -33,3 +33,8 @@ class AdminDeleteUserRequest(BaseModel):
     """Request to delete user or business owner."""
     hard_delete: bool = Field(default=False, description="If True, purges documents permanently")
     confirmation_code: Optional[str] = Field(default=None, description="Safety confirmation code e.g. CONFIRM")
+
+
+class AdminMinBuildRequest(BaseModel):
+    """Oldest app build that may still be used."""
+    min_build_number: int = Field(..., ge=0)

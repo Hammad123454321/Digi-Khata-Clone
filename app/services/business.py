@@ -1,11 +1,14 @@
 """Business service."""
 from typing import Optional
 from beanie import PydanticObjectId
+from pymongo.errors import DuplicateKeyError
 
 from app.core.exceptions import NotFoundError, ConflictError, ValidationError
 from app.models.business import Business, BusinessTypeEnum
 from app.models.user import User, UserMembership, UserRoleEnum
 from app.core.logging import get_logger
+from app.core.timezones import DEFAULT_TIMEZONE
+from app.core.transactions import transactional
 
 logger = get_logger(__name__)
 
@@ -14,6 +17,7 @@ class BusinessService:
     """Business management service."""
 
     @staticmethod
+    @transactional
     async def create_business(
         name: str,
         user_id: str,  # ObjectId string
@@ -28,18 +32,30 @@ class BusinessService:
         max_devices: int = 3,
         business_type: BusinessTypeEnum = BusinessTypeEnum.OTHER,
         custom_business_type: Optional[str] = None,
+        timezone: str = DEFAULT_TIMEZONE,
     ) -> Business:
         """Create a new business and add user as owner."""
-        # Check if phone already exists
-        if phone:
-            existing = await Business.find_one(Business.phone == phone)
-            if existing:
-                raise ConflictError("Business with this phone number already exists")
+        try:
+            user_obj_id = PydanticObjectId(user_id)
+        except (ValueError, TypeError):
+            logger.error("invalid_user_id", user_id=user_id)
+            raise ValidationError(
+                "Invalid user ID format",
+                {"user_id": [f"'{user_id}' is not a valid ObjectId"]},
+            )
 
-        # Create business
+        if phone:
+            existing = await Business.find_one(
+                Business.owner_user_id == user_obj_id,
+                Business.phone == phone,
+            )
+            if existing:
+                raise ConflictError("You already have a business with this phone number")
+
         business = Business(
             name=name,
             phone=phone,
+            owner_user_id=user_obj_id,
             owner_name=owner_name,
             address=address,
             area=area,
@@ -50,27 +66,29 @@ class BusinessService:
             is_active=True,
             business_type=business_type,
             custom_business_type=custom_business_type,
+            timezone=timezone,
         )
         if email:
             business.set_email(email)
-        await business.insert()
-
-        # Add user as owner
         try:
-            user_obj_id = PydanticObjectId(user_id)
-            membership = UserMembership(
-                user_id=user_obj_id,
-                business_id=business.id,
-                role=UserRoleEnum.OWNER,
-                is_active=True,
-            )
-            await membership.insert()
-        except (ValueError, TypeError) as e:
-            logger.error("invalid_user_id", user_id=user_id, error=str(e))
-            raise ValidationError(
-                "Invalid user ID format",
-                {"user_id": [f"'{user_id}' is not a valid ObjectId"]},
-            )
+            await business.insert()
+        except DuplicateKeyError:
+            # Two requests raced past the check above; the unique index won.
+            raise ConflictError("You already have a business with this phone number")
+
+        await UserMembership(
+            user_id=user_obj_id,
+            business_id=business.id,
+            role=UserRoleEnum.OWNER,
+            is_active=True,
+        ).insert()
+
+        # The owner's name belongs to the person: keep it on their user record.
+        if owner_name and owner_name.strip():
+            user = await User.get(user_obj_id)
+            if user and not (user.name or "").strip():
+                user.name = owner_name.strip()
+                await user.save()
 
         logger.info("business_created", business_id=str(business.id), user_id=user_id)
 
@@ -101,6 +119,7 @@ class BusinessService:
         business_category: Optional[str] = None,
         language_preference: Optional[str] = None,
         max_devices: Optional[int] = None,
+        timezone: Optional[str] = None,
     ) -> Business:
         """Update business."""
         business = await BusinessService.get_business(business_id)
@@ -123,6 +142,8 @@ class BusinessService:
             business.language_preference = language_preference
         if max_devices is not None:
             business.max_devices = max_devices
+        if timezone is not None:
+            business.timezone = timezone
 
         await business.save()
 

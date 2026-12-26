@@ -14,6 +14,15 @@ class SupplierCreate(BaseModel):
     address: Optional[str] = None
 
 
+class SupplierUpdate(BaseModel):
+    """Supplier update schema: only the fields sent change."""
+
+    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    phone: Optional[str] = Field(None, max_length=20)
+    email: Optional[str] = Field(None, max_length=255)
+    address: Optional[str] = None
+
+
 class SupplierResponse(BaseModel):
     """Supplier response schema."""
 
@@ -52,6 +61,8 @@ class SupplierPaymentCreate(BaseModel):
     amount: Decimal = Field(..., gt=0, description="Payment amount must be positive")
     date: datetime
     remarks: Optional[str] = None
+    payment_mode: str = Field("cash", pattern="^(cash|bank)$")
+    bank_account_id: Optional[str] = Field(None, description="Required when payment_mode is bank")
 
 
 class SupplierPurchaseItem(BaseModel):

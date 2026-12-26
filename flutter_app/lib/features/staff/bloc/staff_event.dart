@@ -48,6 +48,7 @@ class RecordSalaryEvent extends StaffEvent {
     required this.amount,
     required this.date,
     required this.paymentMode,
+    this.bankAccountId,
     this.remarks,
   });
 
@@ -55,8 +56,10 @@ class RecordSalaryEvent extends StaffEvent {
   final String amount;
   final DateTime date;
   final String paymentMode;
+  final String? bankAccountId;
   final String? remarks;
 
   @override
-  List<Object?> get props => [staffId, amount, date, paymentMode, remarks];
+  List<Object?> get props =>
+      [staffId, amount, date, paymentMode, bankAccountId, remarks];
 }

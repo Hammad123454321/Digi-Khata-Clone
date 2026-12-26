@@ -1,0 +1,138 @@
+name: Release Android
+
+# Push a tag such as v1.0.1 to build a signed APK and publish it to the
+# server, where the admin console offers it and installed apps update to it.
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build, e.g. 1.0.1"
+        required: true
+      notes:
+        description: "Release notes shown in the admin console"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-android
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: flutter_app
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL || 'https://app.enshaalstore.com' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${INPUT_VERSION:-${REF_NAME#v}}"
+          if ! [[ "$version" =~ ^([0-9]+)\.([0-9]{1,2})\.([0-9]{1,2})$ ]]; then
+            echo "::error::Version must look like 1.2.3 (minor and patch below 100), got '$version'"
+            exit 1
+          fi
+          # 1.2.3 becomes build 10203: it always grows with the version, and
+          # stays above the build numbers of the APKs shared before this.
+          build=$(( 10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]} ))
+          echo "name=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+      - name: Check the release secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          UPLOAD_TOKEN: ${{ secrets.RELEASE_UPLOAD_TOKEN }}
+        run: |
+          missing=0
+          for name in KEYSTORE STORE_PASSWORD KEY_ALIAS KEY_PASSWORD UPLOAD_TOKEN; do
+            if [ -z "${!name}" ]; then echo "::error::Secret for $name is not set"; missing=1; fi
+          done
+          exit $missing
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.6"
+          channel: stable
+          cache: true
+
+      - name: Write the signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          echo "$KEYSTORE" | base64 --decode > android/app/release.jks
+          {
+            echo "storeFile=app/release.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - name: Build the APK
+        run: |
+          flutter pub get
+          flutter build apk --release \
+            --build-name=${{ steps.version.outputs.name }} \
+            --build-number=${{ steps.version.outputs.build }} \
+            --dart-define=API_BASE_URL="$API_BASE_URL"
+
+      - name: Check the APK is signed with the release key
+        run: |
+          set -euo pipefail
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk \
+            | tee /tmp/certs.txt
+          if grep -q "CN=Android Debug" /tmp/certs.txt; then
+            echo "::error::The APK is signed with the debug key"
+            exit 1
+          fi
+
+      - name: Publish to the server
+        env:
+          UPLOAD_TOKEN: ${{ secrets.RELEASE_UPLOAD_TOKEN }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          status=$(curl --silent --show-error --output /tmp/upload.json --write-out '%{http_code}' \
+            --max-time 600 \
+            -H "X-Release-Token: $UPLOAD_TOKEN" \
+            --form "file=@build/app/outputs/flutter-apk/app-release.apk" \
+            --form-string "version_name=${{ steps.version.outputs.name }}" \
+            --form-string "build_number=${{ steps.version.outputs.build }}" \
+            --form-string "notes=$NOTES" \
+            "$API_BASE_URL/api/v1/app/releases/android")
+          cat /tmp/upload.json; echo
+          if [ "$status" != "201" ]; then
+            echo "::error::Upload failed with HTTP $status"
+            exit 1
+          fi
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f android/app/release.jks android/key.properties

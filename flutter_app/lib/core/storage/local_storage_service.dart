@@ -203,6 +203,14 @@ class LocalStorageService {
     }
   }
 
+  bool isIosInstallHintDismissed() {
+    return _prefs.getBool(StorageConstants.iosInstallHintDismissed) ?? false;
+  }
+
+  Future<void> setIosInstallHintDismissed() async {
+    await _prefs.setBool(StorageConstants.iosInstallHintDismissed, true);
+  }
+
   Future<void> clear() async {
     await _prefs.clear();
   }

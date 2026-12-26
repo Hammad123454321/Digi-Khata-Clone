@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
-import '../../../core/routes/app_router.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../shared/models/bank_account_model.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/cash_shortfall_dialog.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
@@ -145,27 +145,13 @@ class _BanksScreenState extends State<BanksScreen> {
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              loc.banks,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed(AppRouter.settings),
-              child: Text(
-                loc.viewSettingsHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white70,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          loc.banks,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
@@ -344,7 +330,7 @@ class _BanksScreenState extends State<BanksScreen> {
           child: Row(
             children: [
               Expanded(
-                flex: 3,
+                flex: 2,
                 child: Text(
                   loc.bankAccounts,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -384,7 +370,8 @@ class _BanksScreenState extends State<BanksScreen> {
                       ),
                     )
                   : ListView.builder(
-                      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                      padding:
+                          const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
                       itemCount: filteredAccounts.length,
                       itemBuilder: (context, index) {
                         final account = filteredAccounts[index];
@@ -397,7 +384,7 @@ class _BanksScreenState extends State<BanksScreen> {
                           child: Row(
                             children: [
                               Expanded(
-                                flex: 3,
+                                flex: 2,
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),
                                   child: Column(
@@ -533,7 +520,7 @@ class _BankAmountCell extends StatelessWidget {
     final theme = Theme.of(context);
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         alignment: AlignmentDirectional.centerEnd,
         decoration: BoxDecoration(
           color: highlight ? color.withValues(alpha: 0.12) : Colors.transparent,
@@ -544,11 +531,16 @@ class _BankAmountCell extends StatelessWidget {
                 )
               : null,
         ),
-        child: Text(
-          amount,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            amount,
+            maxLines: 1,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),
@@ -576,6 +568,8 @@ class _TransferSheetState extends State<_TransferSheet> {
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _remarksController = TextEditingController();
   bool _isSubmitting = false;
+  // Shown inside the sheet: a snackbar would sit behind the modal.
+  String? _error;
 
   @override
   void initState() {
@@ -595,16 +589,18 @@ class _TransferSheetState extends State<_TransferSheet> {
     final amountText = _amountController.text.trim();
     final amount = double.tryParse(amountText);
     if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(loc.pleaseEnterValidAmount),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      setState(() => _error = loc.pleaseEnterValidAmount);
+      return;
+    }
+    if (_transferType == 'cash_to_bank' &&
+        (!await confirmCashPayout(context, amount) || !mounted)) {
       return;
     }
 
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _error = null;
+    });
 
     context.read<BankBloc>().add(
           CashBankTransferEvent(
@@ -630,13 +626,10 @@ class _TransferSheetState extends State<_TransferSheet> {
           setState(() => _isSubmitting = false);
           Navigator.of(context).pop(true);
         } else if (state is BankError) {
-          setState(() => _isSubmitting = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: theme.colorScheme.error,
-            ),
-          );
+          setState(() {
+            _isSubmitting = false;
+            _error = state.message;
+          });
         }
       },
       child: SafeArea(
@@ -650,15 +643,6 @@ class _TransferSheetState extends State<_TransferSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
@@ -768,6 +752,14 @@ class _TransferSheetState extends State<_TransferSheet> {
                 ),
                 maxLines: 2,
               ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: theme.colorScheme.error),
+                ),
+              ],
               const SizedBox(height: 16),
               AppButton(
                 onPressed: _isSubmitting ? null : _submit,

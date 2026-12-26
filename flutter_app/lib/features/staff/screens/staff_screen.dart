@@ -2,20 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../../core/utils/currency_utils.dart';
-import '../../../core/routes/app_router.dart';
 import '../../../shared/models/staff_model.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/cash_shortfall_dialog.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
 import '../../../shared/widgets/modern_components.dart';
+import '../../../shared/widgets/payment_method_field.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/security/permission_service.dart';
 import '../bloc/staff_bloc.dart';
 import '../bloc/staff_event.dart';
 import '../bloc/staff_state.dart';
+import 'add_staff_screen.dart';
 import 'team_access_screen.dart';
 
 class StaffScreen extends StatefulWidget {
@@ -75,6 +77,23 @@ class _StaffScreenState extends State<StaffScreen> {
     );
   }
 
+  /// Staff are payroll records, separate from team users who sign in, so
+  /// they are added here; salaries can only be recorded against them.
+  Future<void> _openAddStaff() async {
+    final staffBloc = context.read<StaffBloc>();
+    final result = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => BlocProvider.value(
+        value: staffBloc,
+        child: const AddStaffSheet(),
+      ),
+    );
+    if (result == true && mounted) {
+      staffBloc.add(const LoadStaffEvent(refresh: true));
+    }
+  }
+
   Future<void> _openSalarySheet({StaffModel? staff}) async {
     if (_cachedStaff.isEmpty) {
       final loc = AppLocalizations.of(context)!;
@@ -109,10 +128,10 @@ class _StaffScreenState extends State<StaffScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final loc = AppLocalizations.of(context)!;
-    final canManageTeam = PermissionService.canAccess(
+    final canEditTeam = PermissionService.canAccess(
       context,
       resource: 'team',
-      action: 'manage',
+      action: 'edit',
     );
 
     return Scaffold(
@@ -120,27 +139,13 @@ class _StaffScreenState extends State<StaffScreen> {
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              loc.staff,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed(AppRouter.settings),
-              child: Text(
-                loc.viewSettingsHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white70,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          loc.staff,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
@@ -191,9 +196,9 @@ class _StaffScreenState extends State<StaffScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
-          child: canManageTeam
+          child: canEditTeam
               ? ElevatedButton(
-                  onPressed: () => _openTeamAccess(openAddUserOnStart: true),
+                  onPressed: _openAddStaff,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: theme.colorScheme.primary,
                     foregroundColor: Colors.white,
@@ -202,7 +207,7 @@ class _StaffScreenState extends State<StaffScreen> {
                       borderRadius: BorderRadius.circular(28),
                     ),
                   ),
-                  child: const Text('Add Team User'),
+                  child: Text(loc.addStaff),
                 )
               : const SizedBox.shrink(),
         ),
@@ -256,17 +261,24 @@ class _StaffScreenState extends State<StaffScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                if (canEditTeam)
+                  QuickActionButton(
+                    icon: Icons.person_add,
+                    label: loc.addStaff,
+                    onTap: _openAddStaff,
+                  ),
+                if (canEditTeam) const SizedBox(width: 12),
                 if (canManageTeam)
                   QuickActionButton(
                     icon: Icons.person_add_alt,
-                    label: 'Team Access',
+                    label: loc.teamAccess,
                     onTap: _openTeamAccess,
                   ),
                 if (canManageTeam) const SizedBox(width: 12),
                 if (canManageTeam)
                   QuickActionButton(
                     icon: Icons.admin_panel_settings_outlined,
-                    label: 'Add Team User',
+                    label: loc.addTeamUser,
                     onTap: () => _openTeamAccess(openAddUserOnStart: true),
                   ),
                 if (canManageTeam || canEditTeam) const SizedBox(width: 12),
@@ -358,7 +370,8 @@ class _StaffScreenState extends State<StaffScreen> {
                       ),
                     )
                   : ListView.builder(
-                      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                      padding:
+                          const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
                       itemCount: filteredStaff.length,
                       itemBuilder: (context, index) {
                         final staff = filteredStaff[index];
@@ -524,6 +537,7 @@ class _SalarySheetState extends State<_SalarySheet> {
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _remarksController = TextEditingController();
   String _paymentMode = 'cash';
+  String? _bankAccountId;
   bool _isSubmitting = false;
 
   @override
@@ -562,6 +576,19 @@ class _SalarySheetState extends State<_SalarySheet> {
       );
       return;
     }
+    if (_paymentMode == 'bank' && _bankAccountId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(loc.selectBankAccount),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+    if (_paymentMode == 'cash' &&
+        (!await confirmCashPayout(context, amount) || !mounted)) {
+      return;
+    }
 
     setState(() => _isSubmitting = true);
 
@@ -571,6 +598,7 @@ class _SalarySheetState extends State<_SalarySheet> {
             amount: amountText,
             date: _selectedDate,
             paymentMode: _paymentMode,
+            bankAccountId: _bankAccountId,
             remarks: _remarksController.text.trim().isEmpty
                 ? null
                 : _remarksController.text.trim(),
@@ -608,15 +636,6 @@ class _SalarySheetState extends State<_SalarySheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
@@ -697,30 +716,13 @@ class _SalarySheetState extends State<_SalarySheet> {
                 ),
               ),
               const SizedBox(height: 12),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  loc.paymentMode,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: Text(loc.cash),
-                    selected: _paymentMode == 'cash',
-                    onSelected: (_) => setState(() => _paymentMode = 'cash'),
-                  ),
-                  ChoiceChip(
-                    label: Text(loc.bank),
-                    selected: _paymentMode == 'bank',
-                    onSelected: (_) => setState(() => _paymentMode = 'bank'),
-                  ),
-                ],
+              PaymentMethodField(
+                mode: _paymentMode,
+                bankAccountId: _bankAccountId,
+                onChanged: (mode, accountId) => setState(() {
+                  _paymentMode = mode;
+                  _bankAccountId = accountId;
+                }),
               ),
               const SizedBox(height: 12),
               TextField(

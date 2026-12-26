@@ -45,9 +45,8 @@ class CreateInvoiceScreen extends StatefulWidget {
 class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
     with LocaleAwareFormMixin {
   final FormGroup _form = FormGroup({
-    'customerId': FormControl<String>(
-      validators: [Validators.required],
-    ),
+    // Optional: a cash sale may be to a walk-in customer.
+    'customerId': FormControl<String>(),
     'invoiceType': FormControl<String>(
       value: 'cash',
       validators: [Validators.required],
@@ -218,12 +217,13 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
   Future<void> _handleSubmit() async {
     if (_isLoading) return;
     final loc = AppLocalizations.of(context)!;
-    // Validate customer first
-    if (_form.control('customerId').value == null ||
-        _form.control('customerId').value.toString().isEmpty) {
+    // A credit sale needs a customer to owe it; a cash sale may be walk-in.
+    final isCredit = _form.control('invoiceType').value == 'credit';
+    final customerValue = _form.control('customerId').value?.toString();
+    if (isCredit && (customerValue == null || customerValue.isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(loc.customerRequired),
+          content: Text(loc.customerRequiredForCredit),
           backgroundColor: Colors.orange,
         ),
       );
@@ -306,7 +306,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
       if (updateResult.isSuccess) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(loc.success),
+            content: Text(loc.invoiceUpdated),
             backgroundColor: AppTheme.successColor,
           ),
         );
@@ -438,7 +438,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
     return value
         .toStringAsFixed(2)
         .replaceAll(RegExp(r'0+$'), '')
-        .replaceAll(RegExp(r'\\.$'), '');
+        .replaceAll(RegExp(r'\.$'), '');
   }
 
   void _changeItemQuantity({
@@ -524,7 +524,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
             });
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(loc.success),
+                content: Text(loc.invoiceCreated),
                 backgroundColor: AppTheme.successColor,
               ),
             );
@@ -553,21 +553,26 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Customer Selection (Required)
-                  _CustomerSelectorField(
-                    formControl:
-                        _form.control('customerId') as FormControl<String>,
-                    customers: _customers,
-                    isLoading: _isLoadingCustomers,
-                    enabled: !_isEditMode,
-                    selectedCustomer: _selectedCustomer,
-                    onCustomerSelected: (customer) {
-                      setState(() {
-                        _selectedCustomer = customer;
-                        _form.control('customerId').value = customer.id;
-                      });
-                    },
-                    onRefresh: _loadCustomers,
+                  // Customer: required for credit, optional (walk-in) for cash
+                  ReactiveValueListenableBuilder<String>(
+                    formControlName: 'invoiceType',
+                    builder: (context, typeControl, _) =>
+                        _CustomerSelectorField(
+                      formControl:
+                          _form.control('customerId') as FormControl<String>,
+                      customers: _customers,
+                      isLoading: _isLoadingCustomers,
+                      enabled: !_isEditMode,
+                      allowWalkIn: typeControl.value != 'credit',
+                      selectedCustomer: _selectedCustomer,
+                      onCustomerSelected: (customer) {
+                        setState(() {
+                          _selectedCustomer = customer;
+                          _form.control('customerId').value = customer?.id;
+                        });
+                      },
+                      onRefresh: _loadCustomers,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   // Invoice Type
@@ -859,8 +864,8 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
                                         inputFormatters: [
                                           FilteringTextInputFormatter.allow(
                                             RegExp(isWholeUnit
-                                                ? r'\\d+'
-                                                : r'\\d*\\.?\\d*'),
+                                                ? r'\d+'
+                                                : r'\d*\.?\d*'),
                                           ),
                                         ],
                                         decoration: const InputDecoration(
@@ -907,7 +912,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen>
                                   ),
                                   inputFormatters: [
                                     FilteringTextInputFormatter.allow(
-                                      RegExp(r'\\d*\\.?\\d*'),
+                                      RegExp(r'\d*\.?\d*'),
                                     ),
                                   ],
                                   decoration: InputDecoration(
@@ -981,6 +986,7 @@ class _CustomerSelectorField extends StatelessWidget {
     required this.customers,
     required this.isLoading,
     required this.enabled,
+    required this.allowWalkIn,
     required this.selectedCustomer,
     required this.onCustomerSelected,
     required this.onRefresh,
@@ -990,8 +996,13 @@ class _CustomerSelectorField extends StatelessWidget {
   final List<CustomerModel>? customers;
   final bool isLoading;
   final bool enabled;
+
+  /// Cash sales may go without a customer.
+  final bool allowWalkIn;
   final CustomerModel? selectedCustomer;
-  final ValueChanged<CustomerModel> onCustomerSelected;
+
+  /// Called with null when the walk-in option is picked.
+  final ValueChanged<CustomerModel?> onCustomerSelected;
   final VoidCallback onRefresh;
 
   @override
@@ -1008,7 +1019,7 @@ class _CustomerSelectorField extends StatelessWidget {
           child: InputDecorator(
             decoration: InputDecoration(
               labelText: loc.customer,
-              hintText: loc.selectCustomer,
+              hintText: allowWalkIn ? loc.walkInCustomer : loc.selectCustomer,
               prefixIcon: const Icon(Icons.person),
               suffixIcon:
                   Icon(enabled ? Icons.arrow_drop_down : Icons.lock_outline),
@@ -1019,7 +1030,8 @@ class _CustomerSelectorField extends StatelessWidget {
               errorMaxLines: 2,
             ),
             child: Text(
-              selectedCustomer?.name ?? loc.selectCustomer,
+              selectedCustomer?.name ??
+                  (allowWalkIn ? loc.walkInCustomer : loc.selectCustomer),
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: selectedCustomer == null
                     ? theme.colorScheme.onSurfaceVariant
@@ -1097,9 +1109,35 @@ class _CustomerSelectorField extends StatelessWidget {
                         )
                       : ListView.builder(
                           shrinkWrap: true,
-                          itemCount: filteredCustomers.length,
+                          itemCount:
+                              filteredCustomers.length + (allowWalkIn ? 1 : 0),
                           itemBuilder: (context, index) {
-                            final customer = filteredCustomers[index];
+                            if (allowWalkIn && index == 0) {
+                              final isSelected = selectedCustomer == null;
+                              return ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor:
+                                      theme.colorScheme.secondaryContainer,
+                                  child: Icon(
+                                    Icons.storefront,
+                                    color:
+                                        theme.colorScheme.onSecondaryContainer,
+                                  ),
+                                ),
+                                title: Text(loc.walkInCustomer),
+                                trailing: isSelected
+                                    ? Icon(Icons.check_circle,
+                                        color: theme.colorScheme.primary)
+                                    : null,
+                                selected: isSelected,
+                                onTap: () {
+                                  onCustomerSelected(null);
+                                  Navigator.of(context).pop();
+                                },
+                              );
+                            }
+                            final customer = filteredCustomers[
+                                index - (allowWalkIn ? 1 : 0)];
                             final isSelected =
                                 selectedCustomer?.id == customer.id;
                             return ListTile(
@@ -1503,7 +1541,8 @@ class _SelectInvoiceItemsScreenState extends State<_SelectInvoiceItemsScreen> {
                         ),
                       )
                     : ListView.separated(
-                        padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                        padding:
+                            const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
                         itemCount: filteredItems.length,
                         separatorBuilder: (_, __) => Divider(
                           height: 1,
@@ -2014,10 +2053,11 @@ class _AddItemDialogState extends State<_AddItemDialog>
                   labelText: loc.itemName,
                   hintText: loc.enterItemName,
                   prefixIcon: const Icon(Icons.label),
-                  errorText: _form.control('itemName').hasErrors
-                      ? loc.itemNameRequired
-                      : null,
                 ),
+                validationMessages: {
+                  ValidationMessage.required: (_) => loc.itemNameRequired,
+                  'amount': (error) => error as String,
+                },
                 textCapitalization: TextCapitalization.words,
                 readOnly: _selectedStockItem != null,
               ),
@@ -2031,11 +2071,13 @@ class _AddItemDialogState extends State<_AddItemDialog>
                       decoration: InputDecoration(
                         labelText: loc.quantity,
                         hintText: '1',
-                        errorText: _form.control('quantity').hasErrors
-                            ? loc.validQuantityRequired
-                            : null,
                         suffixText: _selectedStockItem?.unit,
                       ),
+                      validationMessages: {
+                        ValidationMessage.required: (_) =>
+                            loc.validQuantityRequired,
+                        'amount': (error) => error as String,
+                      },
                       keyboardType: TextInputType.number,
                       onChanged: (control) {
                         if (_selectedStockItem != null) {
@@ -2070,10 +2112,12 @@ class _AddItemDialogState extends State<_AddItemDialog>
                       decoration: InputDecoration(
                         labelText: loc.unitPrice,
                         hintText: '0.00',
-                        errorText: _form.control('unitPrice').hasErrors
-                            ? loc.validPriceRequired
-                            : null,
                       ),
+                      validationMessages: {
+                        ValidationMessage.required: (_) =>
+                            loc.validPriceRequired,
+                        'amount': (error) => error as String,
+                      },
                       keyboardType: TextInputType.number,
                       readOnly: _selectedStockItem != null,
                     ),

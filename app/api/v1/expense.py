@@ -74,6 +74,7 @@ async def create_expense(
         category_id=str(data.category_id) if data.category_id else None,
         description=data.description,
         user_id=str(current_user.id),
+        bank_account_id=data.bank_account_id,
     )
     # Convert ObjectIds to strings for response
     return ExpenseResponse(
@@ -82,6 +83,7 @@ async def create_expense(
         amount=expense.amount,
         date=expense.date,
         payment_mode=expense.payment_mode.value,
+        bank_account_id=str(expense.bank_account_id) if expense.bank_account_id else None,
         description=expense.description,
         created_at=expense.created_at,
     )
@@ -115,6 +117,7 @@ async def list_expenses(
             amount=e.amount,
             date=e.date,
             payment_mode=e.payment_mode.value,
+            bank_account_id=str(e.bank_account_id) if e.bank_account_id else None,
             description=e.description,
             created_at=e.created_at,
         )

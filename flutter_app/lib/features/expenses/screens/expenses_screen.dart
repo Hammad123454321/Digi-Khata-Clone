@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/entry_date_format.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/di/injection.dart';
-import '../../../core/routes/app_router.dart';
 import '../../../core/security/permission_service.dart';
 import '../../../data/repositories/reports_repository.dart';
 import '../../../shared/models/expense_model.dart';
@@ -194,27 +194,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              loc.expenses,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed(AppRouter.settings),
-              child: Text(
-                loc.viewSettingsHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white70,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          loc.expenses,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
@@ -478,7 +464,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           child: Row(
             children: [
               Expanded(
-                flex: 3,
+                flex: 2,
                 child: Text(
                   loc.entries,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -527,7 +513,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       ),
                     )
                   : ListView.builder(
-                      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                      padding:
+                          const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
                       itemCount: filteredExpenses.length,
                       itemBuilder: (context, index) {
                         final expense = filteredExpenses[index];
@@ -537,7 +524,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                         );
                         final title = _categoryName(expense.categoryId);
                         final dateText =
-                            '${dateFormatter.format(expense.date)} • ${timeFormatter.format(expense.date)}';
+                            formatEntryDateTime(expense.date, dateFormatter, timeFormatter);
                         final description =
                             expense.description?.trim().isNotEmpty == true
                                 ? expense.description!.trim()
@@ -549,7 +536,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           child: Row(
                             children: [
                               Expanded(
-                                flex: 3,
+                                flex: 2,
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),
                                   child: Column(
@@ -713,7 +700,7 @@ class _ExpenseAmountCell extends StatelessWidget {
     final theme = Theme.of(context);
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         alignment: AlignmentDirectional.centerEnd,
         decoration: BoxDecoration(
           color: highlight ? color.withValues(alpha: 0.12) : Colors.transparent,
@@ -724,11 +711,16 @@ class _ExpenseAmountCell extends StatelessWidget {
                 )
               : null,
         ),
-        child: Text(
-          amount,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            amount,
+            maxLines: 1,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),

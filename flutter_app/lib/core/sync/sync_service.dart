@@ -98,42 +98,6 @@ class SyncService {
   }
 
   /// Push local changes to server
-  Future<Result<Map<String, dynamic>>> pushChanges({
-    required List<Map<String, dynamic>> changes,
-  }) async {
-    try {
-      if (!await isOnline()) {
-        return Result.failure(NetworkFailure('No internet connection'));
-      }
-
-      final isAuthenticated = await _authRepository.isAuthenticated();
-      if (!isAuthenticated) {
-        return Result.failure(
-          AuthenticationFailure('Not authenticated'),
-        );
-      }
-
-      final response = await _apiClient.post(
-        ApiConstants.syncPush,
-        data: {'changes': changes},
-      );
-
-      final data = response.data as Map<String, dynamic>;
-
-      // Update sync cursor
-      if (data['next_cursor'] != null) {
-        await _saveScopedSyncCursor(data['next_cursor'] as String);
-        await _saveScopedLastSyncAt(DateTime.now().toIso8601String());
-      }
-
-      return Result.success(data);
-    } on DioException catch (e) {
-      return Result.failure(NetworkFailure(e.message ?? 'Network error'));
-    } catch (e) {
-      return Result.failure(UnknownFailure(e.toString()));
-    }
-  }
-
   /// Push queued local operations using REST endpoints (incremental offline sync)
   Future<Result<int>> pushQueuedOperations({int limit = 50}) async {
     try {
@@ -253,6 +217,12 @@ class SyncService {
   Future<Result<Map<String, dynamic>>> performFullSync({
     List<String>? entityTypes,
   }) async {
+    // Every sync call is scoped to a business; before the first one exists
+    // (sign-up, business setup) there is nothing to sync.
+    final businessId = _localStorage.getSelectedBusinessId();
+    if (businessId == null || businessId.isEmpty) {
+      return const Result.success({'status': 'skipped_no_business'});
+    }
     try {
       // 1. Push queued local operations
       final pushQueueResult = await pushQueuedOperations();
@@ -622,6 +592,7 @@ class SyncService {
       'date': payload['date'],
       'client_request_id': clientId ?? payload['client_request_id'],
       if (payload['remarks'] != null) 'remarks': payload['remarks'],
+      ...await _paymentMethodFields(payload),
     };
     if (referenceType == 'invoice' && payload['reference_id'] != null) {
       requestBody['invoice_id'] = payload['reference_id'];
@@ -1063,6 +1034,7 @@ class SyncService {
       'amount': payload['amount'],
       'date': payload['date'],
       if (payload['remarks'] != null) 'remarks': payload['remarks'],
+      if (transactionType == 'payment') ...await _paymentMethodFields(payload),
     };
 
     if (transactionType == 'purchase') {
@@ -1453,8 +1425,7 @@ class SyncService {
         'amount': payload['amount'],
         'date': payload['date'],
         if (payload['remarks'] != null) 'remarks': payload['remarks'],
-        if (payload['payment_mode'] != null)
-          'payment_mode': payload['payment_mode'],
+        ...await _paymentMethodFields(payload),
       },
     );
 
@@ -2058,16 +2029,9 @@ class SyncService {
       syncStatus: const Value('synced'),
     );
 
+    // The stock level is not moved here: every server stock change also
+    // sends the item with its current stock, which is the figure to trust.
     await _appDatabase.upsertInventoryTransactions([companion]);
-
-    await _applyLocalStockFromTransaction(
-      itemId: itemId,
-      transactionType: data['transaction_type']?.toString() ?? '',
-      quantity: _normalizeAmount(data['quantity']),
-      markSynced: true,
-      skipIfPending: true,
-    );
-
     return true;
   }
 
@@ -2828,6 +2792,11 @@ class SyncService {
     Map<String, dynamic> data,
   ) async {
     final payload = Map<String, dynamic>.from(data);
+    final bankAccountId = payload['bank_account_id']?.toString();
+    if (bankAccountId != null && bankAccountId.isNotEmpty) {
+      payload['bank_account_id'] =
+          await _resolveBankAccountServerId(bankAccountId);
+    }
     final categoryId = payload['category_id']?.toString();
     if (categoryId != null && categoryId.isNotEmpty) {
       final localCategory = await _appDatabase.findExpenseCategoryByAnyId(
@@ -2842,6 +2811,21 @@ class SyncService {
       }
     }
     return payload;
+  }
+
+  /// Payment method fields of a queued payment, with a locally created bank
+  /// account swapped for its server id.
+  Future<Map<String, dynamic>> _paymentMethodFields(
+    Map<String, dynamic> payload,
+  ) async {
+    final mode = payload['payment_mode']?.toString();
+    if (mode == null) return const {};
+    final bankAccountId = payload['bank_account_id']?.toString();
+    return {
+      'payment_mode': mode,
+      if (mode == 'bank' && bankAccountId != null && bankAccountId.isNotEmpty)
+        'bank_account_id': await _resolveBankAccountServerId(bankAccountId),
+    };
   }
 
   Future<String> _resolveBankAccountServerId(String accountId) async {
@@ -2982,11 +2966,9 @@ class SyncService {
     required String transactionType,
     required String quantity,
     required bool markSynced,
-    bool skipIfPending = false,
   }) async {
     final item = await _appDatabase.findStockItemByAnyId(itemId);
     if (item == null) return;
-    if (skipIfPending && item.isSynced == false) return;
 
     final current = _toDouble(item.currentStock);
     final qty = _toDouble(quantity);

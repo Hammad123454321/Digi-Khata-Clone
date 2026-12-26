@@ -1,4 +1,5 @@
 """Admin service for platform analytics, user & business management, and access revocation."""
+import hmac
 from datetime import datetime, timezone, timedelta
 import re
 from typing import Optional, Dict, Any, List
@@ -52,7 +53,9 @@ class AdminService:
             raise AuthenticationError("Invalid admin credentials")
 
         is_valid = False
-        if settings.ADMIN_PASSWORD_PLAIN and password == settings.ADMIN_PASSWORD_PLAIN:
+        if settings.ADMIN_PASSWORD_PLAIN and hmac.compare_digest(
+            password.encode(), settings.ADMIN_PASSWORD_PLAIN.encode()
+        ):
             is_valid = True
         elif settings.ADMIN_PASSWORD_HASH:
             is_valid = verify_password(password, settings.ADMIN_PASSWORD_HASH)
@@ -455,7 +458,24 @@ class AdminService:
                         UserMembership.is_active == True,
                     ).count()
                     if other_owners_count == 0:
-                        # Sole owner: permanently purge the entire business and all child collections
+                        # Sole owner: permanently purge the entire business and all child collections.
+                        # InvoiceItem and UserRole carry no business_id, so resolve their parents first.
+                        invoice_ids = [
+                            inv.id
+                            for inv in await Invoice.find(Invoice.business_id == biz_id).to_list()
+                        ]
+                        business_membership_ids = [
+                            bm.id
+                            for bm in await UserMembership.find(
+                                UserMembership.business_id == biz_id
+                            ).to_list()
+                        ]
+                        if invoice_ids:
+                            await InvoiceItem.find(In(InvoiceItem.invoice_id, invoice_ids)).delete()
+                        if business_membership_ids:
+                            await UserRole.find(
+                                In(UserRole.membership_id, business_membership_ids)
+                            ).delete()
                         await Business.find(Business.id == biz_id).delete()
                         await UserMembership.find(UserMembership.business_id == biz_id).delete()
                         await BusinessRole.find(BusinessRole.business_id == biz_id).delete()
@@ -473,7 +493,6 @@ class AdminService:
                         await SupplierTransaction.find(SupplierTransaction.business_id == biz_id).delete()
                         await SupplierBalance.find(SupplierBalance.business_id == biz_id).delete()
                         await Invoice.find(Invoice.business_id == biz_id).delete()
-                        await InvoiceItem.find(InvoiceItem.business_id == biz_id).delete()
                         await ExpenseCategory.find(ExpenseCategory.business_id == biz_id).delete()
                         await Expense.find(Expense.business_id == biz_id).delete()
                         await Staff.find(Staff.business_id == biz_id).delete()

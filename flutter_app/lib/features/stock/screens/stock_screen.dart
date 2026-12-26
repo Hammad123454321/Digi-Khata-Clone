@@ -5,6 +5,7 @@ import '../../../core/di/injection.dart';
 import '../../../core/routes/app_router.dart';
 import '../../../core/security/permission_service.dart';
 import '../../../data/repositories/reports_repository.dart';
+import '../../../data/repositories/stock_repository.dart';
 import '../../../shared/models/stock_alert_model.dart';
 import '../../../shared/models/stock_item_model.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -19,6 +20,7 @@ import '../../reports/screens/stock_report_screen.dart';
 import '../bloc/stock_bloc.dart';
 import '../bloc/stock_event.dart';
 import '../bloc/stock_state.dart';
+import 'add_stock_item_screen.dart';
 import 'stock_transaction_screen.dart';
 
 class StockScreen extends StatefulWidget {
@@ -86,7 +88,27 @@ class _StockScreenState extends State<StockScreen> {
     final result =
         await Navigator.of(context).pushNamed(AppRouter.addStockItem);
     if (result == true && mounted) {
-      context.read<StockBloc>().add(const LoadStockItemsEvent(refresh: true));
+      context.read<StockBloc>()
+        ..add(const LoadStockItemsEvent(refresh: true))
+        ..add(const LoadStockAlertsEvent());
+    }
+  }
+
+  Future<void> _openEditItem(StockItemModel item) async {
+    final stockBloc = context.read<StockBloc>();
+    // Its own bloc, so saving does not reset the list behind it.
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (_) => StockBloc(stockRepository: getIt<StockRepository>()),
+          child: AddStockItemScreen(item: item),
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      stockBloc
+        ..add(const LoadStockItemsEvent(refresh: true))
+        ..add(const LoadStockAlertsEvent());
     }
   }
 
@@ -109,11 +131,12 @@ class _StockScreenState extends State<StockScreen> {
   }
 
   Future<void> _openStockAlertsSheet() async {
+    final loc = AppLocalizations.of(context)!;
     if (_cachedAlerts.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No active stock alerts'),
+        SnackBar(
+          content: Text(loc.noActiveStockAlerts),
         ),
       );
       return;
@@ -132,7 +155,7 @@ class _StockScreenState extends State<StockScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Stock Alerts',
+                  loc.stockAlerts,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -176,7 +199,7 @@ class _StockScreenState extends State<StockScreen> {
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
-                                    isOutOfStock ? 'Out of stock' : 'Low stock',
+                                    isOutOfStock ? loc.outOfStock : loc.lowStock,
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       color: isOutOfStock
                                           ? theme.colorScheme.error
@@ -204,7 +227,7 @@ class _StockScreenState extends State<StockScreen> {
                                       );
                                 },
                                 icon: const Icon(Icons.check_circle_outline),
-                                label: const Text('Mark resolved'),
+                                label: Text(loc.markResolved),
                               ),
                             ),
                           ],
@@ -236,27 +259,13 @@ class _StockScreenState extends State<StockScreen> {
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              loc.stockManagement,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed(AppRouter.settings),
-              child: Text(
-                loc.viewSettingsHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white70,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          loc.stockManagement,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
@@ -269,7 +278,7 @@ class _StockScreenState extends State<StockScreen> {
           if (state is StockAlertResolved) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Stock alert resolved'),
+                content: Text(loc.stockAlertResolved),
                 backgroundColor: AppTheme.successColor,
               ),
             );
@@ -342,12 +351,19 @@ class _StockScreenState extends State<StockScreen> {
     final totalItems = filteredItems.length;
     final activeAlerts =
         _cachedAlerts.where((alert) => !alert.isResolved).toList();
+    // Stock is valued at cost, like the stock report. Staff who may not see
+    // purchase prices get the value at sale price instead of a masked zero.
+    final canSeeCost = PermissionService.canAccess(
+      context,
+      resource: 'purchase_price',
+      action: 'view',
+    );
+    double unitValue(StockItemModel item) =>
+        double.tryParse(canSeeCost ? item.purchasePrice : item.salePrice) ?? 0;
     final totalValue = filteredItems.fold<double>(
       0,
       (sum, item) =>
-          sum +
-          ((double.tryParse(item.currentStock) ?? 0) *
-              (double.tryParse(item.salePrice) ?? 0)),
+          sum + (double.tryParse(item.currentStock) ?? 0) * unitValue(item),
     );
     return Column(
       children: [
@@ -366,7 +382,9 @@ class _StockScreenState extends State<StockScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  loc.totalValue,
+                  canSeeCost
+                      ? loc.stockValueAtCost
+                      : '${loc.totalValue} (${loc.atSalePrice})',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -384,7 +402,7 @@ class _StockScreenState extends State<StockScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _StockMiniStat(
-                        label: 'Alerts',
+                        label: loc.alerts,
                         value: activeAlerts.length.toString(),
                         color: activeAlerts.isEmpty
                             ? AppTheme.successColor
@@ -411,7 +429,7 @@ class _StockScreenState extends State<StockScreen> {
                 const SizedBox(width: 12),
                 QuickActionButton(
                   icon: Icons.warning_amber_rounded,
-                  label: 'Alerts',
+                  label: loc.alerts,
                   onTap: _openStockAlertsSheet,
                 ),
                 if (canEditStock) ...[
@@ -442,13 +460,12 @@ class _StockScreenState extends State<StockScreen> {
             ),
           ),
         ),
-        
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 4),
           child: Row(
             children: [
               Expanded(
-                flex: 3,
+                flex: 2,
                 child: Text(
                   loc.items,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -498,15 +515,14 @@ class _StockScreenState extends State<StockScreen> {
                     )
                   : ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
-                      itemCount:
-                          filteredItems.length + (isLoadingMore ? 1 : 0),
+                      padding:
+                          const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                      itemCount: filteredItems.length + (isLoadingMore ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (index >= filteredItems.length) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 16),
-                            child:
-                                Center(child: CircularProgressIndicator()),
+                            child: Center(child: CircularProgressIndicator()),
                           );
                         }
                         final item = filteredItems[index];
@@ -521,8 +537,7 @@ class _StockScreenState extends State<StockScreen> {
                           }
                         }
                         final isLowStock = itemAlert != null && !isOutOfStock;
-                        final stockValue = currentStock *
-                            (double.tryParse(item.salePrice) ?? 0);
+                        final stockValue = currentStock * unitValue(item);
 
                         return AppCard(
                           margin: const EdgeInsets.only(bottom: 12),
@@ -530,7 +545,7 @@ class _StockScreenState extends State<StockScreen> {
                           child: Row(
                             children: [
                               Expanded(
-                                flex: 3,
+                                flex: 2,
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),
                                   child: Column(
@@ -573,8 +588,9 @@ class _StockScreenState extends State<StockScreen> {
                                             ),
                                           if (isLowStock)
                                             Container(
-                                              margin: const EdgeInsetsDirectional.only(
-                                                  start: 6),
+                                              margin:
+                                                  const EdgeInsetsDirectional
+                                                      .only(start: 6),
                                               padding:
                                                   const EdgeInsets.symmetric(
                                                 horizontal: 8,
@@ -588,7 +604,7 @@ class _StockScreenState extends State<StockScreen> {
                                                     BorderRadius.circular(8),
                                               ),
                                               child: Text(
-                                                'Low stock',
+                                                loc.lowStock,
                                                 style: theme
                                                     .textTheme.labelSmall
                                                     ?.copyWith(
@@ -600,12 +616,17 @@ class _StockScreenState extends State<StockScreen> {
                                           if (canEditStock)
                                             PopupMenuButton<String>(
                                               onSelected: (value) async {
+                                                if (value == 'edit') {
+                                                  await _openEditItem(item);
+                                                  return;
+                                                }
                                                 if (value == 'stock_in' ||
                                                     value == 'stock_out') {
                                                   final stockBloc =
                                                       context.read<StockBloc>();
                                                   final result =
-                                                      await Navigator.of(context)
+                                                      await Navigator.of(
+                                                              context)
                                                           .push(
                                                     MaterialPageRoute(
                                                       builder: (_) =>
@@ -614,25 +635,43 @@ class _StockScreenState extends State<StockScreen> {
                                                         child:
                                                             StockTransactionScreen(
                                                           item: item,
-                                                          transactionType: value ==
-                                                                  'stock_in'
-                                                              ? 'in'
-                                                              : 'out',
+                                                          transactionType:
+                                                              value ==
+                                                                      'stock_in'
+                                                                  ? 'in'
+                                                                  : 'out',
                                                         ),
                                                       ),
                                                     ),
                                                   );
                                                   if (result == true &&
                                                       mounted) {
-                                                    stockBloc.add(
-                                                      const LoadStockItemsEvent(
-                                                        refresh: true,
-                                                      ),
-                                                    );
+                                                    // Stock moves open or
+                                                    // resolve low-stock alerts.
+                                                    stockBloc
+                                                      ..add(
+                                                        const LoadStockItemsEvent(
+                                                          refresh: true,
+                                                        ),
+                                                      )
+                                                      ..add(
+                                                        const LoadStockAlertsEvent(),
+                                                      );
                                                   }
                                                 }
                                               },
                                               itemBuilder: (context) => [
+                                                PopupMenuItem(
+                                                  value: 'edit',
+                                                  child: Row(
+                                                    children: [
+                                                      const Icon(Icons.edit,
+                                                          size: 20),
+                                                      const SizedBox(width: 8),
+                                                      Text(loc.edit),
+                                                    ],
+                                                  ),
+                                                ),
                                                 PopupMenuItem(
                                                   value: 'stock_in',
                                                   child: Row(
@@ -760,7 +799,7 @@ class _StockAmountCell extends StatelessWidget {
     final theme = Theme.of(context);
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         alignment: AlignmentDirectional.centerEnd,
         decoration: BoxDecoration(
           color: highlight ? color.withValues(alpha: 0.12) : Colors.transparent,
@@ -771,11 +810,16 @@ class _StockAmountCell extends StatelessWidget {
                 )
               : null,
         ),
-        child: Text(
-          amount,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            amount,
+            maxLines: 1,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),

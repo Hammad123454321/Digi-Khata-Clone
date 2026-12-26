@@ -1,7 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/utils/result.dart';
 import '../../../data/repositories/stock_repository.dart';
-import '../../../shared/models/inventory_transaction_model.dart';
 import '../../../shared/models/stock_alert_model.dart';
 import '../../../shared/models/stock_item_model.dart';
 import 'stock_event.dart';
@@ -14,6 +13,7 @@ class StockBloc extends Bloc<StockEvent, StockState> {
   })  : _stockRepository = stockRepository,
         super(const StockInitial()) {
     on<CreateStockItemEvent>(_onCreateItem);
+    on<UpdateStockItemEvent>(_onUpdateItem);
     on<LoadStockItemsEvent>(_onLoadItems);
     on<LoadMoreStockItemsEvent>(_onLoadMoreItems);
     on<CreateInventoryTransactionEvent>(_onCreateTransaction);
@@ -42,6 +42,7 @@ class StockBloc extends Bloc<StockEvent, StockState> {
       salePrice: event.salePrice,
       unit: event.unit,
       openingStock: event.openingStock,
+      minStockThreshold: event.minStockThreshold,
       description: event.description,
     );
 
@@ -50,6 +51,30 @@ class StockBloc extends Bloc<StockEvent, StockState> {
         emit(StockItemCreated(data));
       case FailureResult(:final failure):
         emit(StockError(failure.message ?? 'Failed to create item'));
+    }
+  }
+
+  Future<void> _onUpdateItem(
+    UpdateStockItemEvent event,
+    Emitter<StockState> emit,
+  ) async {
+    emit(const StockLoading());
+    final result = await _stockRepository.updateItem(
+      itemId: event.itemId,
+      name: event.name,
+      purchasePrice: event.purchasePrice,
+      salePrice: event.salePrice,
+      unit: event.unit,
+      description: event.description,
+      minStockThreshold: event.minStockThreshold,
+      clearMinStockThreshold: event.clearMinStockThreshold,
+    );
+
+    switch (result) {
+      case Success(:final data):
+        emit(StockItemUpdated(data));
+      case FailureResult(:final failure):
+        emit(StockError(failure.message ?? 'Failed to update item'));
     }
   }
 

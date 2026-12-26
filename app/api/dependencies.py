@@ -13,6 +13,7 @@ from app.core.permissions import can_access
 from app.services.rbac import rbac_service
 
 from app.core.logging import get_logger
+from app.core.redis_client import get_redis
 from app.core.security import verify_token
 
 logger = get_logger(__name__)
@@ -36,9 +37,8 @@ _ROUTE_RESOURCE_MAP = {
     # previously these segments were absent, so get_current_business ran no
     # can_access check and any active member could invoke them.
     "backups": "team",
-    "sync": "team",
+    # /sync is open to every member: the pull filters what each one may view.
     "archival": "team",
-    "key-rotation": "team",
     "cleanup": "team",
     "businesses": "team",
 }
@@ -94,6 +94,15 @@ async def get_current_user(
     if not user or not user.is_active:
         language = get_user_language(user=user) if user else "en"
         raise AuthenticationError(translate("user_not_found_or_inactive", language))
+
+    # A token belongs to a refresh session; once that session is gone (logout,
+    # device revoked, account suspended) the token stops working at once
+    # instead of living on until it expires.
+    sid = payload.get("sid")
+    if sid:
+        redis = await get_redis()
+        if not await redis.exists(f"refresh_session:{user_id}:{sid}"):
+            raise AuthenticationError(translate("invalid_or_expired_token", "en"))
 
     return user
 

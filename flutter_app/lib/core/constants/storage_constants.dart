@@ -28,6 +28,7 @@ class StorageConstants {
   static const String lastSyncAtScopedPrefix = 'last_sync_at_scoped';
 
   // Settings
+  static const String iosInstallHintDismissed = 'ios_install_hint_dismissed';
   static const String isFirstLaunch = 'is_first_launch';
   static const String languagePreference = 'language_preference';
   static const String themeMode = 'theme_mode';

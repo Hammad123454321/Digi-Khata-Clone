@@ -31,6 +31,7 @@ class CreateExpenseEvent extends ExpenseEvent {
     required this.amount,
     required this.date,
     required this.paymentMode,
+    this.bankAccountId,
     this.description,
   });
 
@@ -38,11 +39,12 @@ class CreateExpenseEvent extends ExpenseEvent {
   final String amount;
   final DateTime date;
   final String paymentMode;
+  final String? bankAccountId;
   final String? description;
 
   @override
   List<Object?> get props =>
-      [categoryId, amount, date, paymentMode, description];
+      [categoryId, amount, date, paymentMode, bankAccountId, description];
 }
 
 class LoadExpensesEvent extends ExpenseEvent {

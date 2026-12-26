@@ -83,28 +83,44 @@ app.add_middleware(
 # Logging middleware
 app.add_middleware(LoggingMiddleware)
 
-# Exception handlers with CORS headers
+# Exception handlers
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from bson.errors import InvalidId
+
+def _add_cors_headers(request: Request, response: JSONResponse) -> None:
+    """CORS headers for responses built outside CORSMiddleware.
+
+    Unhandled exceptions are answered by Starlette's outermost middleware, so
+    CORSMiddleware never sees them. Mirror its policy here instead of echoing
+    whatever Origin the caller sent.
+    """
+    origin = request.headers.get("origin")
+    if not origin:
+        return
+    if not settings.is_production:
+        response.headers["Access-Control-Allow-Origin"] = "*"
+    elif origin in settings.CORS_ORIGINS:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Vary"] = "Origin"
+        if settings.CORS_ALLOW_CREDENTIALS:
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+
 
 @app.exception_handler(BaseAppException)
 async def app_exception_handler(request: Request, exc: BaseAppException):
     """Handle custom application exceptions."""
-    origin = request.headers.get("origin", "*")
     response = JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.message, "details": exc.details},
     )
-    response.headers["Access-Control-Allow-Origin"] = origin if origin != "*" else "*"
-    response.headers["Access-Control-Allow-Credentials"] = "false"
     return response
 
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     """Handle HTTP exceptions."""
     language = get_user_language(request=request)
-    origin = request.headers.get("origin", "*")
     
     # Translate common error messages
     detail = exc.detail
@@ -118,8 +134,6 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         status_code=exc.status_code,
         content={"detail": detail},
     )
-    response.headers["Access-Control-Allow-Origin"] = origin if origin != "*" else "*"
-    response.headers["Access-Control-Allow-Credentials"] = "false"
     return response
 
 @app.exception_handler(RequestValidationError)
@@ -128,7 +142,9 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     def _sanitize_validation_errors(raw_errors: list[dict]) -> list[dict]:
         sanitized: list[dict] = []
         for error in raw_errors:
-            item = dict(error)
+            # "input" echoes the submitted value (PINs, OTPs, phones, or the
+            # whole body for model-level errors) into responses and logs.
+            item = {key: value for key, value in error.items() if key not in ("input", "url")}
             ctx = item.get("ctx")
             if isinstance(ctx, dict):
                 item["ctx"] = {
@@ -146,27 +162,36 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         method=request.method,
         errors=errors,
     )
-    origin = request.headers.get("origin", "*")
     response = JSONResponse(
         status_code=422,
         content=jsonable_encoder({"detail": errors}),
     )
-    response.headers["Access-Control-Allow-Origin"] = origin if origin != "*" else "*"
-    response.headers["Access-Control-Allow-Credentials"] = "false"
+    return response
+
+@app.exception_handler(InvalidId)
+async def invalid_object_id_handler(request: Request, exc: InvalidId):
+    """A malformed resource id cannot match any record: answer 404, not 500.
+
+    bson's InvalidId is not a ValueError, so the per-service
+    ``except (ValueError, TypeError)`` guards around PydanticObjectId() miss it.
+    """
+    language = get_user_language(request=request)
+    response = JSONResponse(
+        status_code=404,
+        content={"detail": translate("resource_not_found", language)},
+    )
     return response
 
 @app.exception_handler(Exception)
 async def general_exception_handler(request: Request, exc: Exception):
     """Handle all other exceptions."""
     language = get_user_language(request=request)
-    origin = request.headers.get("origin", "*")
     logger.error(f"Unhandled exception: {exc}", exc_info=True)
     response = JSONResponse(
         status_code=500,
         content={"detail": translate("internal_server_error", language)},
     )
-    response.headers["Access-Control-Allow-Origin"] = origin if origin != "*" else "*"
-    response.headers["Access-Control-Allow-Credentials"] = "false"
+    _add_cors_headers(request, response)
     return response
 
 
@@ -183,11 +208,20 @@ async def health_check():
 # Mount Admin Web Portal
 import os
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
+
+
+class RevalidatedStaticFiles(StaticFiles):
+    """Static files the browser checks on every load, so a deploy shows at once."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
 
 admin_static_dir = os.path.join(os.path.dirname(__file__), "static", "admin")
 if os.path.isdir(admin_static_dir):
-    app.mount("/admin", StaticFiles(directory=admin_static_dir, html=True), name="admin_portal")
+    app.mount("/admin", RevalidatedStaticFiles(directory=admin_static_dir, html=True), name="admin_portal")
 
 
 # Metrics endpoint (if enabled)

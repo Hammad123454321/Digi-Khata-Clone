@@ -1,16 +1,7 @@
 """Device schemas."""
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
-from pydantic import BaseModel, Field
-
-
-class DevicePairRequest(BaseModel):
-    """Device pairing request schema."""
-
-    device_id: str = Field(..., min_length=1, max_length=255)
-    device_name: Optional[str] = Field(None, max_length=255)
-    device_type: Optional[str] = Field(None, pattern="^(android|ios|web)$")
-    pairing_token: str = Field(..., description="QR code pairing token")
+from pydantic import BaseModel, field_serializer
 
 
 class DeviceResponse(BaseModel):
@@ -27,10 +18,12 @@ class DeviceResponse(BaseModel):
     class Config:
         from_attributes = True
 
-
-class DevicePairingTokenResponse(BaseModel):
-    """Device pairing token response schema."""
-
-    pairing_token: str
-    expires_at: datetime
-
+    @field_serializer("last_sync_at", "created_at")
+    def _as_utc(self, value: Optional[datetime]) -> Optional[str]:
+        # MongoDB hands back naive datetimes that hold UTC; without an offset
+        # clients read them as local time.
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.isoformat()

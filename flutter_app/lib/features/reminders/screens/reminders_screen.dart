@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../core/utils/currency_utils.dart';
+import '../../../core/utils/phone_utils.dart';
 import '../../../core/di/injection.dart';
 import '../../../data/repositories/reminder_repository.dart';
 import '../../../core/utils/result.dart';
@@ -96,8 +97,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
     switch (result) {
       case Success():
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Reminder SMS sent'),
+          SnackBar(
+            content: Text(loc.reminderSmsSent),
             backgroundColor: AppTheme.successColor,
           ),
         );
@@ -113,13 +114,16 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   Future<void> _shareReminderOnWhatsApp(Map<String, dynamic> reminder) async {
-    final phone = (reminder['entity_phone']?.toString() ?? '')
-        .replaceAll(RegExp(r'[^0-9]'), '');
+    final rawPhone = reminder['entity_phone']?.toString() ?? '';
+    // wa.me needs the international number: a local 03XX number would be
+    // read as a country code.
+    final phone = PhoneUtils.normalizePk(rawPhone) ??
+        rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
     if (phone.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Phone number is missing'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.phoneNumberMissing),
         ),
       );
       return;
@@ -133,8 +137,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to open WhatsApp'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.unableToOpenWhatsapp),
         ),
       );
     }
@@ -147,7 +151,10 @@ class _RemindersScreenState extends State<RemindersScreen> {
     final dueDate = dueDateRaw != null ? DateTime.tryParse(dueDateRaw) : null;
     final dueDateText =
         dueDate != null ? DateFormat('dd MMM yyyy').format(dueDate) : 'today';
-    return 'Payment reminder for $entityName. Amount due: ${CurrencyUtils.formatCurrency(amount)}. Due date: $dueDateText.';
+    final note = reminder['message']?.toString().trim() ?? '';
+    final summary =
+        'Payment reminder for $entityName. Amount due: ${CurrencyUtils.formatCurrency(amount)}. Due date: $dueDateText.';
+    return note.isEmpty ? summary : '$summary\n$note';
   }
 
   @override
@@ -353,14 +360,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
                                   IconButton(
-                                    tooltip: 'Send SMS',
+                                    tooltip: loc.sendSms,
                                     onPressed: () => _sendReminderSms(
                                       reminder['id'].toString(),
                                     ),
                                     icon: const Icon(Icons.sms_outlined),
                                   ),
                                   IconButton(
-                                    tooltip: 'WhatsApp',
+                                    tooltip: loc.whatsapp,
                                     onPressed: () =>
                                         _shareReminderOnWhatsApp(reminder),
                                     icon: const Icon(Icons.chat_outlined),

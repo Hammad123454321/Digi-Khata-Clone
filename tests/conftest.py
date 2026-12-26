@@ -11,6 +11,14 @@ from app.models import __all__ as models_list
 from app.models.user import User, UserMembership, UserRoleEnum
 from app.models.business import Business
 from app.core.security import create_access_token
+from app.core.redis_client import close_redis, get_redis
+from app.core.transactions import configure_transactions
+from app.core.migrations import (
+    backfill_phone_hashes,
+    prepare_business_owner_phone,
+    prepare_device_indexes,
+    prepare_invoice_indexes,
+)
 
 settings = get_settings()
 
@@ -29,12 +37,25 @@ async def init_test_database():
         client.append_metadata = client.delegate.append_metadata
     database = client["digikhata_test_db"]
 
+    await prepare_device_indexes(database)
+    await prepare_invoice_indexes(database)
+    await prepare_business_owner_phone(database)
+    await backfill_phone_hashes(database)
     await init_beanie(
         database=database,
         document_models=models_list,
     )
+    await configure_transactions(database)
+    # Per-IP limits would otherwise carry over between tests and runs.
+    redis = await get_redis()
+    stale = [key async for key in redis.scan_iter("rate_limit:*")]
+    if stale:
+        await redis.delete(*stale)
     yield
     client.close()
+    # The Redis client is a module-level singleton bound to the event loop that
+    # created it; each test runs in a fresh loop, so drop it between tests.
+    await close_redis()
 
 
 @pytest.fixture

@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     DEBUG: bool = Field(default=False)
 
     # Application
-    APP_NAME: str = Field(default="DigiKhata Clone Backend")
+    APP_NAME: str = Field(default="Enshaal Khata API")
     APP_VERSION: str = Field(default="1.0.0")
     API_V1_PREFIX: str = Field(default="/api/v1")
     SECRET_KEY: str = Field(default="development-secret-key-change-in-production-min-32-chars", min_length=32)
@@ -74,7 +74,9 @@ class Settings(BaseSettings):
     # OTP Settings
     OTP_LENGTH: int = Field(default=6)
     OTP_EXPIRE_MINUTES: int = Field(default=10)
-    OTP_MAX_ATTEMPTS: int = Field(default=5)
+    OTP_MAX_ATTEMPTS: int = Field(default=5)  # codes one email may request per hour
+    OTP_VERIFY_MAX_FAILURES: int = Field(default=5)  # wrong codes before a lockout
+    OTP_LOCKOUT_MINUTES: int = Field(default=15)
 
     # Backup Settings
     BACKUP_ENABLED: bool = Field(default=True)
@@ -82,17 +84,23 @@ class Settings(BaseSettings):
     AUTO_BACKUP_INTERVAL_HOURS: int = Field(default=24)
     BACKUP_LOCAL_DIR: str = Field(default="data/backups")
 
+    # App releases (Android APKs uploaded by CI, served to admins and the app)
+    RELEASES_DIR: str = Field(default="data/releases")
+    RELEASE_UPLOAD_TOKEN: str = Field(default="")  # empty turns uploads off
+    RELEASE_MAX_UPLOAD_MB: int = Field(default=200)
+    RELEASE_FILES_KEPT: int = Field(default=3)
+
     # Encryption Settings
     ENCRYPTION_KEY: str = Field(default="")  # 32-byte key for AES-256, base64 encoded
     ENCRYPTION_ENABLED: bool = Field(default=True)
-    KEY_ROTATION_ENABLED: bool = Field(default=True)
     KEY_ROTATION_INTERVAL_DAYS: int = Field(default=90)  # Rotate keys every 90 days
 
     # Data Retention Settings
-    AUDIT_LOG_RETENTION_DAYS: int = Field(default=90)  # Default 90 days, extendable to 1 year
+    AUDIT_LOG_RETENTION_DAYS: int = Field(default=365)
+    AUDIT_LOG_MIN_RETENTION_DAYS: int = Field(default=90)  # an audit trail cannot be cut shorter
     AUDIT_LOG_MAX_RETENTION_DAYS: int = Field(default=365)  # Maximum 1 year
     ENABLE_AUDIT_CLEANUP: bool = Field(default=True)
-    CLEANUP_SCHEDULE_HOURS: int = Field(default=24)  # Run cleanup daily
+    CLEANUP_HOUR_UTC: int = Field(default=21)  # 02:00 in Pakistan
 
     # Monitoring
     SENTRY_DSN: str = Field(default="")
@@ -114,8 +122,8 @@ class Settings(BaseSettings):
 
     # Admin Panel Settings
     ADMIN_USERNAME: str = Field(default="admin")
-    # Default bcrypt hash corresponds to: Admin@DigiKhata2026!
-    ADMIN_PASSWORD_HASH: str = Field(default="$2b$12$HuSoAuZmS0iLwtr.S0hQYen5Wt.ftzg40iLqhqsVT/fRN/TN1xNpO")
+    # Set ADMIN_PASSWORD_HASH (bcrypt) in production; there is no default.
+    ADMIN_PASSWORD_HASH: str = Field(default="")
     ADMIN_PASSWORD_PLAIN: str = Field(default="")
     ADMIN_JWT_SECRET: str = Field(default="")
 

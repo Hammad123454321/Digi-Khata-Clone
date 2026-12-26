@@ -491,7 +491,7 @@ class ReportExporter {
                   )
                 else
                   pw.Text(
-                    'DIGI KHATA',
+                    'ENSHAAL KHATA',
                     style: pw.TextStyle(
                       fontSize: 11,
                       fontWeight: pw.FontWeight.bold,

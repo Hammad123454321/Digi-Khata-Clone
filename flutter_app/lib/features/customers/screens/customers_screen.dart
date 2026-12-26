@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../core/utils/currency_utils.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/security/permission_service.dart';
 import '../../../data/repositories/customer_repository.dart';
 import '../../../shared/models/customer_model.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/balance_amount.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
@@ -16,6 +16,7 @@ import '../bloc/customer_event.dart';
 import '../bloc/customer_state.dart';
 import 'add_customer_screen.dart';
 import 'customer_ledger_screen.dart';
+import 'deleted_customers.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -82,12 +83,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
       final result = await repo.getTransactions(customer.id);
       if (!mounted) return;
       _loadingBalances.remove(customer.id);
-      if (result.isSuccess) {
-        final balance = _calculateBalance(result.dataOrNull ?? []);
-        setState(() {
-          _computedBalances[customer.id] = balance;
-        });
-      }
+      setState(() {
+        _computedBalances[customer.id] = result.isSuccess
+            ? _calculateBalance(result.dataOrNull ?? [])
+            : (backendBalance ?? 0);
+      });
     }
   }
 
@@ -111,6 +111,19 @@ class _CustomersScreenState extends State<CustomersScreen> {
     final trimmed = value.trim();
     if (trimmed.isEmpty) return null;
     return double.tryParse(trimmed);
+  }
+
+  Future<void> _openDeletedCustomers() async {
+    final restored = await openDeletedCustomers(context);
+    if (restored && mounted) {
+      setState(() {
+        _computedBalances.clear();
+        _loadingBalances.clear();
+      });
+      context
+          .read<CustomerBloc>()
+          .add(const LoadCustomersEvent(refresh: true, isActive: true));
+    }
   }
 
   @override
@@ -144,6 +157,12 @@ class _CustomersScreenState extends State<CustomersScreen> {
           ],
         ),
         actions: [
+          if (canEditCustomers)
+            IconButton(
+              icon: const Icon(Icons.restore_from_trash_outlined),
+              tooltip: loc.showDeleted,
+              onPressed: _openDeletedCustomers,
+            ),
           IconButton(
             icon: const Icon(Icons.refresh_outlined),
             onPressed: () {
@@ -240,8 +259,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
             );
           }
           final customer = state.customers[index];
+          // A missing or zero server balance is worked out from the ledger
+          // first; until then the row shows a placeholder, not a zero.
+          final backend = _parseBalanceOrNull(customer.balance);
           final balance = _computedBalances[customer.id] ??
-              _parseBalanceOrNull(customer.balance);
+              (backend == null || backend == 0 ? null : backend);
           return _CustomerCard(
             customer: customer,
             computedBalance: balance,
@@ -277,8 +299,6 @@ class _CustomerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final balance = computedBalance ??
-        (customer.balance != null ? double.parse(customer.balance!) : 0.0);
     final loc = AppLocalizations.of(context)!;
 
     final customerBloc = context.read<CustomerBloc>();
@@ -340,12 +360,9 @@ class _CustomerCard extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              Text(
-                CurrencyUtils.formatCurrency(balance),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: balance > 0 ? Colors.red : Colors.green,
-                ),
+              BalanceAmount(
+                balance: computedBalance,
+                positiveMeansYouGet: true,
               ),
             ],
           ),

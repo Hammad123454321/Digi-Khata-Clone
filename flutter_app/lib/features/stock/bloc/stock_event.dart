@@ -15,6 +15,7 @@ class CreateStockItemEvent extends StockEvent {
     required this.salePrice,
     required this.unit,
     required this.openingStock,
+    this.minStockThreshold,
     this.description,
   });
 
@@ -23,6 +24,7 @@ class CreateStockItemEvent extends StockEvent {
   final String salePrice;
   final String unit;
   final String openingStock;
+  final String? minStockThreshold;
   final String? description;
 
   @override
@@ -32,7 +34,43 @@ class CreateStockItemEvent extends StockEvent {
         salePrice,
         unit,
         openingStock,
+        minStockThreshold,
         description,
+      ];
+}
+
+/// Saves changes to an item. Null fields are left as they are.
+class UpdateStockItemEvent extends StockEvent {
+  const UpdateStockItemEvent({
+    required this.itemId,
+    this.name,
+    this.purchasePrice,
+    this.salePrice,
+    this.unit,
+    this.description,
+    this.minStockThreshold,
+    this.clearMinStockThreshold = false,
+  });
+
+  final String itemId;
+  final String? name;
+  final String? purchasePrice;
+  final String? salePrice;
+  final String? unit;
+  final String? description;
+  final String? minStockThreshold;
+  final bool clearMinStockThreshold;
+
+  @override
+  List<Object?> get props => [
+        itemId,
+        name,
+        purchasePrice,
+        salePrice,
+        unit,
+        description,
+        minStockThreshold,
+        clearMinStockThreshold,
       ];
 }
 

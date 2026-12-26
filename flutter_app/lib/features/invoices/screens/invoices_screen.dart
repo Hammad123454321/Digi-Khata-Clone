@@ -8,10 +8,10 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
+import '../../../core/utils/entry_date_format.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/storage/local_storage_service.dart';
-import '../../../core/routes/app_router.dart';
 import '../../../core/security/permission_service.dart';
 import '../../../data/repositories/customer_repository.dart';
 import '../../../data/repositories/invoice_repository.dart';
@@ -27,6 +27,7 @@ import '../../../shared/utils/invoice_pdf_builder.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../reports/bloc/reports_bloc.dart';
 import '../../reports/screens/sales_report_screen.dart';
+import '../../../shared/layout/shell_tab_focus.dart';
 import '../bloc/invoice_bloc.dart';
 import '../bloc/invoice_event.dart';
 import '../bloc/invoice_state.dart';
@@ -40,7 +41,8 @@ class InvoicesScreen extends StatefulWidget {
   State<InvoicesScreen> createState() => _InvoicesScreenState();
 }
 
-class _InvoicesScreenState extends State<InvoicesScreen> {
+class _InvoicesScreenState extends State<InvoicesScreen>
+    with ReloadWhenTabShown {
   DateTimeRange? _dateRange;
   String? _selectedType; // 'cash', 'credit', or null for all
   final TextEditingController _searchController = TextEditingController();
@@ -105,6 +107,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         );
   }
 
+  @override
+  void onTabShown() => _loadInvoices(refresh: true);
+
   void _applyFilters() {
     setState(() {});
   }
@@ -160,7 +165,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       final invoiceNumber = invoice.invoiceNumber.toLowerCase();
       final amount = invoice.totalAmount.toLowerCase();
       final type = invoice.invoiceType.toLowerCase();
+      final customer = (invoice.customerName ?? '').toLowerCase();
       return invoiceNumber.contains(query) ||
+          customer.contains(query) ||
           amount.contains(query) ||
           type.contains(query);
     }).toList();
@@ -211,28 +218,13 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       appBar: AppBar(
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
-        titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              loc.invoices,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed(AppRouter.settings),
-              child: Text(
-                loc.viewSettingsHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white70,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          loc.invoices,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
@@ -268,8 +260,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
             );
           }
 
-          final isLoadingMore =
-              state is InvoicesLoaded && state.isLoadingMore;
+          final isLoadingMore = state is InvoicesLoaded && state.isLoadingMore;
           return LoadingOverlay(
             isLoading: isLoading,
             child: _buildInvoicesContent(theme, isLoadingMore: isLoadingMore),
@@ -489,7 +480,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           child: Row(
             children: [
               Expanded(
-                flex: 3,
+                flex: 2,
                 child: Text(
                   loc.entries,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -539,15 +530,15 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                     )
                   : ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                      padding:
+                          const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
                       itemCount:
                           filteredInvoices.length + (isLoadingMore ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (index >= filteredInvoices.length) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 16),
-                            child:
-                                Center(child: CircularProgressIndicator()),
+                            child: Center(child: CircularProgressIndicator()),
                           );
                         }
                         final invoice = filteredInvoices[index];
@@ -562,7 +553,10 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                         final amount =
                             CurrencyUtils.formatCurrency(totalAmount);
                         final dateText =
-                            '${dateFormatter.format(invoice.date)} • ${timeFormatter.format(invoice.date)}';
+                            formatEntryDateTime(invoice.date, dateFormatter, timeFormatter);
+                        final customerLabel = invoice.customerId == null
+                            ? loc.walkInCustomer
+                            : invoice.customerName;
 
                         return AppCard(
                           margin: const EdgeInsets.only(bottom: 12),
@@ -585,7 +579,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                           child: Row(
                             children: [
                               Expanded(
-                                flex: 3,
+                                flex: 2,
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),
                                   child: Column(
@@ -619,6 +613,16 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                                           ),
                                         ],
                                       ),
+                                      if (customerLabel != null)
+                                        Text(
+                                          customerLabel,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
                                       const SizedBox(height: 4),
                                       Text(
                                         dateText,
@@ -643,8 +647,8 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                                       const SizedBox(height: 2),
                                       Text(
                                         '${loc.balance}: ${CurrencyUtils.formatCurrency(outstandingAmount)}',
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
                                           color: isCash
                                               ? AppTheme.successColor
                                               : AppTheme.errorColor,
@@ -697,8 +701,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
               customerId: customerId,
               invoiceId: displayInvoice.id,
             );
-      final runningBalance =
-          double.tryParse(customer?.balance ?? '') ?? 0;
+      final runningBalance = double.tryParse(customer?.balance ?? '') ?? 0;
       final bytes = await InvoicePdfBuilder.build(
         loc: loc,
         invoice: displayInvoice,
@@ -996,7 +999,7 @@ class _InvoiceAmountCell extends StatelessWidget {
     return SizedBox(
       width: 92,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         alignment: AlignmentDirectional.centerEnd,
         decoration: BoxDecoration(
           color: highlight ? color.withValues(alpha: 0.12) : Colors.transparent,
@@ -1007,11 +1010,16 @@ class _InvoiceAmountCell extends StatelessWidget {
                 )
               : null,
         ),
-        child: Text(
-          amount,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            amount,
+            maxLines: 1,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),

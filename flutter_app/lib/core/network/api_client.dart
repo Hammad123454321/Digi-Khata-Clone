@@ -6,8 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 import '../config/app_config.dart';
 import '../constants/api_constants.dart';
+import 'log_redaction.dart';
 import '../errors/exceptions.dart';
 import '../storage/secure_storage_service.dart';
+import '../utils/device_utils.dart';
 
 /// Production-ready API Client using Dio
 class ApiClient {
@@ -60,8 +62,7 @@ class ApiClient {
           final path = options.path.toLowerCase();
           final isRefreshCall = path.contains(ApiConstants.refreshToken);
           final skipAuthHeader =
-              options.extra['skip_auth_header'] == true ||
-                  isRefreshCall;
+              options.extra['skip_auth_header'] == true || isRefreshCall;
           if (!skipAuthHeader) {
             final token = await _secureStorage.getAccessToken();
             if (token != null) {
@@ -95,10 +96,20 @@ class ApiClient {
           if (!isRefreshCall &&
               (options.path.contains('/sync/') ||
                   options.path.contains('/devices/'))) {
-            final deviceId = await _secureStorage.getDeviceId();
-            if (deviceId != null) {
-              options.headers[ApiConstants.headerDeviceId] = deviceId;
+            var deviceId = await _secureStorage.getDeviceId();
+            if (deviceId == null || deviceId.isEmpty) {
+              // Installs that signed in before owning a business never
+              // stored an id; it is the same one sent at login.
+              deviceId = await DeviceUtils.getDeviceId();
+              await _secureStorage.saveDeviceId(deviceId);
             }
+            options.headers[ApiConstants.headerDeviceId] = deviceId;
+            // Names the device in the business's device list. Encoded because
+            // device names may hold characters a header cannot carry.
+            options.headers[ApiConstants.headerDeviceName] =
+                Uri.encodeComponent(await DeviceUtils.getDeviceName());
+            options.headers[ApiConstants.headerDeviceType] =
+                DeviceUtils.getDeviceType();
           }
 
           if (kDebugMode) {
@@ -106,9 +117,9 @@ class ApiClient {
               'REQUEST[${options.method}] => PATH: ${options.path}',
             );
             _logger.d('Base URL: ${options.baseUrl}');
-            _logger.d('Headers: ${options.headers}');
+            _logger.d('Headers: ${redactForLog(options.headers)}');
             if (options.data != null) {
-              _logger.d('Data: ${options.data}');
+              _logger.d('Data: ${redactForLog(options.data)}');
             }
           }
 
@@ -120,7 +131,7 @@ class ApiClient {
             _logger.d(
               'RESPONSE[${response.statusCode}] => PATH: ${response.requestOptions.path}',
             );
-            _logger.d('Data: ${response.data}');
+            _logger.d('Data: ${redactForLog(response.data)}');
           }
           handler.next(response);
         },
@@ -131,7 +142,7 @@ class ApiClient {
             );
             _logger.e('Error: ${error.message}');
             if (error.response != null) {
-              _logger.e('Response: ${error.response?.data}');
+              _logger.e('Response: ${redactForLog(error.response?.data)}');
             }
           }
 
@@ -413,6 +424,14 @@ class ApiClient {
       final detail = data['detail'];
       if (detail is String) {
         return detail;
+      } else if (detail is List) {
+        // FastAPI validation errors: [{loc, msg, type}, ...]
+        final messages = detail
+            .map((e) => e is Map ? e['msg'] : e)
+            .whereType<String>()
+            .map((m) => m.replaceFirst(RegExp(r'^Value error, '), ''))
+            .toSet();
+        if (messages.isNotEmpty) return messages.join('\n');
       } else if (detail != null) {
         return detail.toString();
       }

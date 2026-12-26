@@ -1,13 +1,13 @@
 """Invoice models."""
 from datetime import datetime, timezone
-from typing import Optional
+from typing import ClassVar, Optional
 import enum
 from decimal import Decimal
 from pydantic import Field
 from beanie import Indexed, PydanticObjectId
 from pymongo import IndexModel
 
-from app.models.base import BaseModel
+from app.models.base import BaseModel, SyncTracked
 
 
 class InvoiceType(str, enum.Enum):
@@ -17,12 +17,14 @@ class InvoiceType(str, enum.Enum):
     CREDIT = "credit"
 
 
-class Invoice(BaseModel):
+class Invoice(SyncTracked, BaseModel):
     """Invoice model."""
+
+    sync_entity: ClassVar[str] = "invoice"
 
     business_id: Indexed(PydanticObjectId, )
     customer_id: Optional[Indexed(PydanticObjectId, )] = None
-    invoice_number: Indexed(str, unique=True, )
+    invoice_number: Indexed(str, )  # unique per business, see Settings.indexes
     invoice_type: InvoiceType
     date: Indexed(datetime, )
     subtotal: Decimal
@@ -40,6 +42,7 @@ class Invoice(BaseModel):
         indexes = [
             [("business_id", 1)],
             [("invoice_number", 1)],
+            IndexModel([("business_id", 1), ("invoice_number", 1)], unique=True),
             [("date", 1)],
             [("business_id", 1), ("date", 1)],
             [("business_id", 1), ("invoice_type", 1), ("date", 1)],
@@ -61,6 +64,10 @@ class InvoiceItem(BaseModel):
     quantity: Decimal
     unit_price: Decimal
     total_price: Decimal
+    # Purchase price of the item when it was sold, so later price changes
+    # do not rewrite the profit of past sales. None on items sold before
+    # the snapshot existed and on free-text lines.
+    unit_cost: Optional[Decimal] = None
 
     class Settings:
         name = "invoice_items"

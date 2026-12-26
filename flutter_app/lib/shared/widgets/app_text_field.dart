@@ -123,6 +123,8 @@ class _AppTextFieldState extends State<AppTextField> {
             hintText: widget.hint,
             helperText: widget.helperText,
             errorText: widget.errorText,
+            // maxLength still limits input; the 0/255 counter is just noise.
+            counterText: '',
             prefixIcon: widget.prefixIcon,
             suffixIcon: widget.obscureText
                 ? IconButton(

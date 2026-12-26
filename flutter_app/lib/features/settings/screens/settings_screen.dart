@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/storage/local_storage_service.dart';
@@ -11,11 +13,20 @@ import '../../../core/localization/locale_bloc.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/models/currency_model.dart';
 import '../../../core/utils/currency_utils.dart';
+import '../../../core/security/permission_service.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/backup_repository.dart';
+import '../../business/bloc/business_bloc.dart';
+import '../../business/bloc/business_event.dart';
+import '../../business/bloc/business_state.dart';
+import '../../../shared/models/business_model.dart';
+import '../../../shared/widgets/sign_out_flow.dart';
+import '../../../shared/utils/validators.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/modern_components.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../core/localization/app_localizations.dart';
+import 'business_details_screen.dart';
 import 'legal_screen.dart';
 import '../../auth/bloc/auth_bloc.dart';
 import '../../auth/bloc/auth_event.dart';
@@ -42,8 +53,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   bool _isLockEnabled = false;
   bool _isBiometricEnabled = false;
+
+  /// Hides the biometric switch on devices (and the web) without biometrics.
+  bool _isBiometricAvailable = false;
   String _selectedLanguage = 'en';
-  String _selectedTheme = 'system';
   String _selectedCurrency = 'PKR';
   int _pendingSyncOps = 0;
   int _failedSyncOps = 0;
@@ -64,16 +77,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final lockEnabled = await _appLockService.isLockEnabled();
     final biometricEnabled = await _appLockService.isBiometricEnabled();
+    final biometricAvailable = await _appLockService.isBiometricAvailable();
     final language = _localStorage.getLanguagePreference() ?? 'en';
-    final theme = _localStorage.getThemeMode() ?? 'system';
     final currency = _localStorage.getCurrencyPreference() ?? 'PKR';
     final syncHealth = await _syncService.getLocalSyncQueueHealth();
 
     setState(() {
       _isLockEnabled = lockEnabled;
       _isBiometricEnabled = biometricEnabled;
+      _isBiometricAvailable = biometricAvailable;
       _selectedLanguage = language;
-      _selectedTheme = theme;
       _selectedCurrency = currency;
       _pendingSyncOps = syncHealth['pending_count'] as int? ?? 0;
       _failedSyncOps = syncHealth['failed_count'] as int? ?? 0;
@@ -81,6 +94,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _syncOnline = syncHealth['is_online'] as bool? ?? false;
       _isLoading = false;
     });
+  }
+
+  String _formatLastSync(AppLocalizations loc) {
+    final lastSync =
+        _lastSyncAt == null ? null : DateTime.tryParse(_lastSyncAt!);
+    if (lastSync == null) return '-';
+    return DateFormat.yMMMd(loc.locale.languageCode)
+        .add_jm()
+        .format(lastSync.toLocal());
   }
 
   Future<void> _syncNow() async {
@@ -150,9 +172,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!hasPin) {
         // Show dialog to set PIN
         final pin = await _showSetPinDialog();
-        if (pin == null || pin.length != 4) {
-          return;
-        }
+        if (pin == null) return;
         await _appLockService.setPin(pin);
       }
       await _appLockService.setLockEnabled(true);
@@ -189,6 +209,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           );
         }
+      } else if (mounted) {
+        final locked = await _appLockService.pinLockRemaining();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              locked > Duration.zero
+                  ? loc.pinLockedWait
+                      .replaceAll('{seconds}', '${locked.inSeconds + 1}')
+                  : loc.incorrectPin,
+            ),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
       }
     }
   }
@@ -227,42 +261,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<String?> _showSetPinDialog() async {
-    final loc = AppLocalizations.of(context)!;
-    String? pin;
-    await showDialog(
+  Future<String?> _showSetPinDialog() {
+    return showDialog<String>(
       context: context,
-      builder: (context) {
-        final controller = TextEditingController();
-        return AlertDialog(
-          title: Text(loc.setPin),
-          content: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            obscureText: true,
-            maxLength: 4,
-            decoration: InputDecoration(
-              labelText: loc.enterPin,
-              hintText: loc.pinHint,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(loc.cancel),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                pin = controller.text;
-                Navigator.of(context).pop();
-              },
-              child: Text(loc.set),
-            ),
-          ],
-        );
-      },
+      builder: (context) => const _SetPinDialog(),
     );
-    return pin;
   }
 
   Future<String?> _showEnterPinDialog(String title) async {
@@ -279,9 +282,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             keyboardType: TextInputType.number,
             obscureText: true,
             maxLength: 4,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
               labelText: loc.enterPin,
               hintText: loc.pinHint,
+              counterText: '',
             ),
           ),
           actions: [
@@ -325,9 +330,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     localeBloc.add(ChangeLocale(locale));
 
     if (mounted) {
-      final loc = AppLocalizations.of(context)!;
+      // Confirm in the language just chosen; this context still has the old.
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.languageUpdated)),
+        SnackBar(content: Text(AppLocalizations(locale).languageUpdated)),
       );
     }
   }
@@ -421,8 +426,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     mimeType: 'application/json',
                   ),
                 ],
-                text: 'Digi Khata backup export',
-                subject: 'Digi Khata Backup',
+                text: loc.backupShareSubject,
+                subject: loc.backupShareSubject,
               );
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
@@ -465,8 +470,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (completedBackups.isEmpty) {
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('No completed backups found.'),
+              SnackBar(
+                content: Text(loc.noBackupsFound),
               ),
             );
             return;
@@ -480,10 +485,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           final shouldRestore = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
-              title: const Text('Restore backup'),
-              content: const Text(
-                'This will replace local business data with selected backup. Continue?',
-              ),
+              title: Text(loc.restoreBackup),
+              content: Text(loc.restoreBackupConfirm),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -491,7 +494,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 ElevatedButton(
                   onPressed: () => Navigator.of(dialogContext).pop(true),
-                  child: const Text('Restore'),
+                  child: Text(loc.restore),
                 ),
               ],
             ),
@@ -539,6 +542,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       isScrollControlled: true,
       builder: (sheetContext) {
         final theme = Theme.of(sheetContext);
+        final loc = AppLocalizations.of(sheetContext)!;
         return SafeArea(
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
@@ -547,7 +551,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Select backup',
+                  loc.selectBackup,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -585,6 +589,118 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _editName(AppLocalizations loc) async {
+    final controller =
+        TextEditingController(text: _localStorage.getUserName() ?? '');
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(loc.yourName),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 255,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(labelText: loc.name, counterText: ''),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(loc.cancel),
+          ),
+          TextButton(
+            onPressed: () {
+              final value = controller.text.trim();
+              if (value.isNotEmpty) Navigator.of(dialogContext).pop(value);
+            },
+            child: Text(loc.save),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name == _localStorage.getUserName() || !mounted) {
+      return;
+    }
+
+    final result = await getIt<AuthRepository>().updateName(name);
+    if (!mounted) return;
+    final saved = result.isSuccess;
+    if (saved) {
+      setState(() {});
+      // Businesses this user owns show the new owner name.
+      context.read<BusinessBloc>().add(const LoadBusinesses());
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved
+              ? loc.nameSaved
+              : (result.failureOrNull?.message ?? loc.somethingWentWrong),
+        ),
+        backgroundColor: saved ? AppTheme.successColor : AppTheme.errorColor,
+      ),
+    );
+  }
+
+  Future<void> _editBusiness(BusinessModel business) async {
+    final saved = await Navigator.of(context).push<BusinessModel>(
+      MaterialPageRoute(
+        builder: (_) => BusinessDetailsScreen(business: business),
+      ),
+    );
+    if (saved != null && mounted) {
+      context.read<BusinessBloc>().add(const LoadBusinesses());
+    }
+  }
+
+  Widget _buildProfileSection(ThemeData theme, AppLocalizations loc) {
+    final userName = _localStorage.getUserName();
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            loc.profileAndBusiness,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ModernListTile(
+            icon: Icons.person_outline,
+            title: loc.yourName,
+            subtitle:
+                (userName == null || userName.isEmpty) ? loc.notSet : userName,
+            onTap: () => _editName(loc),
+          ),
+          // Inside the builder so the tile follows business reloads.
+          BlocBuilder<BusinessBloc, BusinessState>(
+            builder: (context, state) {
+              final business =
+                  state is BusinessLoaded ? state.currentBusiness : null;
+              final canEditBusiness = PermissionService.canAccess(
+                context,
+                resource: 'team',
+                action: 'edit',
+              );
+              if (business == null || !canEditBusiness) {
+                return const SizedBox.shrink();
+              }
+              return ModernListTile(
+                icon: Icons.storefront_outlined,
+                title: loc.businessDetails,
+                subtitle: business.name,
+                onTap: () => _editBusiness(business),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   void _scrollTo(GlobalKey key) {
     final target = key.currentContext;
     if (target == null) return;
@@ -603,13 +719,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             : loc.arabic;
   }
 
-  String _themeLabel(AppLocalizations loc) {
-    return _selectedTheme == 'light'
-        ? loc.light
-        : _selectedTheme == 'dark'
-            ? loc.dark
-            : loc.system;
-  }
 
   String _currencyLabel() {
     final currency = CurrencyModel.getByCode(_selectedCurrency) ??
@@ -619,28 +728,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _confirmLogout() async {
     final loc = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(loc.logout),
-        content: Text(loc.logoutConfirmMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(loc.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.errorColor,
-            ),
-            child: Text(loc.logout),
-          ),
-        ],
-      ),
+    final confirmed = await confirmSignOut(
+      context,
+      title: loc.logout,
+      message: loc.logoutConfirmMessage,
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       context.read<AuthBloc>().add(const LogoutEvent());
     }
   }
@@ -740,10 +834,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Row(
                     children: [
                       Expanded(
+                        // Theme is pinned to light for now, so it is not
+                        // shown as if it were a setting.
                         child: _SettingsMiniStat(
-                          label: loc.theme,
-                          value: _themeLabel(loc),
-                          color: theme.colorScheme.secondary,
+                          label: loc.syncStatus,
+                          value: _pendingSyncOps == 0
+                              ? loc.synced
+                              : '$_pendingSyncOps ${loc.pending}',
+                          color: _pendingSyncOps == 0
+                              ? AppTheme.successColor
+                              : theme.colorScheme.secondary,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -793,6 +893,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
+          _buildProfileSection(theme, loc),
           Padding(
             key: _securityKey,
             padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 0),
@@ -816,14 +917,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         value: _isLockEnabled,
                         onChanged: _toggleAppLock,
                       ),
-                      if (_isLockEnabled) const Divider(height: 1),
-                      if (_isLockEnabled)
+                      if (_isLockEnabled && _isBiometricAvailable) ...[
+                        const Divider(height: 1),
                         SwitchListTile(
                           title: Text(loc.biometricAuthentication),
                           subtitle: Text(loc.useFingerprintOrFaceId),
                           value: _isBiometricEnabled,
                           onChanged: _toggleBiometric,
                         ),
+                      ],
                     ],
                   ),
                 ),
@@ -942,8 +1044,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             color: AppTheme.errorColor,
                           ),
                           _SyncPill(
-                            label: _syncOnline ? loc.synced : loc.offline,
-                            value: _syncOnline ? 'online' : 'offline',
+                            label: loc.status,
+                            value: _syncOnline ? loc.online : loc.offline,
                             color: _syncOnline
                                 ? AppTheme.successColor
                                 : theme.colorScheme.outline,
@@ -952,7 +1054,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        '${loc.lastSync}: ${_lastSyncAt ?? '-'}',
+                        '${loc.lastSync}: ${_formatLastSync(loc)}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -990,8 +1092,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 ModernListTile(
                   icon: Icons.restore,
-                  title: 'Restore Backup',
-                  subtitle: 'Restore business data from a saved backup',
+                  title: loc.restoreBackup,
+                  subtitle: loc.restoreBackupSubtitle,
                   onTap: _isBackupBusy ? null : _restoreBackup,
                 ),
               ],
@@ -1146,6 +1248,101 @@ class _SyncPill extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Asks for a new 4-digit PIN twice and returns it once both entries match.
+class _SetPinDialog extends StatefulWidget {
+  const _SetPinDialog();
+
+  @override
+  State<_SetPinDialog> createState() => _SetPinDialogState();
+}
+
+class _SetPinDialogState extends State<_SetPinDialog> {
+  final _pinController = TextEditingController();
+  final _confirmController = TextEditingController();
+  String? _pinError;
+  String? _confirmError;
+
+  @override
+  void dispose() {
+    _pinController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  void _submit(AppLocalizations loc) {
+    final pin = _pinController.text;
+    setState(() {
+      _pinError = AppValidators.pin(pin, loc);
+      _confirmError = _pinError == null && _confirmController.text != pin
+          ? loc.pinsDoNotMatch
+          : null;
+    });
+    if (_pinError == null && _confirmError == null) {
+      Navigator.of(context).pop(pin);
+    }
+  }
+
+  Widget _pinField({
+    required TextEditingController controller,
+    required String label,
+    required String? error,
+    required AppLocalizations loc,
+    bool autofocus = false,
+  }) {
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      obscureText: true,
+      maxLength: 4,
+      autofocus: autofocus,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: loc.pinHint,
+        errorText: error,
+        counterText: '',
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(loc.setPin),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _pinField(
+            controller: _pinController,
+            label: loc.enterPin,
+            error: _pinError,
+            loc: loc,
+            autofocus: true,
+          ),
+          const SizedBox(height: 12),
+          _pinField(
+            controller: _confirmController,
+            label: loc.confirmPin,
+            error: _confirmError,
+            loc: loc,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(loc.cancel),
+        ),
+        ElevatedButton(
+          onPressed: () => _submit(loc),
+          child: Text(loc.set),
+        ),
+      ],
     );
   }
 }

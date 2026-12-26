@@ -64,6 +64,15 @@ class StockItemCreated extends StockState {
   List<Object?> get props => [item];
 }
 
+class StockItemUpdated extends StockState {
+  const StockItemUpdated(this.item);
+
+  final StockItemModel item;
+
+  @override
+  List<Object?> get props => [item];
+}
+
 class InventoryTransactionCreated extends StockState {
   const InventoryTransactionCreated(this.transaction);
 

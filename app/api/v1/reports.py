@@ -1,7 +1,7 @@
 """Reports endpoints."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, Tuple
 
 from fastapi import APIRouter, Depends, Query
@@ -15,6 +15,12 @@ from app.services.reports import reports_service
 router = APIRouter(prefix="/reports", tags=["Reports"])
 
 
+def _to_naive_utc(value: Optional[datetime]) -> Optional[datetime]:
+    if value is None or value.tzinfo is None:
+        return value
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
+
+
 def _resolve_datetime_range(
     *,
     start_date: Optional[datetime],
@@ -23,8 +29,10 @@ def _resolve_datetime_range(
     end_datetime: Optional[datetime],
     required: bool,
 ) -> Tuple[Optional[datetime], Optional[datetime]]:
-    resolved_start = start_datetime or start_date
-    resolved_end = end_datetime or end_date
+    # Stored dates are naive UTC and the report service compares in Python, so an
+    # offset-aware bound ("...+05:00" / "...Z") must be converted, not mixed in.
+    resolved_start = _to_naive_utc(start_datetime or start_date)
+    resolved_end = _to_naive_utc(end_datetime or end_date)
 
     if required and (resolved_start is None or resolved_end is None):
         raise ValidationError("start_date/end_date or start_datetime/end_datetime are required")

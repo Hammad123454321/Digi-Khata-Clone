@@ -1,10 +1,11 @@
 """Business schemas."""
 from typing import Optional, Dict
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.models.business import BusinessTypeEnum
 from app.core.phone import normalize_phone_number
 from app.core.exceptions import ValidationError
+from app.core.timezones import DEFAULT_TIMEZONE, validate_timezone
 
 
 class BusinessCreate(BaseModel):
@@ -22,6 +23,9 @@ class BusinessCreate(BaseModel):
     max_devices: int = Field(default=3, ge=1, le=10)
     business_type: BusinessTypeEnum = Field(default=BusinessTypeEnum.OTHER)
     custom_business_type: Optional[str] = None  # Required if business_type is OTHER
+    timezone: str = Field(default=DEFAULT_TIMEZONE, max_length=64)
+
+    _check_timezone = field_validator("timezone")(validate_timezone)
 
     @model_validator(mode="before")
     @classmethod
@@ -53,6 +57,12 @@ class BusinessUpdate(BaseModel):
     business_category: Optional[str] = Field(None, max_length=255)
     language_preference: Optional[str] = Field(None, pattern="^(en|ur|ar)$")
     max_devices: Optional[int] = Field(None, ge=1, le=10)
+    timezone: Optional[str] = Field(None, max_length=64)
+
+    @field_validator("timezone")
+    @classmethod
+    def _check_timezone(cls, value: Optional[str]) -> Optional[str]:
+        return None if value is None else validate_timezone(value)
 
 
 class BusinessResponse(BaseModel):
@@ -72,6 +82,7 @@ class BusinessResponse(BaseModel):
     max_devices: int
     business_type: BusinessTypeEnum
     custom_business_type: Optional[str] = None
+    timezone: str = DEFAULT_TIMEZONE
     legacy_role: Optional[str] = None
     role_id: Optional[str] = None
     role_name: Optional[str] = None

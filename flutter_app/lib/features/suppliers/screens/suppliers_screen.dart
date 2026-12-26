@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../core/utils/currency_utils.dart';
 import '../../../core/security/permission_service.dart';
 import '../../../shared/models/supplier_model.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/balance_amount.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
@@ -13,6 +13,7 @@ import '../bloc/supplier_bloc.dart';
 import '../bloc/supplier_event.dart';
 import '../bloc/supplier_state.dart';
 import 'add_supplier_screen.dart';
+import 'deleted_suppliers.dart';
 import 'supplier_ledger_screen.dart';
 
 class SuppliersScreen extends StatefulWidget {
@@ -29,6 +30,15 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
     context.read<SupplierBloc>().add(const LoadSuppliersEvent(isActive: true));
   }
 
+  Future<void> _openDeletedSuppliers(BuildContext context) async {
+    final restored = await openDeletedSuppliers(context);
+    if (restored && context.mounted) {
+      context
+          .read<SupplierBloc>()
+          .add(const LoadSuppliersEvent(refresh: true, isActive: true));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
@@ -41,6 +51,12 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
       appBar: AppBar(
         title: Text(loc.suppliers),
         actions: [
+          if (canEditSuppliers)
+            IconButton(
+              icon: const Icon(Icons.restore_from_trash_outlined),
+              tooltip: loc.showDeleted,
+              onPressed: () => _openDeletedSuppliers(context),
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
@@ -147,8 +163,7 @@ class _SupplierCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final balance =
-        supplier.balance != null ? double.parse(supplier.balance!) : 0.0;
+    final balance = double.tryParse(supplier.balance ?? '');
     final loc = AppLocalizations.of(context)!;
 
     final supplierBloc = context.read<SupplierBloc>();
@@ -211,13 +226,7 @@ class _SupplierCard extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              Text(
-                CurrencyUtils.formatCurrency(balance),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: balance > 0 ? Colors.green : Colors.red,
-                ),
-              ),
+              BalanceAmount(balance: balance, positiveMeansYouGet: false),
             ],
           ),
         ],

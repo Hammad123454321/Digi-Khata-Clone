@@ -173,6 +173,27 @@ class AppValidators {
   }
 }
 
+/// Error texts for every reactive form in the app, so a field never shows
+/// a bare key such as "required". A field's own validationMessages win.
+Map<String, ValidationMessageFunction> reactiveValidationMessages(
+  AppLocalizations loc,
+) {
+  int length(Object error) => error is Map
+      ? (error['requiredLength'] as int? ?? 0)
+      : int.tryParse(error.toString()) ?? 0;
+  return {
+    ValidationMessage.required: (_) =>
+        AppValidators._fieldIsRequired(loc, loc.thisField),
+    ValidationMessage.email: (_) => loc.invalidEmailAddress,
+    ValidationMessage.minLength: (error) =>
+        AppValidators._fieldMustBeAtLeast(loc, loc.thisField, length(error)),
+    ValidationMessage.maxLength: (error) =>
+        AppValidators._fieldMustBeAtMost(loc, loc.thisField, length(error)),
+    // The amount validators put the finished, localized text in the error.
+    'amount': (error) => error.toString(),
+  };
+}
+
 /// Reactive Forms Validators (for reactive_forms package)
 class ReactiveValidators {
   ReactiveValidators._();

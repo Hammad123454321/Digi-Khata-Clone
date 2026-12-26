@@ -1,4 +1,5 @@
 """Authentication service."""
+import hmac
 import json
 import uuid
 from datetime import datetime, timezone
@@ -14,7 +15,11 @@ from app.core.security import (
 )
 from app.core.config import get_settings
 from app.core.redis_client import get_redis
-from app.core.exceptions import AuthenticationError, BusinessLogicError, NotFoundError
+from app.core.exceptions import (
+    AuthenticationError,
+    NotFoundError,
+    RateLimitError,
+)
 from app.core.translations import translate
 from app.models.user import User, UserMembership
 from app.models.business import Business
@@ -88,6 +93,32 @@ class AuthService:
         return user
 
     @staticmethod
+    async def _raise_if_otp_locked(redis, email: str, language: str) -> None:
+        ttl = await redis.ttl(f"otp_lock:{email}")
+        if ttl and ttl > 0:
+            raise RateLimitError(
+                translate("otp_locked", language, minutes=max(1, -(-ttl // 60))),
+                details={"retry_after": ttl},
+            )
+
+    @staticmethod
+    async def _record_otp_failure(redis, email: str, language: str) -> None:
+        """Count a wrong code; too many cancel the code and lock the email."""
+        fail_key = f"otp_fail:{email}"
+        failures = await redis.incr(fail_key)
+        if failures == 1:
+            await redis.expire(fail_key, settings.OTP_EXPIRE_MINUTES * 60)
+        if failures >= settings.OTP_VERIFY_MAX_FAILURES:
+            lockout = settings.OTP_LOCKOUT_MINUTES * 60
+            await redis.delete(f"otp:{email}", fail_key)
+            await redis.setex(f"otp_lock:{email}", lockout, "1")
+            logger.warning("otp_locked", email=email)
+            raise RateLimitError(
+                translate("otp_locked", language, minutes=settings.OTP_LOCKOUT_MINUTES),
+                details={"retry_after": lockout},
+            )
+
+    @staticmethod
     async def request_otp(email: str, language: str = "en") -> Dict[str, Any]:
         """Request OTP for email address."""
         email = email.strip().lower()
@@ -104,13 +135,17 @@ class AuthService:
             logger.warning("inactive_user_otp_attempt", email=email, user_id=str(existing_user.id))
             raise AuthenticationError("This account has been deactivated. Please contact support.")
 
-        # Check rate limiting
         redis = await get_redis()
+        await AuthService._raise_if_otp_locked(redis, email, language)
+
+        # At most OTP_MAX_ATTEMPTS codes per email per hour.
         rate_limit_key = f"otp_rate_limit:{email}"
         attempts = await redis.get(rate_limit_key)
         if attempts and int(attempts) >= settings.OTP_MAX_ATTEMPTS:
-            raise BusinessLogicError(
-                translate("max_otp_attempts", language, minutes=settings.OTP_EXPIRE_MINUTES)
+            ttl = await redis.ttl(rate_limit_key)
+            raise RateLimitError(
+                translate("max_otp_attempts", language, minutes=max(1, -(-ttl // 60))),
+                details={"retry_after": max(ttl, 1)},
             )
 
         otp = generate_otp()
@@ -118,9 +153,10 @@ class AuthService:
         await redis.setex(otp_key, settings.OTP_EXPIRE_MINUTES * 60, otp)
         await email_service.send_otp(email, otp)
 
-        # Increment rate limit counter
-        await redis.incr(rate_limit_key)
-        await redis.expire(rate_limit_key, settings.OTP_EXPIRE_MINUTES * 60)
+        if await redis.incr(rate_limit_key) == 1:
+            await redis.expire(rate_limit_key, 3600)
+        # A new code starts a fresh count of wrong entries.
+        await redis.delete(f"otp_fail:{email}")
 
         logger.info("otp_requested", email=email)
 
@@ -143,13 +179,15 @@ class AuthService:
 
         # Verify OTP from Redis
         redis = await get_redis()
+        await AuthService._raise_if_otp_locked(redis, email, language)
         otp_key = f"otp:{email}"
         stored_otp = await redis.get(otp_key)
 
-        if not stored_otp or stored_otp != otp:
+        if not stored_otp or not hmac.compare_digest(str(stored_otp).encode(), str(otp).encode()):
+            await AuthService._record_otp_failure(redis, email, language)
             raise AuthenticationError("Invalid or expired OTP")
 
-        await redis.delete(otp_key)
+        await redis.delete(otp_key, f"otp_fail:{email}")
 
         # Get or create user
         user = await User.find_one(User.email == email)
@@ -202,47 +240,24 @@ class AuthService:
             AuthService._build_session_payload(refresh_token, normalized_device_id),
         )
 
-        # Handle device registration if provided
-        # Note: Device registration requires at least one business.
-        # If user has no businesses, device registration is skipped.
-        # User should create a business first, then register device.
+        # Register the device with every business the user belongs to, so sync
+        # and device management work in each of them (not only the first).
+        # Users without a business yet get it registered on their first sync.
         device_info = None
         if normalized_device_id and businesses:
-            from app.models.device import Device
+            from app.services.device import device_service
 
-            # Use first business for device registration (user can add more businesses later)
-            business = businesses[0]
-
-            # Check if device already exists
-            device = await Device.find_one(
-                Device.device_id == normalized_device_id,
-                Device.business_id == business.id,
-            )
-
-            if device:
-                device.is_active = True
-                device.last_sync_at = datetime.now(timezone.utc)
-                await device.save()
-            else:
-                device = Device(
+            for business in businesses:
+                await device_service.register_device(
                     business_id=business.id,
                     user_id=user.id,
                     device_id=normalized_device_id,
-                    device_name=device_name or "Unknown Device",
-                    is_active=True,
-                    last_sync_at=datetime.now(timezone.utc),
+                    device_name=device_name,
                 )
-                await device.insert()
-
-            device_info = {"device_id": device.device_id, "business_id": str(business.id)}
-        elif normalized_device_id and not businesses:
-            # Log that device registration was skipped due to no businesses
-            logger.info(
-                "device_registration_skipped_no_business",
-                user_id=str(user.id),
-                device_id=normalized_device_id,
-                message="User has no businesses. Device registration skipped. Create a business first."
-            )
+            device_info = {
+                "device_id": normalized_device_id,
+                "business_id": str(businesses[0].id),
+            }
 
         logger.info("user_authenticated", user_id=str(user.id), email=email)
 
@@ -388,6 +403,8 @@ class AuthService:
             ):
                 raise AuthenticationError("Invalid refresh token")
             await redis.delete(session_key)
+            if session_device_id:
+                await AuthService._deactivate_device(user_id, session_device_id)
         else:
             # Legacy fallback: old refresh storage was user-scoped.
             refresh_key = AuthService._legacy_refresh_key(user_id)
@@ -397,6 +414,24 @@ class AuthService:
 
         logger.info("user_logged_out", user_id=user_id, sid=sid)
         return {"message": "Logged out successfully"}
+
+    @staticmethod
+    async def _deactivate_device(user_id: str, device_id: str) -> None:
+        """A signed-out device no longer counts as active in any business.
+
+        Signing in again reactivates it.
+        """
+        from beanie import PydanticObjectId
+        from app.models.device import Device
+
+        try:
+            user_obj_id = PydanticObjectId(user_id)
+        except (ValueError, TypeError):
+            return
+        await Device.find(
+            Device.user_id == user_obj_id,
+            Device.device_id == device_id,
+        ).update({"$set": {"is_active": False}})
 
     @staticmethod
     async def set_pin(user_id: str, pin: str) -> Dict[str, Any]:
@@ -412,13 +447,15 @@ class AuthService:
 
         user.pin_hash = get_password_hash(pin)
         await user.save()
+        redis = await get_redis()
+        await redis.delete(f"pin_fail:{user.id}", f"pin_lock:{user.id}")
 
         logger.info("pin_set", user_id=user_id)
 
         return {"message": "PIN set successfully"}
 
     @staticmethod
-    async def verify_pin(user_id: str, pin: str) -> bool:
+    async def verify_pin(user_id: str, pin: str, language: str = "en") -> bool:
         """Verify PIN for user."""
         try:
             from beanie import PydanticObjectId
@@ -429,7 +466,27 @@ class AuthService:
         if not user or not user.pin_hash:
             return False
 
-        return verify_password(pin, user.pin_hash)
+        redis = await get_redis()
+        lock_key = f"pin_lock:{user.id}"
+        fail_key = f"pin_fail:{user.id}"
+        ttl = await redis.ttl(lock_key)
+        if ttl and ttl > 0:
+            raise RateLimitError(
+                translate("pin_locked", language, minutes=max(1, -(-ttl // 60))),
+                details={"retry_after": ttl},
+            )
+        if verify_password(pin, user.pin_hash):
+            await redis.delete(fail_key)
+            return True
+
+        failures = await redis.incr(fail_key)
+        if failures == 1:
+            await redis.expire(fail_key, settings.OTP_LOCKOUT_MINUTES * 60)
+        if failures >= settings.OTP_VERIFY_MAX_FAILURES:
+            await redis.delete(fail_key)
+            await redis.setex(lock_key, settings.OTP_LOCKOUT_MINUTES * 60, "1")
+            logger.warning("pin_locked", user_id=str(user.id))
+        return False
 
 
 # Singleton instance

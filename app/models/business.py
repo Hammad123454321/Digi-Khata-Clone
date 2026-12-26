@@ -3,10 +3,11 @@ from typing import Optional
 from datetime import datetime
 import enum
 from pydantic import Field
-from beanie import Indexed
+from beanie import Indexed, PydanticObjectId
 
 from app.models.base import BaseModel
 from app.core.security import encrypt_data, decrypt_data
+from app.core.timezones import DEFAULT_TIMEZONE
 
 
 class BusinessTypeEnum(str, enum.Enum):
@@ -24,6 +25,9 @@ class Business(BaseModel):
 
     name: Indexed(str)
     phone: Optional[str] = Field(default=None)  # Keep unencrypted for lookups
+    # The user who created the business. One owner may not register two
+    # businesses under the same phone; different owners may share one.
+    owner_user_id: Optional[PydanticObjectId] = None
     owner_name: Optional[str] = None
     email: Optional[str] = Field(default=None)  # Encrypted email
     address: Optional[str] = None
@@ -35,6 +39,8 @@ class Business(BaseModel):
     max_devices: int = Field(default=3)
     business_type: BusinessTypeEnum = Field(default=BusinessTypeEnum.OTHER)
     custom_business_type: Optional[str] = None  # For "Other" option
+    # IANA zone for deciding what "today" is for this business (see app.core.timezones).
+    timezone: str = Field(default=DEFAULT_TIMEZONE)
     deleted_at: Optional[datetime] = None
 
     class Settings:
@@ -46,9 +52,8 @@ class Business(BaseModel):
         ]
 
     def set_email(self, email: str) -> None:
-        """Set encrypted email."""
-        if email:
-            self.email = encrypt_data(email)
+        """Set encrypted email; an empty value removes it."""
+        self.email = encrypt_data(email) if email else None
     
     def get_email(self) -> Optional[str]:
         """Get decrypted email."""

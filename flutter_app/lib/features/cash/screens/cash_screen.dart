@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/entry_date_format.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
-import '../../../core/routes/app_router.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../data/repositories/reports_repository.dart';
@@ -30,6 +30,17 @@ class CashScreen extends StatefulWidget {
 }
 
 class _CashScreenState extends State<CashScreen> {
+  /// Sources the server writes for automatic entries; anything else was
+  /// typed by the user and is shown as is.
+  static const _systemSources = {
+    'customer_payment',
+    'supplier_payment',
+    'bank_transfer',
+    'sales',
+    'expense',
+    'salary',
+  };
+
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
   DateTimeRange? _dateRange;
@@ -168,27 +179,13 @@ class _CashScreenState extends State<CashScreen> {
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              loc.cash,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed(AppRouter.settings),
-              child: Text(
-                loc.viewSettingsHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white70,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          loc.cash,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
@@ -414,7 +411,7 @@ class _CashScreenState extends State<CashScreen> {
           child: Row(
             children: [
               Expanded(
-                flex: 3,
+                flex: 2,
                 child: Text(
                   loc.entries,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -463,7 +460,8 @@ class _CashScreenState extends State<CashScreen> {
                       ),
                     )
                   : ListView.builder(
-                      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                      padding:
+                          const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
                       itemCount: filteredTransactions.length,
                       itemBuilder: (context, index) {
                         final transaction = filteredTransactions[index];
@@ -472,14 +470,14 @@ class _CashScreenState extends State<CashScreen> {
                         final amount = CurrencyUtils.formatCurrency(
                           double.tryParse(transaction.amount) ?? 0,
                         );
-                        final title =
-                            transaction.source?.trim().isNotEmpty == true
-                                ? transaction.source!.trim()
-                                : isCashIn
-                                    ? loc.cashIn
-                                    : loc.cashOut;
+                        final source = transaction.source?.trim() ?? '';
+                        final title = source.isEmpty
+                            ? (isCashIn ? loc.cashIn : loc.cashOut)
+                            : _systemSources.contains(source)
+                                ? loc.translate(source)
+                                : source;
                         final dateText =
-                            '${dateFormatter.format(transaction.date)} • ${timeFormatter.format(transaction.date)}';
+                            formatEntryDateTime(transaction.date, dateFormatter, timeFormatter);
                         final remarks =
                             transaction.remarks?.trim().isNotEmpty == true
                                 ? transaction.remarks!.trim()
@@ -491,7 +489,7 @@ class _CashScreenState extends State<CashScreen> {
                           child: Row(
                             children: [
                               Expanded(
-                                flex: 3,
+                                flex: 2,
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),
                                   child: Column(
@@ -612,7 +610,7 @@ class _CashAmountCell extends StatelessWidget {
     final theme = Theme.of(context);
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         alignment: AlignmentDirectional.centerEnd,
         decoration: BoxDecoration(
           color: highlight ? color.withValues(alpha: 0.12) : Colors.transparent,
@@ -623,11 +621,16 @@ class _CashAmountCell extends StatelessWidget {
                 )
               : null,
         ),
-        child: Text(
-          amount,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            amount,
+            maxLines: 1,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),

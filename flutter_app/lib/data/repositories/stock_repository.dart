@@ -32,6 +32,7 @@ class StockRepository {
     required String salePrice,
     required String unit,
     required String openingStock,
+    String? minStockThreshold,
     String? description,
   }) async {
     final payload = {
@@ -40,6 +41,7 @@ class StockRepository {
       'sale_price': salePrice,
       'unit': unit,
       'opening_stock': openingStock,
+      if (minStockThreshold != null) 'min_stock_threshold': minStockThreshold,
       if (description != null) 'description': description,
     };
     try {
@@ -216,6 +218,8 @@ class StockRepository {
     String? unit,
     String? description,
     bool? isActive,
+    String? minStockThreshold,
+    bool clearMinStockThreshold = false,
   }) async {
     final payload = <String, dynamic>{
       if (name != null) 'name': name,
@@ -224,6 +228,11 @@ class StockRepository {
       if (unit != null) 'unit': unit,
       if (description != null) 'description': description,
       if (isActive != null) 'is_active': isActive,
+      // An explicit null tells the server to drop the item's own level.
+      if (clearMinStockThreshold)
+        'min_stock_threshold': null
+      else if (minStockThreshold != null)
+        'min_stock_threshold': minStockThreshold,
     };
 
     try {

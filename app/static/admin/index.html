@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DigiKhata Admin Portal | Operations & Analytics</title>
+  <title>Enshaal Khata Admin Portal | Operations & Analytics</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -22,7 +22,7 @@
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
           </svg>
         </div>
-        <h2>DigiKhata Admin Console</h2>
+        <h2>Enshaal Khata Admin Console</h2>
         <p>Enterprise Operations & Platform Access Management</p>
       </div>
 
@@ -65,7 +65,7 @@
           </svg>
         </div>
         <div class="brand-text">
-          <h1>DigiKhata</h1>
+          <h1>Enshaal Khata</h1>
           <span class="brand-tag">Super Admin</span>
         </div>
         <button class="sidebar-close-btn" onclick="toggleMobileSidebar(false)" aria-label="Close sidebar">
@@ -105,6 +105,15 @@
           </svg>
           <span>Revoked Emails</span>
           <span id="badge-revoked-count" class="pill-count badge-danger">0</span>
+        </button>
+
+        <button class="nav-item" onclick="switchTab('releases')" id="nav-releases">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>App Downloads</span>
         </button>
 
         <button class="nav-item" onclick="switchTab('audit')" id="nav-audit">
@@ -154,7 +163,7 @@
               <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
             </svg>
           </div>
-          <span>DigiKhata Admin</span>
+          <span>Enshaal Khata Admin</span>
         </div>
         <div class="mobile-header-actions">
           <button class="btn-icon-mobile" onclick="refreshCurrentTab()" title="Refresh" aria-label="Refresh data">
@@ -290,6 +299,16 @@
             </div>
           </div>
         </div>
+
+        <div class="dashboard-panel panel-spaced">
+          <div class="panel-header">
+            <h3>Data Encryption</h3>
+            <span class="panel-subtitle">Key used for customer and supplier data at rest</span>
+          </div>
+          <div id="encryption-container" class="categories-list">
+            <!-- Dynamically filled -->
+          </div>
+        </div>
       </section>
 
       <!-- Section: Users & Business Owners -->
@@ -403,6 +422,78 @@
           <div class="page-buttons">
             <button id="bl-prev-btn" class="btn btn-secondary btn-sm" onclick="changeBlacklistPage(-1)" disabled>Previous</button>
             <button id="bl-next-btn" class="btn btn-secondary btn-sm" onclick="changeBlacklistPage(1)" disabled>Next</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: App Downloads -->
+      <section id="tab-releases" class="tab-content">
+        <div class="cards-split">
+          <div class="dashboard-panel">
+            <div class="panel-header">
+              <h3>Android app</h3>
+              <span class="panel-subtitle">Latest build published by the release workflow</span>
+            </div>
+            <div id="android-release-container" class="categories-list">
+              <div class="user-cell-sub">Loading...</div>
+            </div>
+            <div class="release-actions">
+              <a id="android-download-btn" class="btn btn-primary hidden" href="/api/v1/app/android/latest.apk" download>Download APK</a>
+              <button id="android-copy-btn" class="btn btn-secondary hidden" onclick="copyText(androidDownloadUrl())">Copy download link</button>
+            </div>
+          </div>
+
+          <div class="dashboard-panel">
+            <div class="panel-header">
+              <h3>iPhone</h3>
+              <span class="panel-subtitle">iPhones use the installable web app</span>
+            </div>
+            <div class="categories-list">
+              <div class="category-row"><span class="category-name">1. Open in Safari</span><span class="category-count" id="ios-web-url"></span></div>
+              <div class="category-row"><span class="category-name">2. Tap Share</span><span class="category-count">Square with an arrow</span></div>
+              <div class="category-row"><span class="category-name">3. Add to Home Screen</span><span class="category-count">Opens full screen, always the latest version</span></div>
+            </div>
+            <div class="release-actions">
+              <button class="btn btn-secondary" onclick="copyText(window.location.origin + '/')">Copy web app link</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-panel panel-spaced">
+          <div class="panel-header">
+            <h3>Minimum Android build</h3>
+            <span class="panel-subtitle">Phones on an older build must update before they can use the app. Newer builds than the minimum are offered, not forced.</span>
+          </div>
+          <form class="blacklist-add-form" onsubmit="handleMinBuildSubmit(event)">
+            <input type="number" id="min-build-input" min="0" step="1" required aria-label="Minimum build number">
+            <button type="submit" class="btn btn-primary">Save minimum</button>
+          </form>
+          <p class="input-hint" id="min-build-hint"></p>
+        </div>
+
+        <div class="dashboard-panel panel-spaced">
+          <div class="panel-header">
+            <h3>Build history</h3>
+            <span class="panel-subtitle">The newest builds keep their file; older ones are kept as a record</span>
+          </div>
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Version</th>
+                  <th>Build</th>
+                  <th>Size</th>
+                  <th>Published</th>
+                  <th>SHA-256</th>
+                  <th class="text-right">File</th>
+                </tr>
+              </thead>
+              <tbody id="releases-table-body">
+                <tr>
+                  <td colspan="6" class="loading-cell">Loading builds...</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>

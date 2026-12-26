@@ -9,18 +9,21 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
+import '../../../core/utils/entry_date_format.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
-import '../../../core/routes/app_router.dart';
 import '../../../core/storage/local_storage_service.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/security/permission_service.dart';
 import '../../../data/repositories/customer_repository.dart';
 import '../../../data/repositories/invoice_repository.dart';
 import '../../../data/repositories/reminder_repository.dart';
 import '../../../shared/models/customer_model.dart';
 import '../../../shared/models/invoice_model.dart';
 import '../../../shared/theme/app_theme.dart';
+import '../../../shared/widgets/contact_edit_sheet.dart';
+import '../../../shared/widgets/payment_method_field.dart';
 import '../../../shared/utils/customer_statement_pdf_builder.dart';
 import '../../../shared/utils/invoice_pdf_builder.dart';
 import '../../../shared/utils/payment_receipt_pdf_builder.dart';
@@ -47,6 +50,8 @@ class CustomerLedgerScreen extends StatefulWidget {
 }
 
 class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
+  // Replaced by the saved copy when the details are edited here.
+  late CustomerModel _customer = widget.customer;
   List<Map<String, dynamic>> _transactions = [];
   List<_LedgerEntry> _entries = [];
   List<_LedgerEntry> _filteredEntries = [];
@@ -77,7 +82,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     });
 
     final repo = getIt<CustomerRepository>();
-    final result = await repo.getTransactions(widget.customer.id);
+    final result = await repo.getTransactions(_customer.id);
 
     if (mounted) {
       final loc = AppLocalizations.of(context)!;
@@ -86,7 +91,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
         if (result.isSuccess) {
           _transactions = result.dataOrNull ?? [];
           final computedBalance = _calculateCurrentBalance(_transactions);
-          final backendBalance = _parseBalanceOrNull(widget.customer.balance);
+          final backendBalance = _parseBalanceOrNull(_customer.balance);
           _currentBalance = _resolveBalance(
             backendBalance: backendBalance,
             computedBalance: computedBalance,
@@ -226,28 +231,23 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
   }
 
   Future<void> _openEntry(_LedgerEntry entry) async {
-    final invoiceId = _invoiceIdForEntry(entry);
-    if (invoiceId != null) {
-      final updated = await _openEntryDetailScreen(entry, invoiceId);
-      if (updated == true && mounted) {
-        await _loadTransactions();
-        if (mounted) {
-          context
-              .read<CustomerBloc>()
-              .add(const LoadCustomersEvent(refresh: true, isActive: true));
-        }
-      }
+    // A payment that settled an invoice still opens as a payment; only sale
+    // entries open the invoice with its items.
+    final invoiceId = _isPaymentEntry(entry) ? null : _invoiceIdForEntry(entry);
+    final bool? updated;
+    if (_isPaymentEntry(entry)) {
+      updated = await _openPaymentEntryDetailScreen(entry);
+    } else if (invoiceId != null) {
+      updated = await _openEntryDetailScreen(entry, invoiceId);
+    } else {
       return;
     }
-    if (_isPaymentEntry(entry)) {
-      final updated = await _openPaymentEntryDetailScreen(entry);
-      if (updated == true && mounted) {
-        await _loadTransactions();
-        if (mounted) {
-          context
-              .read<CustomerBloc>()
-              .add(const LoadCustomersEvent(refresh: true, isActive: true));
-        }
+    if (updated == true && mounted) {
+      await _loadTransactions();
+      if (mounted) {
+        context
+            .read<CustomerBloc>()
+            .add(const LoadCustomersEvent(refresh: true, isActive: true));
       }
     }
   }
@@ -271,7 +271,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     return Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => _CustomerEntryDetailScreen(
-          customer: widget.customer,
+          customer: _customer,
           entry: entry,
           invoice: result.dataOrNull!,
           currentBalance: _currentBalance,
@@ -284,7 +284,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     return Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => _CustomerPaymentEntryDetailScreen(
-          customer: widget.customer,
+          customer: _customer,
           entry: entry,
           currentBalance: _currentBalance,
         ),
@@ -302,7 +302,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     final result = await showDialog<Map<String, dynamic>?>(
       context: context,
       builder: (context) => _PaymentDialog(
-        customerId: widget.customer.id,
+        customerId: _customer.id,
         amountController: amountController,
         remarksController: remarksController,
         selectedDate: selectedDate,
@@ -318,12 +318,14 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
       final repo = getIt<CustomerRepository>();
       final paymentResult = await repo
           .recordPayment(
-        customerId: widget.customer.id,
+        customerId: _customer.id,
         amount: amountController.text,
         date: selectedDate,
         invoiceId: result['invoice_id']?.toString(),
         remarks: remarksController.text.isEmpty ? null : remarksController.text,
         clientRequestId: requestId,
+        paymentMode: result['payment_mode']?.toString() ?? 'cash',
+        bankAccountId: result['bank_account_id']?.toString(),
       )
           .whenComplete(() {
         if (mounted) {
@@ -365,7 +367,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
             invoiceRepository: getIt<InvoiceRepository>(),
           ),
           child: CreateInvoiceScreen(
-            initialCustomer: widget.customer,
+            initialCustomer: _customer,
             defaultInvoiceType: 'credit',
           ),
         ),
@@ -395,7 +397,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => _CustomerReportScreen(
-          customer: widget.customer,
+          customer: _customer,
           entries: _filteredEntries,
           dateRange: _dateRange,
           currentBalance: _currentBalance,
@@ -553,9 +555,9 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     final repository = getIt<ReminderRepository>();
     final result = await repository.createReminder(
       entityType: 'customer',
-      entityId: widget.customer.id,
-      entityName: widget.customer.name,
-      entityPhone: widget.customer.phone,
+      entityId: _customer.id,
+      entityName: _customer.name,
+      entityPhone: _customer.phone,
       amount: amount,
       dueDate: dueDate,
       message: message.isNotEmpty ? message : null,
@@ -568,7 +570,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
       case Success():
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(loc.success),
+            content: Text(loc.reminderCreated),
             backgroundColor: AppTheme.successColor,
           ),
         );
@@ -658,13 +660,12 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
         final currentQuarterStartMonth = ((now.month - 1) ~/ 3) * 3 + 1;
         // First day of the previous quarter (subtract 3 months from the
         // current quarter's start, letting DateTime normalise year roll-over).
-        final start =
-            DateTime(now.year, currentQuarterStartMonth - 3, 1);
+        final start = DateTime(now.year, currentQuarterStartMonth - 3, 1);
         // Last instant of the previous quarter = start of current quarter − 1 ms.
         final currentQuarterStart =
             DateTime(now.year, currentQuarterStartMonth, 1);
-        final end = currentQuarterStart
-            .subtract(const Duration(milliseconds: 1));
+        final end =
+            currentQuarterStart.subtract(const Duration(milliseconds: 1));
         range = DateTimeRange(start: start, end: end);
         break;
       case _DateFilterType.thisYear:
@@ -682,13 +683,53 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     _applyFilters();
   }
 
+  Future<void> _editCustomer() async {
+    final loc = AppLocalizations.of(context)!;
+    final repo = getIt<CustomerRepository>();
+    final saved = await showContactEditSheet<CustomerModel>(
+      context,
+      title: loc.editCustomer,
+      initial: ContactDetails(
+        name: _customer.name,
+        phone: _customer.phone,
+        email: _customer.email,
+        address: _customer.address,
+      ),
+      onSave: (details) => repo.updateCustomer(
+        _customer.id,
+        name: details.name,
+        phone: details.phone,
+        email: details.email,
+        address: details.address,
+      ),
+    );
+    if (saved == null || !mounted) return;
+    setState(() => _customer = saved);
+    context.read<CustomerBloc>().add(
+          const LoadCustomersEvent(refresh: true, isActive: true),
+        );
+  }
+
   Future<void> _confirmDeleteCustomer() async {
     final loc = AppLocalizations.of(context)!;
+    // Archiving hides the customer; an open balance must be settled first
+    // so it does not vanish from the books.
+    if (_currentBalance.abs() >= 0.005) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            loc.settleBalanceBeforeDelete.replaceAll('{name}', _customer.name),
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
     final confirmed = await ConfirmationDialog.show(
       context: context,
       title: loc.deleteCustomer,
       message:
-          loc.deleteCustomerConfirm.replaceAll('{name}', widget.customer.name),
+          loc.deleteContactConfirm.replaceAll('{name}', _customer.name),
       confirmText: loc.delete,
       cancelText: loc.cancel,
       isDestructive: true,
@@ -707,7 +748,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     });
 
     final repo = getIt<CustomerRepository>();
-    final result = await repo.deleteCustomer(widget.customer.id);
+    final result = await repo.deleteCustomer(_customer.id);
 
     if (!mounted) return;
 
@@ -739,10 +780,6 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     }
   }
 
-  double _parseBalance(String? value) {
-    return _parseBalanceOrNull(value) ?? 0.0;
-  }
-
   double? _parseBalanceOrNull(String? value) {
     if (value == null) return null;
     final trimmed = value.trim();
@@ -756,36 +793,27 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     final loc = AppLocalizations.of(context)!;
     final dateFormatter = DateFormat.yMMMd(loc.locale.languageCode);
     final balanceValue = _currentBalance;
+    final isSettled = balanceValue.abs() < 0.005;
     final willGet = balanceValue >= 0;
-    final balanceLabel = willGet ? loc.youWillGet : loc.youWillGive;
-    final balanceColor = willGet ? AppTheme.errorColor : AppTheme.successColor;
+    final balanceLabel = isSettled
+        ? loc.settledUp
+        : (willGet ? loc.youWillGet : loc.youWillGive);
+    final balanceColor = isSettled
+        ? theme.colorScheme.onSurfaceVariant
+        : (willGet ? AppTheme.errorColor : AppTheme.successColor);
 
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.customer.name,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed(AppRouter.settings),
-              child: Text(
-                loc.viewSettingsHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white70,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          _customer.name,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
@@ -793,14 +821,32 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
           ),
         ),
         actions: [
-          PopupMenuButton<_CustomerMenuAction>(
+          if (PermissionService.canAccess(
+            context,
+            resource: 'customers',
+            action: 'edit',
+          ))
+            PopupMenuButton<_CustomerMenuAction>(
             icon: const Icon(Icons.more_vert, color: Colors.white),
             onSelected: (action) {
-              if (action == _CustomerMenuAction.delete) {
-                _confirmDeleteCustomer();
+              switch (action) {
+                case _CustomerMenuAction.edit:
+                  _editCustomer();
+                case _CustomerMenuAction.delete:
+                  _confirmDeleteCustomer();
               }
             },
             itemBuilder: (context) => [
+              PopupMenuItem(
+                value: _CustomerMenuAction.edit,
+                child: Row(
+                  children: [
+                    const Icon(Icons.edit),
+                    const SizedBox(width: 8),
+                    Text(loc.editCustomer),
+                  ],
+                ),
+              ),
               PopupMenuItem(
                 value: _CustomerMenuAction.delete,
                 child: Row(
@@ -826,7 +872,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
             : Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
                     child: AppCard(
                       padding: const EdgeInsets.all(16),
                       child: Row(
@@ -898,7 +945,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -1054,8 +1102,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                                 ),
                               )
                             : ListView.builder(
-                                padding:
-                                    const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                                padding: const EdgeInsetsDirectional.fromSTEB(
+                                    16, 8, 16, 16),
                                 itemCount: _filteredEntries.length,
                                 itemBuilder: (context, index) {
                                   final entry = _filteredEntries[index];
@@ -1123,9 +1171,11 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                                                     fontWeight: FontWeight.w700,
                                                   ),
                                                 ),
+                                                // Skip it when the title is
+                                                // already the invoice number.
                                                 if (invoiceNumber != null &&
-                                                    invoiceNumber
-                                                        .isNotEmpty) ...[
+                                                    invoiceNumber.isNotEmpty &&
+                                                    invoiceNumber != title) ...[
                                                   const SizedBox(height: 2),
                                                   Text(
                                                     '${loc.invoiceNumber}: $invoiceNumber',
@@ -1140,8 +1190,14 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                                                     ),
                                                   ),
                                                 ],
+                                                // The server writes "Invoice
+                                                // <number>" as the remark of
+                                                // invoice entries; the title
+                                                // already says that.
                                                 if (remarks != null &&
                                                     remarks.isNotEmpty &&
+                                                    remarks !=
+                                                        'Invoice $invoiceNumber' &&
                                                     !_isPaymentEntry(
                                                         entry)) ...[
                                                   const SizedBox(height: 2),
@@ -1279,11 +1335,16 @@ class _AmountCell extends StatelessWidget {
                 )
               : null,
         ),
-        child: Text(
-          amount,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            amount,
+            maxLines: 1,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),
@@ -1384,7 +1445,7 @@ class _CustomerEntryDetailScreenState
     if (result.isSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(loc.success),
+          content: Text(loc.invoiceDeleted),
           backgroundColor: AppTheme.successColor,
         ),
       );
@@ -1507,7 +1568,8 @@ class _CustomerEntryDetailScreenState
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 10),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 10),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1570,7 +1632,8 @@ class _CustomerEntryDetailScreenState
                     color: theme.colorScheme.outline.withValues(alpha: 0.25),
                   ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
                     child: Row(
                       children: [
                         Container(
@@ -1612,7 +1675,7 @@ class _CustomerEntryDetailScreenState
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 5,
+                          flex: 3,
                           child: Text(
                             loc.item.toUpperCase(),
                             style: theme.textTheme.labelSmall?.copyWith(
@@ -1621,29 +1684,42 @@ class _CustomerEntryDetailScreenState
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.quantity,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              loc.quantity,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.unitPrice,
-                            textAlign: TextAlign.right,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              loc.unitPrice,
+                              textAlign: TextAlign.right,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.amount,
-                            textAlign: TextAlign.right,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              loc.amount,
+                              textAlign: TextAlign.right,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -1659,7 +1735,7 @@ class _CustomerEntryDetailScreenState
                       child: Row(
                         children: [
                           Expanded(
-                            flex: 5,
+                            flex: 3,
                             child: Text(
                               loc.invoice,
                               style: theme.textTheme.bodyMedium?.copyWith(
@@ -1671,18 +1747,28 @@ class _CustomerEntryDetailScreenState
                             child: Text('1', textAlign: TextAlign.center),
                           ),
                           Expanded(
-                            child: Text(
-                              CurrencyUtils.formatCurrency(amount),
-                              textAlign: TextAlign.right,
+                            flex: 2,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Text(
+                                CurrencyUtils.formatCurrency(amount),
+                                textAlign: TextAlign.right,
+                              ),
                             ),
                           ),
                           Expanded(
-                            child: Text(
-                              CurrencyUtils.formatCurrency(amount),
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                color: amountColor,
-                                fontWeight: FontWeight.w700,
+                            flex: 2,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Text(
+                                CurrencyUtils.formatCurrency(amount),
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  color: amountColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
@@ -1713,7 +1799,7 @@ class _CustomerEntryDetailScreenState
                             child: Row(
                               children: [
                                 Expanded(
-                                  flex: 5,
+                                  flex: 3,
                                   child: Text(
                                     item.itemName,
                                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -1729,18 +1815,29 @@ class _CustomerEntryDetailScreenState
                                   ),
                                 ),
                                 Expanded(
-                                  child: Text(
-                                    CurrencyUtils.formatCurrency(unitPrice),
-                                    textAlign: TextAlign.right,
-                                    style: theme.textTheme.bodyMedium,
+                                  flex: 2,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: Text(
+                                      CurrencyUtils.formatCurrency(unitPrice),
+                                      textAlign: TextAlign.right,
+                                      style: theme.textTheme.bodyMedium,
+                                    ),
                                   ),
                                 ),
                                 Expanded(
-                                  child: Text(
-                                    CurrencyUtils.formatCurrency(lineAmount),
-                                    textAlign: TextAlign.right,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
+                                  flex: 2,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: Text(
+                                      CurrencyUtils.formatCurrency(lineAmount),
+                                      textAlign: TextAlign.right,
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1955,6 +2052,7 @@ class _CustomerPaymentEntryDetailScreenState
         selectedDate: selectedDate,
         selectedInvoiceId: selectedInvoiceId,
         enableInvoiceSelection: false,
+        title: AppLocalizations.of(context)!.editPayment,
         onDateChanged: (date) => selectedDate = date,
         onInvoiceChanged: (invoiceId) => selectedInvoiceId = invoiceId,
       ),
@@ -1978,7 +2076,7 @@ class _CustomerPaymentEntryDetailScreenState
     if (updateResult.isSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(loc.success),
+          content: Text(loc.paymentUpdated),
           backgroundColor: AppTheme.successColor,
         ),
       );
@@ -2031,7 +2129,7 @@ class _CustomerPaymentEntryDetailScreenState
     if (deleteResult.isSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(loc.success),
+          content: Text(loc.paymentDeleted),
           backgroundColor: AppTheme.successColor,
         ),
       );
@@ -2060,8 +2158,7 @@ class _CustomerPaymentEntryDetailScreenState
       final previousBalance = newBalance + receivedAmount;
 
       final receiptNumber = _resolveReceiptNumber();
-      final remarks =
-          widget.entry.transaction['remarks']?.toString().trim();
+      final remarks = widget.entry.transaction['remarks']?.toString().trim();
       final againstInvoice = _resolveAgainstInvoiceNumber();
       final method = _resolvePaymentMethod();
 
@@ -2119,13 +2216,11 @@ class _CustomerPaymentEntryDetailScreenState
   /// of the transaction id. Falls back to a fresh UUID-derived suffix only
   /// when the transaction is so new it has no id yet.
   String _resolveReceiptNumber() {
-    final raw =
-        widget.entry.transaction['invoice_number']?.toString().trim();
+    final raw = widget.entry.transaction['invoice_number']?.toString().trim();
     if (raw != null && raw.isNotEmpty) return raw;
     final txnId = _transactionId ?? const Uuid().v4();
-    final normalized = txnId
-        .replaceAll(RegExp(r'[^A-Za-z0-9]'), '')
-        .toUpperCase();
+    final normalized =
+        txnId.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
     final suffix = normalized.isEmpty
         ? 'PAYMENT'
         : (normalized.length > 8 ? normalized.substring(0, 8) : normalized);
@@ -2205,7 +2300,8 @@ class _CustomerPaymentEntryDetailScreenState
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 10),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 10),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -2268,7 +2364,8 @@ class _CustomerPaymentEntryDetailScreenState
                     color: theme.colorScheme.outline.withValues(alpha: 0.25),
                   ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
                     child: Row(
                       children: [
                         Container(
@@ -2310,7 +2407,7 @@ class _CustomerPaymentEntryDetailScreenState
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 5,
+                          flex: 3,
                           child: Text(
                             loc.item.toUpperCase(),
                             style: theme.textTheme.labelSmall?.copyWith(
@@ -2319,29 +2416,42 @@ class _CustomerPaymentEntryDetailScreenState
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.quantity,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              loc.quantity,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.unitPrice,
-                            textAlign: TextAlign.right,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              loc.unitPrice,
+                              textAlign: TextAlign.right,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.amount,
-                            textAlign: TextAlign.right,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              loc.amount,
+                              textAlign: TextAlign.right,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -2356,7 +2466,7 @@ class _CustomerPaymentEntryDetailScreenState
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 5,
+                          flex: 3,
                           child: Text(
                             loc.paymentReceived,
                             style: theme.textTheme.bodyMedium?.copyWith(
@@ -2368,18 +2478,28 @@ class _CustomerPaymentEntryDetailScreenState
                           child: Text('1', textAlign: TextAlign.center),
                         ),
                         Expanded(
-                          child: Text(
-                            CurrencyUtils.formatCurrency(amount),
-                            textAlign: TextAlign.right,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              CurrencyUtils.formatCurrency(amount),
+                              textAlign: TextAlign.right,
+                            ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            CurrencyUtils.formatCurrency(amount),
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              color: amountColor,
-                              fontWeight: FontWeight.w700,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              CurrencyUtils.formatCurrency(amount),
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                color: amountColor,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -2642,7 +2762,12 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
 
     for (final entry in widget.entries) {
       final dateText = entry.date != null
-          ? '${dateFormatter.format(entry.date!)} - ${timeFormatter.format(entry.date!)}'
+          ? formatEntryDateTime(
+              entry.date!,
+              dateFormatter,
+              timeFormatter,
+              separator: ' - ',
+            )
           : loc.unknown;
       final remarks = entry.transaction['remarks']?.toString();
       final hasRemarks = remarks != null && remarks.trim().isNotEmpty;
@@ -2823,9 +2948,8 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
       } else {
         title = loc.paymentReceived;
       }
-      final description = (remarks != null && remarks.isNotEmpty)
-          ? '$title - $remarks'
-          : title;
+      final description =
+          (remarks != null && remarks.isNotEmpty) ? '$title - $remarks' : title;
 
       out.add(
         StatementEntry(
@@ -2923,26 +3047,27 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
       }
     }
 
+    final isSettled = widget.currentBalance.abs() < 0.005;
     final balanceIsPositive = widget.currentBalance >= 0;
-    final balanceLabel = balanceIsPositive ? loc.youWillGet : loc.youWillGive;
-    final balanceLabelEnglish =
-        balanceIsPositive ? 'You will get' : 'You will give';
-    final balanceColor =
-        balanceIsPositive ? AppTheme.errorColor : AppTheme.successColor;
+    final balanceLabel = isSettled
+        ? loc.settledUp
+        : (balanceIsPositive ? loc.youWillGet : loc.youWillGive);
+    final balanceLabelEnglish = isSettled
+        ? 'Settled'
+        : (balanceIsPositive ? 'You will get' : 'You will give');
+    final balanceColor = isSettled
+        ? theme.colorScheme.onSurfaceVariant
+        : (balanceIsPositive ? AppTheme.errorColor : AppTheme.successColor);
 
     final latestEntry = widget.entries.isNotEmpty ? widget.entries.first : null;
     final latestDateText = latestEntry?.date != null
-        ? '${dateFormatter.format(latestEntry!.date!)} - ${timeFormatter.format(latestEntry.date!)}'
+        ? formatEntryDateTime(
+            latestEntry!.date!,
+            dateFormatter,
+            timeFormatter,
+            separator: ' - ',
+          )
         : loc.unknown;
-    final headerIsCredit = latestEntry?.isCredit ?? !balanceIsPositive;
-    final headerAmount = latestEntry?.amount ?? widget.currentBalance.abs();
-    final headerLabel = latestEntry == null
-        ? balanceLabel
-        : headerIsCredit
-            ? loc.youGave
-            : loc.youGot;
-    final headerColor =
-        headerIsCredit ? AppTheme.errorColor : AppTheme.successColor;
 
     final shareMessage = _buildShareMessage(
       loc,
@@ -2966,7 +3091,7 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
           iconTheme: const IconThemeData(color: Colors.white),
           titleSpacing: 0,
           title: Text(
-            loc.entryDetail,
+            loc.statement,
             style: theme.textTheme.titleLarge?.copyWith(
               color: Colors.white,
               fontWeight: FontWeight.w700,
@@ -3023,17 +3148,18 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        CurrencyUtils.formatCurrency(headerAmount),
+                        CurrencyUtils.formatCurrency(
+                            widget.currentBalance.abs()),
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: headerColor,
+                          color: balanceColor,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        headerLabel,
+                        balanceLabel,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: headerColor,
+                          color: balanceColor,
                         ),
                       ),
                     ],
@@ -3047,7 +3173,8 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 12),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 12),
                     child: Row(
                       children: [
                         Container(
@@ -3119,7 +3246,7 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 4,
+                          flex: 3,
                           child: Text(
                             loc.item,
                             style: theme.textTheme.labelSmall?.copyWith(
@@ -3129,32 +3256,45 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.quantity,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurfaceVariant,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              loc.quantity,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.unitPrice,
-                            textAlign: TextAlign.right,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurfaceVariant,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              loc.unitPrice,
+                              textAlign: TextAlign.right,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            loc.amount,
-                            textAlign: TextAlign.right,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurfaceVariant,
+                          flex: 2,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              loc.amount,
+                              textAlign: TextAlign.right,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
@@ -3193,7 +3333,7 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(
-                                flex: 4,
+                                flex: 3,
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -3238,21 +3378,31 @@ class _CustomerReportScreenState extends State<_CustomerReportScreen> {
                                 ),
                               ),
                               Expanded(
-                                child: Text(
-                                  line.unitPrice,
-                                  textAlign: TextAlign.right,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
+                                flex: 2,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: Text(
+                                    line.unitPrice,
+                                    textAlign: TextAlign.right,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
                               ),
                               Expanded(
-                                child: Text(
-                                  line.amount,
-                                  textAlign: TextAlign.right,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: line.amountColor,
+                                flex: 2,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: Text(
+                                    line.amount,
+                                    textAlign: TextAlign.right,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: line.amountColor,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -3444,7 +3594,7 @@ class _DateFilterChip extends StatelessWidget {
   }
 }
 
-enum _CustomerMenuAction { delete }
+enum _CustomerMenuAction { edit, delete }
 
 enum _DateFilterType {
   all,
@@ -3483,8 +3633,11 @@ class _PaymentDialog extends StatefulWidget {
     required this.onDateChanged,
     required this.onInvoiceChanged,
     this.enableInvoiceSelection = true,
+    this.title,
   });
 
+  /// Defaults to Record Payment.
+  final String? title;
   final String customerId;
   final TextEditingController amountController;
   final TextEditingController remarksController;
@@ -3501,6 +3654,8 @@ class _PaymentDialog extends StatefulWidget {
 class _PaymentDialogState extends State<_PaymentDialog> {
   late DateTime _selectedDate;
   String? _selectedInvoiceId;
+  String _paymentMode = 'cash';
+  String? _bankAccountId;
   List<InvoiceModel> _unpaidInvoices = [];
   bool _isLoadingInvoices = false;
   final InvoiceRepository _invoiceRepository = getIt<InvoiceRepository>();
@@ -3569,7 +3724,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
       contentPadding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 8),
       actionsPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 12),
       title: Text(
-        loc.recordPayment,
+        widget.title ?? loc.recordPayment,
         style: theme.textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w700,
         ),
@@ -3597,6 +3752,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                       hintText: loc.selectInvoiceOrGeneral,
                       prefixIcon: const Icon(Icons.receipt),
                       helperText: loc.selectInvoiceHelper,
+                      helperMaxLines: 2,
                     ),
                     items: [
                       DropdownMenuItem<String?>(
@@ -3661,7 +3817,8 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                     decoration: inputDecoration.copyWith(
                       labelText: loc.amount,
                       prefixIcon: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 12),
                         child: Text(
                           CurrencyUtils.getCurrentCurrency().symbol,
                           style: theme.textTheme.bodyLarge?.copyWith(
@@ -3716,6 +3873,18 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                 ),
                 maxLines: 2,
               ),
+              // The method is fixed once recorded; only new payments choose it.
+              if (widget.enableInvoiceSelection) ...[
+                const SizedBox(height: 16),
+                PaymentMethodField(
+                  mode: _paymentMode,
+                  bankAccountId: _bankAccountId,
+                  onChanged: (mode, accountId) => setState(() {
+                    _paymentMode = mode;
+                    _bankAccountId = accountId;
+                  }),
+                ),
+              ],
             ],
           ),
         ),
@@ -3747,8 +3916,19 @@ class _PaymentDialogState extends State<_PaymentDialog> {
               );
               return;
             }
+            if (_paymentMode == 'bank' && _bankAccountId == null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(loc.selectBankAccount),
+                  backgroundColor: Colors.orange,
+                ),
+              );
+              return;
+            }
             Navigator.of(context).pop({
               'invoice_id': _selectedInvoiceId,
+              'payment_mode': _paymentMode,
+              'bank_account_id': _bankAccountId,
             });
           },
           style: ElevatedButton.styleFrom(

@@ -70,8 +70,6 @@ dependencies:
   uuid: ^4.2.1
 
   # QR Code
-  qr_flutter: ^4.1.0
-  mobile_scanner: ^5.2.3
   
   # Sharing
   share_plus: ^7.2.1

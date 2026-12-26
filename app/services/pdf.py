@@ -245,7 +245,7 @@ class PDFService:
         left_rows = [
             ("Invoice No", invoice.invoice_number),
             ("Invoice Date", invoice.date.strftime("%Y/%m/%d")),
-            ("Customer", PDFService._safe_text(customer.name if customer else None)),
+            ("Customer", PDFService._safe_text(customer.name if customer else "Walk-in customer")),
             ("Customer Phone", PDFService._safe_text(customer_phone)),
         ]
         right_rows = [

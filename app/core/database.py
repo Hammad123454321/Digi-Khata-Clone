@@ -6,6 +6,13 @@ from beanie.odm.documents import Document
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
+from app.core.transactions import configure_transactions
+from app.core.migrations import (
+    backfill_phone_hashes,
+    prepare_business_owner_phone,
+    prepare_device_indexes,
+    prepare_invoice_indexes,
+)
 
 settings = get_settings()
 logger = get_logger(__name__)
@@ -35,26 +42,23 @@ async def init_db() -> None:
     max_retries = 5
     retry_delay = 2
     
-    # Extract database name from URL or use default
-    database_name = settings.MONGODB_DATABASE
-    if "/" in settings.MONGODB_URL:
-        # URL format: mongodb://user:pass@host:port/database
-        url_parts = settings.MONGODB_URL.split("/")
-        if len(url_parts) > 1 and url_parts[-1]:
-            # Check if last part is database name (not query params)
-            db_part = url_parts[-1].split("?")[0]
-            if db_part:
-                database_name = db_part
-    
+    # Database named in the URL path wins; otherwise use MONGODB_DATABASE.
+    database = client.get_default_database(default=settings.MONGODB_DATABASE)
+    database_name = database.name
+
     for attempt in range(1, max_retries + 1):
         try:
             await client.admin.command("ping")
-            database = client[database_name]
-            
+
+            await prepare_device_indexes(database)
+            await prepare_invoice_indexes(database)
+            await prepare_business_owner_phone(database)
+            await backfill_phone_hashes(database)
             await init_beanie(
                 database=database,
                 document_models=models_list,
             )
+            await configure_transactions(database)
             logger.info("database_initialized_successfully", database=database_name)
             return
         except Exception as e:

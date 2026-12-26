@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/entry_date_format.dart';
 import '../../../core/di/injection.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/utils/result.dart';
 import '../../../core/routes/app_router.dart';
 import '../../../core/utils/currency_utils.dart';
+import '../../../core/security/permission_service.dart';
 import '../../../data/repositories/reminder_repository.dart';
 import '../../../data/repositories/supplier_repository.dart';
 import '../../../shared/models/supplier_model.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/confirmation_dialog.dart';
+import '../../../shared/widgets/contact_edit_sheet.dart';
+import '../../../shared/widgets/cash_shortfall_dialog.dart';
 import '../../../shared/widgets/error_widget.dart';
 import '../../../shared/widgets/loading_overlay.dart';
 import '../../../shared/widgets/modern_components.dart';
+import '../../../shared/widgets/payment_method_field.dart';
 import '../bloc/supplier_bloc.dart';
 import '../bloc/supplier_event.dart';
 import 'create_supplier_purchase_screen.dart';
@@ -31,6 +37,8 @@ class SupplierLedgerScreen extends StatefulWidget {
 }
 
 class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
+  // Replaced by the saved copy when the details are edited here.
+  late SupplierModel _supplier = widget.supplier;
   List<Map<String, dynamic>> _transactions = [];
   List<_LedgerEntry> _entries = [];
   List<_LedgerEntry> _filteredEntries = [];
@@ -60,7 +68,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
     });
 
     final repo = getIt<SupplierRepository>();
-    final result = await repo.getTransactions(widget.supplier.id);
+    final result = await repo.getTransactions(_supplier.id);
 
     if (mounted) {
       final loc = AppLocalizations.of(context)!;
@@ -69,7 +77,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
         if (result.isSuccess) {
           _transactions = result.dataOrNull ?? [];
           final computedBalance = _calculateCurrentBalance(_transactions);
-          final backendBalance = _parseBalanceOrNull(widget.supplier.balance);
+          final backendBalance = _parseBalanceOrNull(_supplier.balance);
           _currentBalance = _resolveBalance(
             backendBalance: backendBalance,
             computedBalance: computedBalance,
@@ -189,21 +197,29 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
     final amountController = TextEditingController();
     final remarksController = TextEditingController();
     DateTime selectedDate = DateTime.now();
+    String paymentMode = 'cash';
+    String? bankAccountId;
 
     final result = await _showPaymentDialog(
       amountController: amountController,
       remarksController: remarksController,
       selectedDate: selectedDate,
       onDateChanged: (date) => selectedDate = date,
+      onMethodChanged: (mode, accountId) {
+        paymentMode = mode;
+        bankAccountId = accountId;
+      },
     );
 
     if (result == true && mounted) {
       final repo = getIt<SupplierRepository>();
       final paymentResult = await repo.recordPayment(
-        supplierId: widget.supplier.id,
+        supplierId: _supplier.id,
         amount: amountController.text,
         date: selectedDate,
         remarks: remarksController.text.isEmpty ? null : remarksController.text,
+        paymentMode: paymentMode,
+        bankAccountId: bankAccountId,
       );
 
       if (paymentResult.isSuccess) {
@@ -236,7 +252,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
     final result = await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => CreateSupplierPurchaseScreen(
-          supplier: widget.supplier,
+          supplier: _supplier,
         ),
       ),
     );
@@ -474,9 +490,9 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
     final repository = getIt<ReminderRepository>();
     final result = await repository.createReminder(
       entityType: 'supplier',
-      entityId: widget.supplier.id,
-      entityName: widget.supplier.name,
-      entityPhone: widget.supplier.phone,
+      entityId: _supplier.id,
+      entityName: _supplier.name,
+      entityPhone: _supplier.phone,
       amount: amount,
       dueDate: dueDate,
       message: message.isNotEmpty ? message : null,
@@ -489,7 +505,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
       case Success():
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(loc.success),
+            content: Text(loc.reminderCreated),
             backgroundColor: AppTheme.successColor,
           ),
         );
@@ -508,8 +524,74 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
     }
   }
 
-  double _parseBalance(String? value) {
-    return _parseBalanceOrNull(value) ?? 0.0;
+  Future<void> _editSupplier() async {
+    final loc = AppLocalizations.of(context)!;
+    final repo = getIt<SupplierRepository>();
+    final saved = await showContactEditSheet<SupplierModel>(
+      context,
+      title: loc.editSupplier,
+      initial: ContactDetails(
+        name: _supplier.name,
+        phone: _supplier.phone,
+        email: _supplier.email,
+        address: _supplier.address,
+      ),
+      onSave: (details) => repo.updateSupplier(
+        _supplier.id,
+        name: details.name,
+        phone: details.phone,
+        email: details.email,
+        address: details.address,
+      ),
+    );
+    if (saved == null || !mounted) return;
+    setState(() => _supplier = saved);
+    context.read<SupplierBloc>().add(
+          const LoadSuppliersEvent(refresh: true, isActive: true),
+        );
+  }
+
+  Future<void> _confirmDeleteSupplier() async {
+    final loc = AppLocalizations.of(context)!;
+    // An open balance must be settled first so it does not vanish from the
+    // books; the server enforces the same rule.
+    if (_currentBalance.abs() >= 0.005) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            loc.settleBalanceBeforeDelete.replaceAll('{name}', _supplier.name),
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+    final confirmed = await ConfirmationDialog.show(
+      context: context,
+      title: loc.deleteSupplier,
+      message:
+          loc.deleteContactConfirm.replaceAll('{name}', _supplier.name),
+      confirmText: loc.delete,
+      cancelText: loc.cancel,
+      isDestructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+
+    final result = await getIt<SupplierRepository>().deleteSupplier(_supplier.id);
+    if (!mounted) return;
+    if (result.isSuccess) {
+      context.read<SupplierBloc>().add(
+            const LoadSuppliersEvent(refresh: true, isActive: true),
+          );
+      Navigator.of(context).pop(true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result.failureOrNull?.message ?? loc.somethingWentWrong),
+          backgroundColor: AppTheme.errorColor,
+        ),
+      );
+    }
   }
 
   double? _parseBalanceOrNull(String? value) {
@@ -526,42 +608,73 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
     final dateFormatter = DateFormat.yMMMd(loc.locale.languageCode);
     final timeFormatter = DateFormat.jm(loc.locale.languageCode);
     final balanceValue = _currentBalance;
+    final isSettled = balanceValue.abs() < 0.005;
     final willGive = balanceValue >= 0;
-    final balanceLabel = willGive ? loc.youWillGive : loc.youWillGet;
-    final balanceColor = willGive ? AppTheme.successColor : AppTheme.errorColor;
+    final balanceLabel = isSettled
+        ? loc.settledUp
+        : (willGive ? loc.youWillGive : loc.youWillGet);
+    final balanceColor = isSettled
+        ? theme.colorScheme.onSurfaceVariant
+        : (willGive ? AppTheme.successColor : AppTheme.errorColor);
 
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
         iconTheme: const IconThemeData(color: Colors.white),
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.supplier.name,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed(AppRouter.settings),
-              child: Text(
-                loc.viewSettingsHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white70,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          _supplier.name,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: AppTheme.primaryGradient,
           ),
         ),
+        actions: [
+          if (PermissionService.canAccess(
+            context,
+            resource: 'suppliers',
+            action: 'edit',
+          ))
+            PopupMenuButton<_SupplierMenuAction>(
+            icon: const Icon(Icons.more_vert, color: Colors.white),
+            onSelected: (action) {
+              switch (action) {
+                case _SupplierMenuAction.edit:
+                  _editSupplier();
+                case _SupplierMenuAction.delete:
+                  _confirmDeleteSupplier();
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: _SupplierMenuAction.edit,
+                child: Row(
+                  children: [
+                    const Icon(Icons.edit),
+                    const SizedBox(width: 8),
+                    Text(loc.editSupplier),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: _SupplierMenuAction.delete,
+                child: Row(
+                  children: [
+                    Icon(Icons.delete, color: theme.colorScheme.error),
+                    const SizedBox(width: 8),
+                    Text(loc.deleteSupplier),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       body: LoadingOverlay(
         isLoading: _isLoading,
@@ -574,7 +687,8 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
             : Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
                     child: AppCard(
                       padding: const EdgeInsets.all(16),
                       child: Row(
@@ -649,7 +763,8 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -727,7 +842,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 3,
+                          flex: 2,
                           child: Text(
                             loc.entries,
                             style: theme.textTheme.bodySmall?.copyWith(
@@ -788,14 +903,14 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                                 ),
                               )
                             : ListView.builder(
-                                padding:
-                                    const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
+                                padding: const EdgeInsetsDirectional.fromSTEB(
+                                    16, 8, 16, 16),
                                 itemCount: _filteredEntries.length,
                                 itemBuilder: (context, index) {
                                   final entry = _filteredEntries[index];
                                   final title = _buildEntryTitle(entry, loc);
                                   final dateText = entry.date != null
-                                      ? '${dateFormatter.format(entry.date!)} • ${timeFormatter.format(entry.date!)}'
+                                      ? formatEntryDateTime(entry.date!, dateFormatter, timeFormatter)
                                       : loc.unknown;
                                   final remarks =
                                       entry.transaction['remarks']?.toString();
@@ -806,7 +921,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                                     child: Row(
                                       children: [
                                         Expanded(
-                                          flex: 3,
+                                          flex: 2,
                                           child: Padding(
                                             padding: const EdgeInsets.all(12),
                                             child: Column(
@@ -936,8 +1051,11 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
     required TextEditingController remarksController,
     required DateTime selectedDate,
     required ValueChanged<DateTime> onDateChanged,
+    required void Function(String mode, String? bankAccountId) onMethodChanged,
   }) async {
     DateTime date = selectedDate;
+    String mode = 'cash';
+    String? accountId;
     return showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -1010,6 +1128,18 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                   ),
                   maxLines: 2,
                 ),
+                const SizedBox(height: 16),
+                PaymentMethodField(
+                  mode: mode,
+                  bankAccountId: accountId,
+                  onChanged: (newMode, newAccountId) {
+                    setState(() {
+                      mode = newMode;
+                      accountId = newAccountId;
+                    });
+                    onMethodChanged(newMode, newAccountId);
+                  },
+                ),
               ],
             ),
           ),
@@ -1019,7 +1149,7 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
               child: Text(AppLocalizations.of(context)!.cancel),
             ),
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 final loc = AppLocalizations.of(context)!;
                 final amountText = amountController.text.trim();
                 if (amountText.isEmpty) {
@@ -1041,6 +1171,20 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
                   );
                   return;
                 }
+                if (mode == 'bank' && accountId == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(loc.selectBankAccount),
+                      backgroundColor: Colors.orange,
+                    ),
+                  );
+                  return;
+                }
+                if (mode == 'cash' &&
+                    (!await confirmCashPayout(context, amount) ||
+                        !context.mounted)) {
+                  return;
+                }
                 Navigator.of(context).pop(true);
               },
               child: Text(AppLocalizations.of(context)!.record),
@@ -1051,6 +1195,8 @@ class _SupplierLedgerScreenState extends State<SupplierLedgerScreen> {
     );
   }
 }
+
+enum _SupplierMenuAction { edit, delete }
 
 class _AmountCell extends StatelessWidget {
   const _AmountCell({
@@ -1070,7 +1216,7 @@ class _AmountCell extends StatelessWidget {
     final theme = Theme.of(context);
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         alignment: AlignmentDirectional.centerEnd,
         decoration: BoxDecoration(
           color: highlight ? color.withValues(alpha: 0.12) : Colors.transparent,
@@ -1081,11 +1227,16 @@ class _AmountCell extends StatelessWidget {
                 )
               : null,
         ),
-        child: Text(
-          amount,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            amount,
+            maxLines: 1,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: highlight ? color : theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),

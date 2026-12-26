@@ -187,10 +187,13 @@ class _CreateSupplierPurchaseScreenState
                       ),
                     ),
                   ),
-                  errorText: _form.control('amount').hasErrors
-                      ? loc.invalidAmount
-                      : null,
                 ),
+                // Errors show once the field is touched; a build-time
+                // errorText showed on open and never cleared.
+                validationMessages: {
+                  ValidationMessage.required: (_) => loc.amountRequired,
+                  'amount': (error) => error as String,
+                },
                 keyboardType: TextInputType.number,
               ),
               const SizedBox(height: 16),
@@ -317,11 +320,14 @@ class _CreateSupplierPurchaseScreenState
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Text(
-                      CurrencyUtils.formatCurrency(_calculateTotal()),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
+                    ReactiveValueListenableBuilder<String>(
+                      formControlName: 'amount',
+                      builder: (context, _, __) => Text(
+                        CurrencyUtils.formatCurrency(_calculateTotal()),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                     ),
                   ],
@@ -448,10 +454,11 @@ class _AddItemDialogState extends State<_AddItemDialog> {
                 decoration: InputDecoration(
                   labelText: loc.itemName,
                   hintText: loc.enterItemName,
-                  errorText: _form.control('itemName').hasErrors
-                      ? loc.itemNameRequired
-                      : null,
                 ),
+                validationMessages: {
+                  ValidationMessage.required: (_) => loc.itemNameRequired,
+                  'amount': (error) => error as String,
+                },
                 textCapitalization: TextCapitalization.words,
                 readOnly: _selectedStockItem != null,
               ),
@@ -465,11 +472,13 @@ class _AddItemDialogState extends State<_AddItemDialog> {
                       decoration: InputDecoration(
                         labelText: loc.quantity,
                         hintText: '1',
-                        errorText: _form.control('quantity').hasErrors
-                            ? loc.validQuantityRequired
-                            : null,
                         suffixText: _selectedStockItem?.unit,
                       ),
+                      validationMessages: {
+                        ValidationMessage.required: (_) =>
+                            loc.validQuantityRequired,
+                        'amount': (error) => error as String,
+                      },
                       keyboardType: TextInputType.number,
                     ),
                   ),
@@ -480,10 +489,12 @@ class _AddItemDialogState extends State<_AddItemDialog> {
                       decoration: InputDecoration(
                         labelText: loc.unitPrice,
                         hintText: '0.00',
-                        errorText: _form.control('unitPrice').hasErrors
-                            ? loc.validPriceRequired
-                            : null,
                       ),
+                      validationMessages: {
+                        ValidationMessage.required: (_) =>
+                            loc.validPriceRequired,
+                        'amount': (error) => error as String,
+                      },
                       keyboardType: TextInputType.number,
                       readOnly: _selectedStockItem != null,
                     ),

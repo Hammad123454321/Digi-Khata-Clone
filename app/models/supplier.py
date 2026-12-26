@@ -1,20 +1,23 @@
 """Supplier models."""
 from datetime import datetime, timezone
-from typing import Optional
+from typing import ClassVar, Optional
 from decimal import Decimal
 from pydantic import Field
 from beanie import Indexed, PydanticObjectId
 
-from app.models.base import BaseModel
-from app.core.security import encrypt_data, decrypt_data
+from app.models.base import BaseModel, SyncTracked
+from app.core.security import encrypt_data, decrypt_data, phone_lookup_hash
 
 
-class Supplier(BaseModel):
+class Supplier(SyncTracked, BaseModel):
     """Supplier model."""
+
+    sync_entity: ClassVar[str] = "supplier"
 
     business_id: Indexed(PydanticObjectId, )
     name: Indexed(str, )
     phone: Optional[str] = Field(default=None)  # Encrypted phone
+    phone_hash: Optional[str] = None  # Keyed hash of the number, for exact search
     email: Optional[str] = Field(default=None)  # Encrypted email
     address: Optional[str] = None
     is_active: bool = Field(default=True)
@@ -22,6 +25,7 @@ class Supplier(BaseModel):
     class Settings:
         name = "suppliers"
         indexes = [
+            [("business_id", 1), ("phone_hash", 1)],
             [("business_id", 1)],
             [("name", 1)],
             [("business_id", 1), ("name", 1)],
@@ -32,6 +36,7 @@ class Supplier(BaseModel):
         """Set encrypted phone."""
         if phone:
             self.phone = encrypt_data(phone)
+            self.phone_hash = phone_lookup_hash(phone)
     
     def get_phone(self) -> Optional[str]:
         """Get decrypted phone."""
@@ -51,8 +56,10 @@ class Supplier(BaseModel):
         return None
 
 
-class SupplierTransaction(BaseModel):
+class SupplierTransaction(SyncTracked, BaseModel):
     """Supplier transaction model (ledger-style for payable tracking)."""
+
+    sync_entity: ClassVar[str] = "supplier_transaction"
 
     business_id: Indexed(PydanticObjectId, )
     supplier_id: Indexed(PydanticObjectId, )
@@ -62,6 +69,8 @@ class SupplierTransaction(BaseModel):
     reference_id: Optional[PydanticObjectId] = None  # Reference to purchase, payment, etc.
     reference_type: Optional[str] = None  # purchase, payment, manual, etc.
     remarks: Optional[str] = None
+    payment_mode: str = Field(default="cash")  # cash or bank, for payments
+    bank_account_id: Optional[PydanticObjectId] = None  # set when paid through a bank
     created_by_user_id: Optional[PydanticObjectId] = None
 
     class Settings:
@@ -75,8 +84,14 @@ class SupplierTransaction(BaseModel):
         ]
 
 
-class SupplierBalance(BaseModel):
+class SupplierBalance(SyncTracked, BaseModel):
     """Supplier balance snapshot."""
+
+    sync_entity: ClassVar[str] = "supplier"
+    sync_as_update: ClassVar[bool] = True
+
+    def sync_target(self):
+        return self.supplier_id
 
     business_id: Indexed(PydanticObjectId, )
     supplier_id: Indexed(PydanticObjectId, )

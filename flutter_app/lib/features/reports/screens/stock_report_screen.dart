@@ -408,6 +408,10 @@ class _StockReportScreenState extends State<StockReportScreen> {
           report['total_stock_value'] ??
           report['total_value'],
     );
+    final stockSaleValue = report['total_stock_sale_value'] == null
+        ? null
+        : _toDouble(report['total_stock_sale_value']);
+    final stockMargin = _toDouble(report['total_stock_margin']);
     final salesValue = _toDouble(
       periodSummary['sold_value'] ??
           profitLossSummary['sales_revenue'] ??
@@ -477,7 +481,9 @@ class _StockReportScreenState extends State<StockReportScreen> {
                   label: loc.grossProfit,
                   value: CurrencyUtils.formatCurrency(grossProfit),
                   icon: Icons.savings_outlined,
-                  valueColor: grossProfit >= 0 ? AppTheme.successColor : AppTheme.errorColor,
+                  valueColor: grossProfit >= 0
+                      ? AppTheme.successColor
+                      : AppTheme.errorColor,
                 ),
               ),
             ],
@@ -489,11 +495,37 @@ class _StockReportScreenState extends State<StockReportScreen> {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            '${loc.stockLeftValue}: ${CurrencyUtils.formatCurrency(stockLeftValue)}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          const SizedBox(height: 12),
+          // Stock is valued at what it cost; the sale value and margin show
+          // what it would bring in if sold at today's prices.
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  loc.stockValueAtCost,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  CurrencyUtils.formatCurrency(stockLeftValue),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (stockSaleValue != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '${loc.atSalePrice}: ${CurrencyUtils.formatCurrency(stockSaleValue)}'
+                    '  ·  ${loc.expectedMargin}: ${CurrencyUtils.formatCurrency(stockMargin)}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
           const SizedBox(height: 20),

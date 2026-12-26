@@ -1,13 +1,15 @@
 """Staff service."""
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional
 from decimal import Decimal
 from beanie import PydanticObjectId
 
-from app.core.exceptions import NotFoundError, BusinessLogicError, ValidationError
+from app.core.exceptions import NotFoundError, ValidationError
 from app.core.validators import validate_positive_amount
 from app.models.staff import Staff, StaffSalary
 from app.core.logging import get_logger
+from app.core.transactions import transactional
+from app.services.money import ensure_bank_funds, move_money, resolve_bank_account
 
 logger = get_logger(__name__)
 
@@ -93,6 +95,7 @@ class StaffService:
         return staff_list
 
     @staticmethod
+    @transactional
     async def record_salary(
         business_id: str,
         staff_id: str,
@@ -101,6 +104,7 @@ class StaffService:
         payment_mode: str,
         remarks: Optional[str] = None,
         user_id: Optional[str] = None,
+        bank_account_id: Optional[str] = None,
     ) -> StaffSalary:
         """Record staff salary."""
         validate_positive_amount(amount, "salary amount")
@@ -118,6 +122,8 @@ class StaffService:
             )
 
         staff = await StaffService.get_staff(staff_id, business_id)
+        bank_account = await resolve_bank_account(business_obj_id, payment_mode, bank_account_id)
+        ensure_bank_funds(bank_account, amount)
 
         user_obj_id = None
         if user_id:
@@ -132,54 +138,24 @@ class StaffService:
             amount=amount,
             date=date,
             payment_mode=payment_mode,
+            bank_account_id=bank_account.id if bank_account else None,
             remarks=remarks,
             created_by_user_id=user_obj_id,
         )
         await salary.insert()
 
-        # Create cash transaction if payment mode is cash
-        if payment_mode == "cash":
-            from app.services.cash import cash_service
-            await cash_service.create_transaction(
-                business_id=business_id,
-                transaction_type="cash_out",
-                amount=amount,
-                date=date,
-                source="salary",
-                remarks=f"Salary: {staff.name}",
-                reference_id=str(salary.id),
-                reference_type="salary",
-                user_id=user_id,
-            )
-        elif payment_mode == "bank":
-            # Create bank transaction for bank-paid salaries
-            from app.models.bank import BankAccount
-            from app.services.bank import bank_service
-            
-            # Get first active bank account for the business
-            bank_account = await BankAccount.find_one(
-                BankAccount.business_id == business_obj_id,
-                BankAccount.is_active == True,
-            )
-            
-            if bank_account:
-                await bank_service.create_transaction(
-                    business_id=business_id,
-                    bank_account_id=str(bank_account.id),
-                    transaction_type="withdrawal",
-                    amount=amount,
-                    date=date,
-                    remarks=remarks or f"Salary: {staff.name}",
-                    user_id=user_id,
-                )
-            else:
-                logger.warning(
-                    "salary_bank_no_account",
-                    business_id=business_id,
-                    staff_id=staff_id,
-                    salary_id=str(salary.id),
-                    message="Bank salary created but no active bank account found",
-                )
+        await move_money(
+            business_id=business_id,
+            account=bank_account,
+            money_in=False,
+            amount=amount,
+            date=date,
+            source="salary",
+            remarks=remarks or f"Salary: {staff.name}",
+            reference_id=str(salary.id),
+            reference_type="salary",
+            user_id=user_id,
+        )
 
         logger.info("salary_recorded", business_id=business_id, staff_id=staff_id, amount=str(amount))
         return salary

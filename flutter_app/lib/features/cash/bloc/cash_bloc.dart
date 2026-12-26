@@ -91,9 +91,7 @@ class CashBloc extends Bloc<CashEvent, CashState> {
     LoadCashTransactionsEvent event,
     Emitter<CashState> emit,
   ) async {
-    final currentBalance = _currentBalance();
-
-    if (state is CashInitial || _currentTransactions() == null) {
+    if (_currentBalance() == null && _currentTransactions() == null) {
       emit(const CashLoading());
     }
 
@@ -102,6 +100,9 @@ class CashBloc extends Bloc<CashEvent, CashState> {
       endDate: event.endDate,
     );
 
+    // Read after the await: the balance load runs concurrently, and a value
+    // captured before the request would overwrite the one it just loaded.
+    final currentBalance = _currentBalance();
     switch (result) {
       case Success(:final data):
         emit(CashTransactionsLoaded(
@@ -120,14 +121,14 @@ class CashBloc extends Bloc<CashEvent, CashState> {
     LoadDailyBalanceEvent event,
     Emitter<CashState> emit,
   ) async {
-    final currentTransactions = _currentTransactions();
-
-    if (state is CashInitial || _currentBalance() == null) {
+    if (_currentBalance() == null && _currentTransactions() == null) {
       emit(const CashLoading());
     }
 
     final result = await _cashRepository.getDailyBalance(event.date);
 
+    // Read after the await, for the same reason as in _onLoadTransactions.
+    final currentTransactions = _currentTransactions();
     switch (result) {
       case Success(:final data):
         emit(CashBalanceLoaded(data, transactions: currentTransactions));

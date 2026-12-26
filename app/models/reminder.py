@@ -1,15 +1,17 @@
 """Reminder model for customer/supplier credit."""
 from datetime import datetime, timezone
-from typing import Optional
+from typing import ClassVar, Optional
 from decimal import Decimal
 from pydantic import Field
 from beanie import Indexed, PydanticObjectId
 
-from app.models.base import BaseModel
+from app.models.base import BaseModel, SyncTracked
 
 
-class Reminder(BaseModel):
+class Reminder(SyncTracked, BaseModel):
     """Reminder model for credit payments."""
+
+    sync_entity: ClassVar[str] = "reminder"
 
     business_id: Indexed(PydanticObjectId, )
     entity_type: Indexed(str, )  # customer, supplier

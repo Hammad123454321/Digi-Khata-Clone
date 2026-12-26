@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/routes/app_router.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/security/permission_service.dart';
+import '../../../shared/theme/app_theme.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key, this.isSheet = false});
@@ -95,22 +96,36 @@ class MoreScreen extends StatelessWidget {
       appBar: isSheet
           ? null
           : AppBar(
-              title: Text(loc.more),
+              centerTitle: false,
+              title: Text(
+                loc.more,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              flexibleSpace: Container(
+                decoration: const BoxDecoration(
+                  gradient: AppTheme.primaryGradient,
+                ),
+              ),
             ),
       body: items.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'No modules available for your role.',
+                  loc.noModulesForRole,
                   style: theme.textTheme.titleMedium,
                   textAlign: TextAlign.center,
                 ),
               ),
             )
-          : GridView.count(
+          // Tiles keep a phone-sized footprint: three across on a phone,
+          // more columns rather than giant squares on a wide window.
+          : GridView.extent(
               padding: const EdgeInsets.all(16),
-              crossAxisCount: 3,
+              maxCrossAxisExtent: 140,
               mainAxisSpacing: 16,
               crossAxisSpacing: 16,
               children: items,

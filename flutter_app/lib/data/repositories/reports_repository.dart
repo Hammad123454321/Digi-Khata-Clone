@@ -17,16 +17,10 @@ class ReportsRepository {
   final ApiClient _apiClient;
   final AppDatabase _appDatabase;
 
-  /// Ensure the end bound covers the whole calendar day so same-day records
-  /// (e.g. an invoice created earlier today) are never excluded by a midnight
-  /// boundary.
+  /// Inclusive end bound: the last instant of [end]'s calendar day. The API
+  /// filters with `<= end`, so a midnight bound would drop that whole day and
+  /// a time-of-day bound would drop anything recorded after the screen opened.
   DateTime _endOfDay(DateTime end) {
-    if (end.hour != 0 ||
-        end.minute != 0 ||
-        end.second != 0 ||
-        end.millisecond != 0) {
-      return end;
-    }
     return DateTime(end.year, end.month, end.day, 23, 59, 59, 999);
   }
 
@@ -67,9 +61,9 @@ class ReportsRepository {
         ApiConstants.reportsCashFlow,
         queryParameters: {
           'start_date': startDate.toIso8601String(),
-          'end_date': endDate.toIso8601String(),
+          'end_date': _endOfDay(endDate).toIso8601String(),
           'start_datetime': startDate.toIso8601String(),
-          'end_datetime': endDate.toIso8601String(),
+          'end_datetime': _endOfDay(endDate).toIso8601String(),
         },
       );
 
@@ -93,9 +87,9 @@ class ReportsRepository {
         ApiConstants.reportsExpenses,
         queryParameters: {
           'start_date': startDate.toIso8601String(),
-          'end_date': endDate.toIso8601String(),
+          'end_date': _endOfDay(endDate).toIso8601String(),
           'start_datetime': startDate.toIso8601String(),
-          'end_datetime': endDate.toIso8601String(),
+          'end_datetime': _endOfDay(endDate).toIso8601String(),
         },
       );
 
@@ -119,9 +113,9 @@ class ReportsRepository {
         ApiConstants.reportsStock,
         queryParameters: {
           'start_date': startDate.toIso8601String(),
-          'end_date': endDate.toIso8601String(),
+          'end_date': _endOfDay(endDate).toIso8601String(),
           'start_datetime': startDate.toIso8601String(),
-          'end_datetime': endDate.toIso8601String(),
+          'end_datetime': _endOfDay(endDate).toIso8601String(),
         },
       );
 
@@ -145,9 +139,9 @@ class ReportsRepository {
         ApiConstants.reportsProfitLoss,
         queryParameters: {
           'start_date': startDate.toIso8601String(),
-          'end_date': endDate.toIso8601String(),
+          'end_date': _endOfDay(endDate).toIso8601String(),
           'start_datetime': startDate.toIso8601String(),
-          'end_datetime': endDate.toIso8601String(),
+          'end_datetime': _endOfDay(endDate).toIso8601String(),
         },
       );
 
@@ -532,6 +526,7 @@ class ReportsRepository {
     }
 
     double totalStockValue = 0;
+    double totalStockSaleValue = 0;
     double totalSoldQty = 0;
     double totalSoldValue = 0;
     double totalEstimatedMargin = 0;
@@ -643,6 +638,7 @@ class ReportsRepository {
         totalLeftQty += closingStock;
       }
       totalStockValue += stockValue;
+      totalStockSaleValue += closingStock * salePrice;
       totalSoldQty += soldQty;
       totalSoldValue += soldValue;
       totalEstimatedMargin += estimatedMargin;
@@ -858,6 +854,9 @@ class ReportsRepository {
       'total_items': items.length,
       'total_value': totalStockValue.toStringAsFixed(2),
       'total_stock_value': totalStockValue.toStringAsFixed(2),
+      'total_stock_sale_value': totalStockSaleValue.toStringAsFixed(2),
+      'total_stock_margin':
+          (totalStockSaleValue - totalStockValue).toStringAsFixed(2),
       'total_sold_qty': totalSoldQty.toStringAsFixed(2),
       'total_sold_value': totalSoldValue.toStringAsFixed(2),
       'total_estimated_margin': totalEstimatedMargin.toStringAsFixed(2),
@@ -905,13 +904,28 @@ class ReportsRepository {
       limit: 1000000,
     );
 
+    // Same basis as the server: sales after discount, tax excluded.
     double revenue = 0;
-    final revenueBreakdown = <String, double>{};
+    final revenueBreakdown = <String, double>{
+      'gross_sales': 0,
+      'total_discount': 0,
+      'tax_collected': 0,
+      'cash_sales': 0,
+      'credit_sales': 0,
+    };
     for (final invoice in invoices) {
-      final amount = _parseAmount(invoice.totalAmount);
-      revenue += amount;
-      final key = invoice.invoiceType;
-      revenueBreakdown[key] = (revenueBreakdown[key] ?? 0) + amount;
+      final total = _parseAmount(invoice.totalAmount);
+      final discount = _parseAmount(invoice.discountAmount);
+      revenue += _parseAmount(invoice.subtotal) - discount;
+      revenueBreakdown['gross_sales'] =
+          revenueBreakdown['gross_sales']! + total;
+      revenueBreakdown['total_discount'] =
+          revenueBreakdown['total_discount']! + discount;
+      revenueBreakdown['tax_collected'] =
+          revenueBreakdown['tax_collected']! + _parseAmount(invoice.taxAmount);
+      final key =
+          invoice.invoiceType == 'credit' ? 'credit_sales' : 'cash_sales';
+      revenueBreakdown[key] = revenueBreakdown[key]! + total;
     }
 
     double totalExpenses = 0;
